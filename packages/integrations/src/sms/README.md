@@ -1,6 +1,6 @@
 # SMS provider (Philippine sender ID)
 
-Used for: OTP and reminders.
+Used for: reminders, and phone sign-in once it is added. Sign-in uses email one-time codes for now (docs/decisions.md).
 
 Phase: 1. Only the interface and a fake exist now; nothing calls the real service.
 

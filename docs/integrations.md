@@ -12,7 +12,7 @@ All third-party calls run server-side behind an interface (`packages/integration
 | PayMongo | Checkout, milestone payments, refunds | 4 (3 for lead credits) | Webhook signature, idempotency, test mode in dev/staging |
 | Meta Lead Ads webhooks | Lead capture from Facebook/Instagram ads | 2 | App review for leads_retrieval; per-company page connection |
 | Google Ads lead form webhooks | Lead capture from Google Ads | 2 | Per-company webhook key |
-| SMS provider (PH sender ID) | OTP, reminders | 1 | Sender name registration |
+| SMS provider (PH sender ID) | Reminders; phone sign-in later (email sign-in for now) | later | Sender name registration |
 | Email (Resend or similar) | Proposals, notifications | 1 | SPF/DKIM per domain |
 | E-signature provider | Contracts | 3 | Choose one with valid electronic signatures under the PH E-Commerce Act; legal review |
 | Odoo | VServe's own listings, stock and orders | 4 | XML-RPC/JSON-RPC user with limited rights; retry queue |

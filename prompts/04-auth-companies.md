@@ -15,9 +15,9 @@ Sign-in, company onboarding, verification and admin queue for VServe Solar Platf
 - `docs/sales-pipeline.md`
 
 ## Build
-- Phone OTP sign-in (+639 format); privacy consent screen; profile.
+- Email sign-in with a 6-digit one-time code (Supabase Auth email OTP; no passwords); privacy consent screen; profile with optional mobile number (+639 format) for contact, not for sign-in. Phone OTP comes later (`docs/decisions.md`).
 - Company sign-up wizard: type, legal details, DTI/SEC, permit upload, service area (cities or map polygon), licensed engineers/master electricians with PRC numbers and expiry, logo, default margin and setbacks, VAT registration.
-- Team: invite by phone/email, roles owner/admin/sales/engineer/installer/viewer; role checks server-side.
+- Team: invite by email, roles owner/admin/sales/engineer/installer/viewer; role checks server-side.
 - Verification levels per trust.md, changed only from `/admin/verifications` (documents beside entered data, approve/reject with reason, audit_log). Daily job: expiry reminders and level drop.
 - Public company page `/companies/[slug]` (badge, area, engineers' licence types, portfolio placeholder).
 
