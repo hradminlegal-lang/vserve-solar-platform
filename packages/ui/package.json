@@ -21,7 +21,7 @@
     "typescript-eslint": "8.46.0",
     "vitest": "3.2.4",
     "@types/react": "19.1.17",
-    "react": "19.1.1"
+    "react": "19.1.10"
   },
   "peerDependencies": {
     "react": "^19.1.0"
