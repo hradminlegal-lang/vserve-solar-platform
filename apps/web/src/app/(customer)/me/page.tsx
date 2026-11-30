@@ -1,15 +1,110 @@
-import { EmptyState } from '@vserve/ui';
+import { Card, EmptyState } from '@vserve/ui';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { SubmitButton } from '@/components/submit-button';
+import { getAccountService } from '@/lib/auth';
+import { signOutAction } from '@/lib/auth/actions';
+import { ProfileForm } from '@/components/profile-form';
+import { contentFor } from '@/lib/calculator-content';
+import { CALCULATOR_PATHS, type CalculatorKind } from '@/lib/calculators';
+import { SEED_SETTINGS } from '@/lib/settings';
 
-export const metadata = { title: 'Me' };
+export const metadata = { title: 'Me', robots: { index: false } };
 
-export default function Page() {
+function manila(iso: string) {
+  return new Date(iso).toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
+function localPhone(e164: string | null) {
+  return e164 ? `0${e164.slice(3)}` : '';
+}
+
+export default async function MePage() {
+  const svc = getAccountService();
+  const account = await svc?.getAccount();
+
+  if (!svc || !account) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-display text-2xl font-extrabold">Me</h1>
+        <EmptyState
+          title={svc ? 'Sign in to see your profile' : 'Accounts are not switched on yet'}
+          body="Your saved results, energy profile and proposals live here."
+          action={
+            svc ? (
+              <Link
+                href="/sign-in?next=%2Fme"
+                className="inline-flex min-h-12 items-center rounded-[10px] bg-sun px-4 font-bold text-sun-ink"
+              >
+                Sign in
+              </Link>
+            ) : undefined
+          }
+        />
+      </div>
+    );
+  }
+  if (!account.privacyConsentAt) redirect('/sign-in/consent?next=%2Fme');
+
+  const saved = await svc.savedCalculations();
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex max-w-xl flex-col gap-4">
       <h1 className="font-display text-2xl font-extrabold">Me</h1>
-      <EmptyState
-        title="Coming soon"
-        body="Your energy profile, saved results and proposals will live here once sign-in is built."
-      />
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-bold">Your details</h2>
+        <p className="text-sm text-muted">
+          Signed in as <strong className="text-ink">{account.email}</strong>
+        </p>
+        <ProfileForm fullName={account.fullName ?? ''} phone={localPhone(account.phone)} />
+      </Card>
+
+      <section aria-labelledby="saved-h" className="flex flex-col gap-2">
+        <h2 id="saved-h" className="font-bold">
+          Saved results
+        </h2>
+        {saved.length === 0 ? (
+          <EmptyState
+            title="Nothing saved yet"
+            body="Use a calculator and press “Save to my profile” to keep the result here."
+            action={
+              <Link className="font-bold underline underline-offset-4" href="/calculators">
+                Go to the calculators
+              </Link>
+            }
+          />
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {saved.map((r) => {
+              const kind = r.kind as CalculatorKind;
+              return (
+                <li key={r.kind}>
+                  <Card className="flex items-center justify-between gap-3">
+                    <div>
+                      <Link
+                        href={CALCULATOR_PATHS[kind]}
+                        className="font-bold underline underline-offset-4"
+                      >
+                        {contentFor(kind, SEED_SETTINGS).name}
+                      </Link>
+                      <p className="text-sm text-muted">Saved {manila(r.savedAt)}</p>
+                    </div>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <form action={signOutAction}>
+        <SubmitButton variant="secondary">Sign out</SubmitButton>
+      </form>
     </div>
   );
 }

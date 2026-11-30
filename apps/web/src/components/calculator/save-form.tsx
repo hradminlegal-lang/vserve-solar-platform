@@ -2,12 +2,14 @@
 
 import { Button } from '@vserve/ui';
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useActionState } from 'react';
 import { saveCalculation } from '@/app/(customer)/calculators/actions';
 import type { SaveState } from '@/lib/save-calculation';
 
 /** Posts the values the results were computed with; the server recomputes before saving. */
 export function SaveForm({ kind, values }: { kind: string; values: Record<string, string> }) {
+  const here = `${usePathname()}?${useSearchParams().toString()}`;
   const [state, action, pending] = useActionState<SaveState, FormData>(saveCalculation, {
     status: 'idle',
   });
@@ -23,7 +25,10 @@ export function SaveForm({ kind, values }: { kind: string; values: Record<string
       <p role="status" className="min-h-5 text-sm">
         {state.status === 'idle' ? null : state.message}{' '}
         {state.status === 'signin' ? (
-          <Link href="/me" className="font-bold underline underline-offset-4">
+          <Link
+            href={`/sign-in?next=${encodeURIComponent(here)}`}
+            className="font-bold underline underline-offset-4"
+          >
             Go to sign in
           </Link>
         ) : null}
