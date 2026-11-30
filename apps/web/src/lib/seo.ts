@@ -9,6 +9,14 @@ export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
 }
 
+/**
+ * True on demo and staging deployments (SITE_NOINDEX=1): pages send `noindex` so search engines
+ * leave them out. robots.txt still allows crawling, so crawlers can see the noindex.
+ */
+export function isNoIndex(): boolean {
+  return process.env.SITE_NOINDEX === '1';
+}
+
 export function calculatorJsonLd(p: {
   name: string;
   description: string;

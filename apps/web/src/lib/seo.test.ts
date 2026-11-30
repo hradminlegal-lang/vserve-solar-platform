@@ -52,3 +52,16 @@ describe('JSON-LD', () => {
     expect(jsonLdString({ a: '</script><script>' })).not.toContain('<');
   });
 });
+
+describe('noindex switch', () => {
+  it('is on only when SITE_NOINDEX=1', async () => {
+    const { isNoIndex } = await import('./seo');
+    const before = process.env.SITE_NOINDEX;
+    process.env.SITE_NOINDEX = '1';
+    expect(isNoIndex()).toBe(true);
+    process.env.SITE_NOINDEX = '0';
+    expect(isNoIndex()).toBe(false);
+    if (before === undefined) delete process.env.SITE_NOINDEX;
+    else process.env.SITE_NOINDEX = before;
+  });
+});
