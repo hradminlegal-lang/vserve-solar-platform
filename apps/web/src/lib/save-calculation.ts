@@ -82,6 +82,10 @@ export async function saveCalculationCore(
   if (!deps.store) {
     return { status: 'unavailable', message: 'Saving is not available yet. Please try later.' };
   }
-  await deps.store.saveCalculation(deps.userId, record, profileColumnsFor(run, deps.settings));
+  try {
+    await deps.store.saveCalculation(deps.userId, record, profileColumnsFor(run, deps.settings));
+  } catch {
+    return { status: 'unavailable', message: 'Could not save just now. Please try again.' };
+  }
   return { status: 'saved', message: 'Saved to your profile.', record };
 }

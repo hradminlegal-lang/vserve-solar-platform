@@ -10,6 +10,9 @@ const pages = [
   '/calculators/savings',
   '/calculators/quote-checker',
   '/calculators/loan-vs-savings',
+  '/sign-in',
+  '/privacy',
+  '/me',
   '/w/company-a/pipeline',
   '/dev/ui',
 ];

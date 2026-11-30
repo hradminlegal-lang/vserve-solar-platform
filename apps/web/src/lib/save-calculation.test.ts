@@ -95,6 +95,19 @@ describe('save to my profile', () => {
     expect((await saveCalculationCore(formFor('bill', { bill: -1 }), deps)).status).toBe('invalid');
   });
 
+  it('reports a failed save without throwing', async () => {
+    const res = await saveCalculationCore(formFor('bill', { bill: 4000 }), {
+      settings: SEED_SETTINGS,
+      userId: 'u1',
+      store: { saveCalculation: async () => Promise.reject(new Error('db down')) },
+      now,
+    });
+    expect(res).toEqual({
+      status: 'unavailable',
+      message: 'Could not save just now. Please try again.',
+    });
+  });
+
   it('reports when no profile store is configured', async () => {
     const res = await saveCalculationCore(formFor('bill', { bill: 4000 }), {
       settings: SEED_SETTINGS,

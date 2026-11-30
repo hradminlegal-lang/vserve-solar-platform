@@ -1,0 +1,34 @@
+export const metadata = { title: 'Privacy notice', alternates: { canonical: '/privacy' } };
+
+/** Draft. To be replaced by the notice approved by VServe's Data Protection Officer. */
+export default function PrivacyPage() {
+  return (
+    <article className="mx-auto flex max-w-prose flex-col gap-3">
+      <h1 className="font-display text-2xl font-extrabold">Privacy notice</h1>
+      <p className="rounded-lg bg-sunken px-3 py-2 text-sm">
+        Draft for review. The final notice will name our Data Protection Officer and how to reach
+        them.
+      </p>
+      <h2 className="font-bold">What we collect</h2>
+      <p>
+        Your email, and if you add them, your name, mobile number, address, electricity bills and
+        the results you save from our calculators.
+      </p>
+      <h2 className="font-bold">Why</h2>
+      <p>
+        To run your account, save your results, and share your energy profile with a solar company
+        when you ask us to. We do not sell your data.
+      </p>
+      <h2 className="font-bold">Who sees it</h2>
+      <p>
+        Only you, until you share it. A company you share with sees it until you stop sharing or the
+        share expires. Our staff see it only to give support or check for fraud.
+      </p>
+      <h2 className="font-bold">Your rights</h2>
+      <p>
+        Under the Data Privacy Act of 2012 (Republic Act 10173) you can ask to see, correct or
+        delete your data, and you can withdraw consent.
+      </p>
+    </article>
+  );
+}
