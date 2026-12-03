@@ -176,7 +176,7 @@ grant execute on function public.create_invite(uuid, text, public.member_role), 
 create or replace function public.company_team(p_company uuid)
 returns table (member_id uuid, profile_id uuid, full_name text, email text, role public.member_role, joined_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select m.id, m.profile_id, p.full_name, u.email, m.role, m.created_at
+  select m.id, m.profile_id, p.full_name, u.email::text, m.role, m.created_at
   from public.company_members m
   join public.profiles p on p.id = m.profile_id
   join auth.users u on u.id = m.profile_id
