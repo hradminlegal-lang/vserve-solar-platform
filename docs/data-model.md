@@ -8,6 +8,8 @@ Conventions: uuid ids; `created_at`/`updated_at` timestamptz; money `bigint` cen
 | `profiles` | id = auth user, full_name, phone_e164, email, is_admin (server-set), privacy_consent_at |
 | `companies` | type (installer/epc/distributor), legal_name, trade_name, slug, dti_sec_no, permit_path, service_area geography, verification_level (server-set), rating_avg, rating_count, median_response_hours, plan, vat_registered, default_margin_pct, default_setbacks jsonb |
 | `company_members` | company_id, profile_id, role (owner/admin/sales/engineer/installer/viewer), prc_licence_no, licence_type, licence_expiry |
+| `company_licences` | company_id, full_name, licence_type (PRC REE / PRC RME / TESDA), licence_no, expiry, member_id (nullable: the engineer may not use the platform) |
+| `company_invites` | company_id, email, role (not owner), token_hash, invited_by, expires_at (7 days), accepted_at, accepted_by, revoked_at; created and accepted only through database functions |
 | `verifications`, `audit_log`, `settings`, `settings_history` | as in trust rules |
 
 ## Customers

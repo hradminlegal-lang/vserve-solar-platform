@@ -3,7 +3,7 @@
 ## Verification levels (set only by admin via server function)
 | Level | Requirements | Shown as |
 | --- | --- | --- |
-| Basic | Phone verified, owner's government ID, DTI or SEC registration | No badge; "Registered business" line |
+| Basic | Email verified (sign-in), owner's government ID, DTI or SEC registration | No badge; "Registered business" line |
 | Verified | Basic + valid business permit + named PRC Registered Electrical Engineer or Registered Master Electrician with licence number + 3 completed jobs with photos (platform or portfolio) | Green "Verified" badge |
 | Pro | Verified + proof of liability insurance + 20 completed platform jobs + rating ≥ 4.5 + median lead response ≤ 24 h | Green "Pro" badge |
 

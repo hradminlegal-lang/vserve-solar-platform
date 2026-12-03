@@ -2,6 +2,11 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-03 — Basic level and team roles
+- Basic verification needs a **verified email** (from sign-in) instead of a verified phone. `docs/trust.md` updated.
+- Team roles for now: **owner** and **admin** manage the team and the company details (and submit verification documents); **sales, engineer, installer and viewer** can see the company but not change it. Each role gets its own powers when its module arrives (CRM, design studio, delivery). There is always exactly one owner; nobody can remove or demote the owner.
+- Team invites are links tied to the invited email and expire after 7 days. Until an email provider is chosen, the owner copies the link and sends it (email, Viber, etc.).
+
 ## 2026-11-30 — Email sign-in instead of phone OTP (for now)
 - Customers and company staff sign in with a 6-digit code sent by email (Supabase Auth email OTP). No passwords.
 - No SMS provider yet. Phone sign-in can be added later; accounts keep working because a user can have both an email and a phone.
