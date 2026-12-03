@@ -7,6 +7,8 @@ export const WORKSPACE_SECTIONS = [
   'campaigns',
   'store',
   'reports',
+  'team',
+  'settings',
 ] as const;
 export type WorkspaceSection = (typeof WORKSPACE_SECTIONS)[number];
 
@@ -18,6 +20,8 @@ const LABELS: Record<WorkspaceSection, string> = {
   campaigns: 'Campaigns',
   store: 'Store',
   reports: 'Reports',
+  team: 'Team',
+  settings: 'Settings',
 };
 
 export function sectionLabel(s: WorkspaceSection): string {

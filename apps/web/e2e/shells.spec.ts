@@ -35,13 +35,13 @@ test.describe('customer shell', () => {
 
 test.describe('company workspace shell', () => {
   test('workspace root goes to the pipeline', async ({ page }) => {
-    await page.goto('/w/company-a');
-    await expect(page).toHaveURL(/\/w\/company-a\/pipeline$/);
+    await page.goto('/w/demo');
+    await expect(page).toHaveURL(/\/w\/demo\/pipeline$/);
     await expect(page.getByRole('heading', { name: 'Pipeline' })).toBeVisible();
   });
 
   test('a lead can be moved between stages with the keyboard', async ({ page }) => {
-    await page.goto('/w/company-a/pipeline');
+    await page.goto('/w/demo/pipeline');
     const move = page.getByLabel('Move R. Santos to');
     await move.focus();
     await move.selectOption('site_survey');
@@ -55,12 +55,12 @@ test.describe('company workspace shell', () => {
   test('unknown workspace sections are not found', async ({ page }) => {
     // Streaming (root loading.tsx) sends headers before notFound() runs, so the status can be 200;
     // the not-found page and its noindex tag are what matter for private workspace pages.
-    await page.goto('/w/company-a/nope');
+    await page.goto('/w/demo/nope');
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   });
 
   test('placeholder sections say which prompt builds them', async ({ page }) => {
-    await page.goto('/w/company-a/designs');
+    await page.goto('/w/demo/designs');
     await expect(page.getByText('The design studio is built in prompts 10 to 12.')).toBeVisible();
   });
 });

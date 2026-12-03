@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SubmitButton } from '@/components/submit-button';
 import { getAccountService } from '@/lib/auth';
+import { getCompanyService } from '@/lib/companies';
 import { signOutAction } from '@/lib/auth/actions';
 import { ProfileForm } from '@/components/profile-form';
 import { contentFor } from '@/lib/calculator-content';
@@ -51,6 +52,7 @@ export default async function MePage() {
   if (!account.privacyConsentAt) redirect('/sign-in/consent?next=%2Fme');
 
   const saved = await svc.savedCalculations();
+  const companies = (await getCompanyService()?.myCompanies()) ?? [];
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
@@ -101,6 +103,34 @@ export default async function MePage() {
           </ul>
         )}
       </section>
+
+      <Card className="flex flex-col gap-2">
+        <h2 className="font-bold">For solar companies</h2>
+        {companies.length > 0 ? (
+          <ul className="flex flex-col gap-1">
+            {companies.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/w/${c.slug}`}
+                  className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+                >
+                  Open {c.name} workspace
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">
+            Install solar? Register your company to get leads and use the design tools.
+          </p>
+        )}
+        <Link
+          href="/w/new"
+          className="inline-flex min-h-12 items-center text-sm underline underline-offset-4"
+        >
+          Register a company
+        </Link>
+      </Card>
 
       <form action={signOutAction}>
         <SubmitButton variant="secondary">Sign out</SubmitButton>

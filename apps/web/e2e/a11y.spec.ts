@@ -13,7 +13,7 @@ const pages = [
   '/sign-in',
   '/privacy',
   '/me',
-  '/w/company-a/pipeline',
+  '/w/demo/pipeline',
   '/dev/ui',
 ];
 
