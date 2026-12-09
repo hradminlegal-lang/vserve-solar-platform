@@ -22,7 +22,7 @@ insert into public.company_members (company_id, profile_id, role) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '66666666-6666-6666-6666-666666666666', 'sales'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'owner');
 insert into public.verifications (company_id, doc_type, file_path) values
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'business_permit', 'a/permit.pdf');
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'business_permit', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/permit.pdf');
 
 insert into public.customer_profiles (id, owner_id, city) values
   ('cccccccc-cccc-cccc-cccc-cccccccccccc', '33333333-3333-3333-3333-333333333333', 'Bacoor'),
@@ -46,7 +46,7 @@ select is((select count(*) from public.companies where id = 'aaaaaaaa-aaaa-aaaa-
 select is((select count(*) from public.company_members where company_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 0::bigint, 'B cannot read A members');
 select is((select count(*) from public.verifications where company_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 0::bigint, 'B cannot read A verifications');
 select throws_ok(
-  $$insert into public.verifications (company_id, doc_type, file_path) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'insurance', 'x.pdf')$$,
+  $$insert into public.verifications (company_id, doc_type, file_path) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'insurance', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/x.pdf')$$,
   '42501', null, 'B cannot add documents to A');
 select throws_ok(
   $$insert into public.company_members (company_id, profile_id, role) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222', 'admin')$$,
@@ -69,7 +69,7 @@ select is((select count(*) from public.customer_profiles where id = 'cccccccc-cc
 select is((select count(*) from public.customer_profiles where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 0::bigint, 'An expired share gives no access');
 select is((select count(*) from public.bills), 0::bigint, 'Bills stay private to their owner even when the profile is shared');
 select throws_ok(
-  $$insert into public.verifications (company_id, doc_type, file_path) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'insurance', 'x.pdf')$$,
+  $$insert into public.verifications (company_id, doc_type, file_path) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'insurance', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/x.pdf')$$,
   '42501', null, 'A sales member cannot submit verification documents');
 select throws_ok(
   $$update public.companies set verification_level = 'pro' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
@@ -82,10 +82,10 @@ select throws_ok(
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 
 select lives_ok(
-  $$insert into public.verifications (company_id, doc_type, file_path) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'insurance', 'a/ins.pdf')$$,
+  $$insert into public.verifications (company_id, doc_type, file_path) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'insurance', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/ins.pdf')$$,
   'A owner submits a pending document');
 select throws_ok(
-  $$insert into public.verifications (company_id, doc_type, file_path, status) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dti_sec', 'a/dti.pdf', 'approved')$$,
+  $$insert into public.verifications (company_id, doc_type, file_path, status) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dti_sec', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/dti.pdf', 'approved')$$,
   '42501', null, 'A owner cannot submit an already-approved document');
 select throws_ok(
   $$update public.verifications set status = 'approved' where company_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
