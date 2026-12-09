@@ -42,7 +42,8 @@ export class FakeAccountService implements AccountService {
         fullName: null,
         phone: null,
         privacyConsentAt: null,
-        isAdmin: false,
+        // Fake only: addresses at admin.vserve.test act as VServe staff.
+        isAdmin: email.endsWith('@admin.vserve.test'),
       });
     }
     (await cookies()).set(COOKIE, id, { httpOnly: true, sameSite: 'lax', path: '/' });

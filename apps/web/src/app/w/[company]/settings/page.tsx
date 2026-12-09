@@ -6,6 +6,9 @@ import { SubmitButton } from '@/components/submit-button';
 import { removeLicenceAction } from '@/lib/companies/actions';
 import { requireCompany } from '@/lib/companies/guard';
 import { can } from '@/lib/companies/rules';
+import { DocumentUploadForm, LogoForm } from '@/components/verification/forms';
+import { getVerificationService } from '@/lib/verification';
+import { DOC_LABELS, LEVEL_DOCS } from '@/lib/verification/rules';
 
 export const metadata = { title: 'Company settings', robots: { index: false } };
 
@@ -15,6 +18,21 @@ const LEVEL_TEXT = {
   verified: 'Verified',
   pro: 'Pro',
 } as const;
+
+const STATUS_TEXT = {
+  pending: 'Waiting for review',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  expired: 'Expired',
+} as const;
+
+function manila(iso: string) {
+  return new Date(iso).toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
 
 function date(iso: string) {
   return new Date(`${iso}T12:00:00+08:00`).toLocaleDateString('en-PH', {
@@ -33,7 +51,13 @@ export default async function SettingsPage({
   const { company: slug } = await params;
   const sp = await searchParams;
   const { svc, company } = await requireCompany(slug, `/w/${slug}/settings`);
-  const licences = await svc.licences(company.id);
+  const verification = getVerificationService();
+  const [licences, documents, notices] = await Promise.all([
+    svc.licences(company.id),
+    verification?.documents(company.id) ?? [],
+    verification?.notices(company.id) ?? [],
+  ]);
+  const submitted = new Set(documents.filter((d) => d.status !== 'rejected').map((d) => d.docType));
   const canEdit = can(company.myRole, 'manage_company');
   const steps = [
     { done: true, label: 'Company created' },
@@ -45,7 +69,10 @@ export default async function SettingsPage({
       done: licences.length > 0,
       label: 'At least one licensed engineer or master electrician added',
     },
-    { done: false, label: 'Documents uploaded for review (coming next)' },
+    {
+      done: LEVEL_DOCS.verified.every((t) => submitted.has(t)),
+      label: `Documents uploaded: ${LEVEL_DOCS.verified.map((t) => DOC_LABELS[t]).join(', ')}`,
+    },
   ];
 
   return (
@@ -92,6 +119,55 @@ export default async function SettingsPage({
         <h2 className="font-bold">Details</h2>
         <DetailsForm company={company} canEdit={canEdit} />
       </Card>
+
+      {notices.length > 0 ? (
+        <Card className="flex flex-col gap-2">
+          <h2 className="font-bold">Messages from VServe</h2>
+          <ul className="flex flex-col gap-2 text-sm">
+            {notices.map((n) => (
+              <li key={n.id}>
+                <span className="text-muted">{manila(n.createdAt)}</span> · {n.message}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-bold">Verification documents</h2>
+        {documents.length === 0 ? (
+          <p className="text-sm text-muted">
+            Nothing uploaded yet. Start with your ID and DTI or SEC registration for the Registered
+            business level.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line">
+            {documents.map((d) => (
+              <li key={d.id} className="flex flex-col gap-1 py-2">
+                <p className="flex flex-wrap justify-between gap-2">
+                  <span className="font-bold">{DOC_LABELS[d.docType]}</span>
+                  <span className="text-sm font-bold" data-testid="doc-status">
+                    {STATUS_TEXT[d.status]}
+                  </span>
+                </p>
+                <p className="text-sm text-muted">
+                  Uploaded {manila(d.createdAt)}
+                  {d.expiresAt ? ` · valid until ${date(d.expiresAt)}` : ''}
+                </p>
+                {d.reason ? <p className="text-sm">Reason: {d.reason}</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canEdit ? <DocumentUploadForm companyId={company.id} slug={slug} /> : null}
+      </Card>
+
+      {canEdit ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-bold">Logo</h2>
+          <LogoForm companyId={company.id} slug={slug} />
+        </Card>
+      ) : null}
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-bold">Licensed engineers and electricians</h2>

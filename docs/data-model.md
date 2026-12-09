@@ -10,7 +10,8 @@ Conventions: uuid ids; `created_at`/`updated_at` timestamptz; money `bigint` cen
 | `company_members` | company_id, profile_id, role (owner/admin/sales/engineer/installer/viewer), prc_licence_no, licence_type, licence_expiry |
 | `company_licences` | company_id, full_name, licence_type (PRC REE / PRC RME / TESDA), licence_no, expiry, member_id (nullable: the engineer may not use the platform) |
 | `company_invites` | company_id, email, role (not owner), token_hash, invited_by, expires_at (7 days), accepted_at, accepted_by, revoked_at; created and accepted only through database functions |
-| `verifications`, `audit_log`, `settings`, `settings_history` | as in trust rules |
+| `company_notices` | company_id, kind (expiry reminders, document review, level changes), message; written only by database functions, read by the company's members |
+| `verifications`, `audit_log`, `settings`, `settings_history` | as in trust rules; documents live in the private Storage bucket `company-docs` under `<company_id>/`, logos in the public bucket `company-logos` |
 
 ## Customers
 `customer_profiles` (owner profile_id, address, location geography(Point), property_type, roof_type, utility, rate, monthly_kwh array(12), daytime_share_pct, goals, budget_centavos, financing_interest) · `bills` (image_path, period, kwh, amount, confidence, confirmed) · `roof_checks` (location, source solar_api/manual, imagery_quality, imagery_date, segments jsonb, max_panels, est_kwp, est_annual_kwh, fetched_at).

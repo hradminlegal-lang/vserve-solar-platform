@@ -20,14 +20,14 @@ interface Member {
   role: MemberRole;
   joinedAt: string;
 }
-interface State {
+export interface State {
   companies: Map<string, Omit<Company, 'myRole'>>;
   members: Member[];
   licences: Map<string, Licence[]>;
   invites: (Invite & { companyId: string; token: string })[];
 }
 const g = globalThis as unknown as { __vsFakeCompanies?: State };
-const state: State = (g.__vsFakeCompanies ??= {
+export const fakeCompanies: State = (g.__vsFakeCompanies ??= {
   companies: new Map(),
   members: [],
   licences: new Map(),
@@ -44,7 +44,8 @@ export class FakeCompanyService implements CompanyService {
   private async roleIn(companyId: string): Promise<MemberRole | null> {
     const uid = await this.auth.currentUserId();
     return (
-      state.members.find((m) => m.companyId === companyId && m.profileId === uid)?.role ?? null
+      fakeCompanies.members.find((m) => m.companyId === companyId && m.profileId === uid)?.role ??
+      null
     );
   }
   private async manages(companyId: string) {
@@ -53,10 +54,10 @@ export class FakeCompanyService implements CompanyService {
 
   async myCompanies() {
     const uid = await this.auth.currentUserId();
-    return state.members
+    return fakeCompanies.members
       .filter((m) => m.profileId === uid)
       .map((m) => {
-        const c = state.companies.get(m.companyId)!;
+        const c = fakeCompanies.companies.get(m.companyId)!;
         return { id: c.id, slug: c.slug, name: c.tradeName ?? c.legalName, role: m.role };
       });
   }
@@ -69,9 +70,10 @@ export class FakeCompanyService implements CompanyService {
   }) {
     const uid = await this.auth.currentUserId();
     if (!uid) return fail('signed_out');
-    if ([...state.companies.values()].some((c) => c.slug === input.slug)) return fail('slug_taken');
+    if ([...fakeCompanies.companies.values()].some((c) => c.slug === input.slug))
+      return fail('slug_taken');
     const id = randomUUID();
-    state.companies.set(id, {
+    fakeCompanies.companies.set(id, {
       id,
       slug: input.slug,
       type: input.type,
@@ -84,7 +86,7 @@ export class FakeCompanyService implements CompanyService {
       setbacks: { edgeM: 0.4, ridgeM: 0.6 },
       verificationLevel: 'unverified',
     });
-    state.members.push({
+    fakeCompanies.members.push({
       id: randomUUID(),
       companyId: id,
       profileId: uid,
@@ -95,7 +97,7 @@ export class FakeCompanyService implements CompanyService {
   }
 
   async bySlug(slug: string) {
-    const c = [...state.companies.values()].find((x) => x.slug === slug);
+    const c = [...fakeCompanies.companies.values()].find((x) => x.slug === slug);
     if (!c) return null;
     const role = await this.roleIn(c.id);
     return role ? { ...c, myRole: role } : null;
@@ -103,34 +105,34 @@ export class FakeCompanyService implements CompanyService {
 
   async updateDetails(companyId: string, p: CompanyDetailsPatch) {
     if (!(await this.manages(companyId))) return fail('forbidden');
-    const c = state.companies.get(companyId)!;
-    state.companies.set(companyId, { ...c, ...p });
+    const c = fakeCompanies.companies.get(companyId)!;
+    fakeCompanies.companies.set(companyId, { ...c, ...p });
     return ok(undefined);
   }
 
   async licences(companyId: string) {
-    return (await this.roleIn(companyId)) ? (state.licences.get(companyId) ?? []) : [];
+    return (await this.roleIn(companyId)) ? (fakeCompanies.licences.get(companyId) ?? []) : [];
   }
   async addLicence(companyId: string, l: Omit<Licence, 'id'>) {
     if (!(await this.manages(companyId))) return fail('forbidden');
-    state.licences.set(companyId, [
-      ...(state.licences.get(companyId) ?? []),
+    fakeCompanies.licences.set(companyId, [
+      ...(fakeCompanies.licences.get(companyId) ?? []),
       { ...l, id: randomUUID() },
     ]);
     return ok(undefined);
   }
   async removeLicence(companyId: string, licenceId: string) {
     if (!(await this.manages(companyId))) return fail('forbidden');
-    state.licences.set(
+    fakeCompanies.licences.set(
       companyId,
-      (state.licences.get(companyId) ?? []).filter((l) => l.id !== licenceId),
+      (fakeCompanies.licences.get(companyId) ?? []).filter((l) => l.id !== licenceId),
     );
     return ok(undefined);
   }
 
   async team(companyId: string): Promise<TeamMember[]> {
     if (!(await this.roleIn(companyId))) return [];
-    return state.members
+    return fakeCompanies.members
       .filter((m) => m.companyId === companyId)
       .sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner'))
       .map((m) => {
@@ -148,7 +150,7 @@ export class FakeCompanyService implements CompanyService {
 
   async invites(companyId: string) {
     if (!(await this.manages(companyId))) return [];
-    return state.invites
+    return fakeCompanies.invites
       .filter((i) => i.companyId === companyId)
       .map((i) => ({
         id: i.id,
@@ -169,12 +171,12 @@ export class FakeCompanyService implements CompanyService {
     const team = await this.team(companyId);
     if (team.some((m) => m.email === email)) return fail('already_member');
     const now = new Date();
-    for (const i of state.invites) {
+    for (const i of fakeCompanies.invites) {
       if (i.companyId === companyId && i.email === email && !i.acceptedAt && !i.revokedAt)
         i.revokedAt = now.toISOString();
     }
     const token = randomBytes(24).toString('hex');
-    state.invites.push({
+    fakeCompanies.invites.push({
       id: randomUUID(),
       companyId,
       email,
@@ -189,7 +191,7 @@ export class FakeCompanyService implements CompanyService {
   }
 
   async revokeInvite(inviteId: string) {
-    const inv = state.invites.find((i) => i.id === inviteId);
+    const inv = fakeCompanies.invites.find((i) => i.id === inviteId);
     if (!inv || !(await this.manages(inv.companyId))) return fail('forbidden');
     if (!inv.acceptedAt && !inv.revokedAt) inv.revokedAt = new Date().toISOString();
     return ok(undefined);
@@ -197,7 +199,7 @@ export class FakeCompanyService implements CompanyService {
 
   async changeRole(companyId: string, memberId: string, role: MemberRole) {
     if (!(await this.manages(companyId)) || role === 'owner') return fail('forbidden');
-    const m = state.members.find((x) => x.id === memberId && x.companyId === companyId);
+    const m = fakeCompanies.members.find((x) => x.id === memberId && x.companyId === companyId);
     if (!m || m.role === 'owner') return fail('forbidden');
     m.role = role;
     return ok(undefined);
@@ -205,24 +207,26 @@ export class FakeCompanyService implements CompanyService {
 
   async removeMember(companyId: string, memberId: string) {
     if (!(await this.manages(companyId))) return fail('forbidden');
-    const m = state.members.find((x) => x.id === memberId && x.companyId === companyId);
+    const m = fakeCompanies.members.find((x) => x.id === memberId && x.companyId === companyId);
     if (!m || m.role === 'owner') return fail('forbidden');
-    state.members = state.members.filter((x) => x !== m);
+    fakeCompanies.members = fakeCompanies.members.filter((x) => x !== m);
     return ok(undefined);
   }
 
   async acceptInvite(token: string) {
     const account = await this.auth.getAccount();
     if (!account) return fail('signed_out');
-    const inv = state.invites.find((i) => i.token === token);
+    const inv = fakeCompanies.invites.find((i) => i.token === token);
     if (!inv) return fail('not_found');
     if (inv.acceptedAt) return fail('used');
     if (inv.revokedAt) return fail('cancelled');
     if (new Date(inv.expiresAt).getTime() <= Date.now()) return fail('expired');
     if (account.email !== inv.email) return fail('wrong_email');
-    if (state.members.some((m) => m.companyId === inv.companyId && m.profileId === account.id))
+    if (
+      fakeCompanies.members.some((m) => m.companyId === inv.companyId && m.profileId === account.id)
+    )
       return fail('already_member');
-    state.members.push({
+    fakeCompanies.members.push({
       id: randomUUID(),
       companyId: inv.companyId,
       profileId: account.id,
@@ -230,6 +234,6 @@ export class FakeCompanyService implements CompanyService {
       joinedAt: new Date().toISOString(),
     });
     inv.acceptedAt = new Date().toISOString();
-    return ok(state.companies.get(inv.companyId)!.slug);
+    return ok(fakeCompanies.companies.get(inv.companyId)!.slug);
   }
 }
