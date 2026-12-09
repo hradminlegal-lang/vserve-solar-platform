@@ -2,7 +2,7 @@
 -- public company data.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(41);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -180,6 +180,8 @@ select is((select status::text from public.verifications where id = 'd0000000-00
 select is((select verification_level::text from public.companies where id = 'aaaaaaaa-0000-0000-0000-000000000000'), 'basic', 'level drops to what remains');
 select is(pg_temp.count_as('10000000-0000-0000-0000-000000000001',
   $q$select count(*) from public.company_notices where kind = 'level_dropped'$q$), 1::bigint, 'the company is told why');
+
+select ok(not has_function_privilege('authenticated', 'public.document_level(uuid, date)', 'execute'), 'document status of other companies is not callable');
 
 select * from finish();
 rollback;
