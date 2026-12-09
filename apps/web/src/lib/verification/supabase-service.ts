@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { LicenceType } from '../companies/rules';
 import { createSupabaseServerClient } from '../supabase/server';
-import { type DocType, docPath, type Level } from './rules';
+import { type DocType, docPath, documentLevel, type Level, todayManila } from './rules';
 import type {
   Notice,
   PublicCompany,
@@ -172,14 +172,13 @@ export class SupabaseVerificationService implements VerificationService {
       .eq('id', companyId)
       .maybeSingle();
     if (!c) return null;
-    const [docs, lic, lvl] = await Promise.all([
+    const [docs, lic] = await Promise.all([
       this.documents(companyId),
       db
         .from('company_licences')
         .select('id, full_name, licence_type, licence_no, expiry')
         .eq('company_id', companyId)
         .order('created_at'),
-      db.rpc('document_level', { p_company: companyId }),
     ]);
     const urls = docs.length
       ? await db.storage.from(DOCS).createSignedUrls(
@@ -213,7 +212,7 @@ export class SupabaseVerificationService implements VerificationService {
         expiry: l.expiry,
       })),
       documents: docs.map((d) => ({ ...d, url: urlFor.get(d.filePath) ?? null })),
-      documentLevel: (lvl.data as Level) ?? 'unverified',
+      documentLevel: documentLevel(docs, todayManila()),
     };
   }
 
