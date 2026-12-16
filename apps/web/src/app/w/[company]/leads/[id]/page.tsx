@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { BillReader } from '@/components/crm/lead/bill-reader';
 import { MessageComposer } from '@/components/crm/lead/message-composer';
 import { NoteForm } from '@/components/crm/lead/note-form';
+import { OnboardingLink } from '@/components/crm/lead/onboarding-link';
 import { TaskForm } from '@/components/crm/lead/task-form';
 import { UploadForm } from '@/components/crm/lead/upload-form';
 import { requireCompany } from '@/lib/companies/guard';
@@ -12,6 +13,7 @@ import type { LeadEvent } from '@/lib/crm/detail-types';
 import { completeTaskAction } from '@/lib/crm/lead-actions';
 import { fillTemplate } from '@/lib/crm/lead-form';
 import { band, BAND_LABELS, loadScoreSettings, scoreChecks } from '@/lib/crm/score';
+import { getOnboardingService } from '@/lib/onboarding';
 import { LOST_LABELS, SOURCE_LABELS, stageLabel } from '@/lib/crm/stages';
 
 export const metadata = { title: 'Lead', robots: { index: false } };
@@ -53,6 +55,8 @@ function eventText(e: LeadEvent, stageLabels: Record<string, string>): string {
       return 'Task';
     case 'bill_read':
       return 'Bill read by AI';
+    case 'onboarding':
+      return 'Customer details';
     case 'assigned':
       return 'Assigned';
     default:
@@ -84,6 +88,16 @@ export default async function LeadPage({
     loadScoreSettings(),
     getCrmService()!.settings(company.id),
   ]);
+  const link = await getOnboardingService()!.latest(id);
+  const linkStatus = !link
+    ? null
+    : link.usedAt
+      ? `The customer sent their details ${when(link.usedAt)}.`
+      : link.revokedAt
+        ? null
+        : new Date(link.expiresAt) <= new Date()
+          ? `The last link expired ${when(link.expiresAt)}.`
+          : `A link was made ${when(link.createdAt)}. It works until ${when(link.expiresAt)}.`;
   const labels = pipeline.stageLabels;
   const names = new Map(team.map((m) => [m.profileId, m.fullName ?? m.email ?? 'Team member']));
   const editor = ['owner', 'admin', 'sales'].includes(company.myRole);
@@ -322,6 +336,23 @@ export default async function LeadPage({
         ) : null}
         {editor ? <TaskForm slug={slug} leadId={id} team={assignable} /> : null}
       </Card>
+
+      {editor ? (
+        <Card as="section">
+          <h2 className="mb-2 text-lg font-bold">Customer details link</h2>
+          <p className="mb-3 text-sm text-muted">
+            The customer fills in their own details and sends their bills. Their answers fill this
+            lead.
+          </p>
+          <OnboardingLink
+            slug={slug}
+            leadId={id}
+            firstName={lead.fullName.split(/\s+/)[0] ?? lead.fullName}
+            companyName={company.tradeName ?? company.legalName}
+            status={linkStatus}
+          />
+        </Card>
+      ) : null}
 
       {editor ? (
         <Card as="section">
