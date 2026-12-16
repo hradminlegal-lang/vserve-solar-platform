@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-16 — Customer onboarding link (prompt 07, part 3)
+
+- A link works once and for 14 days. Making a new link stops the old one. Only its hash is stored.
+- The customer signs in with their email first, so the details belong to their own customer profile, which is then shared with the company (`profile_shares`).
+- Consent to use the details is required; consent to share with a lender is a separate, optional tick.
+- Blank answers keep what the company already had on the lead.
+- Bills sent through the form go into the company's lead files (where the team can read them), not the customer's private `bills` table, which stays owner-only. Up to 12 bills, 10 MB each, 20 MB per send, for one day after the form is sent.
+
 ## 2026-12-16 — Lead screen and bill reading (prompt 07, part 2)
 
 - The qualification score is set only by the database (trigger `lead_score`), from the five checks and `crm.score.pointsPerCheck`. Nobody can write it directly.
