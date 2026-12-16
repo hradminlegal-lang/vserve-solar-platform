@@ -199,7 +199,7 @@ alter table public.message_templates enable row level security;
 alter table public.messages enable row level security;
 alter table public.files enable row level security;
 
--- Read: members of the company; VServe admins for support.
+-- Read: members of the company only.
 create policy pipeline_settings_select on public.pipeline_settings for select to authenticated using (public.is_member(company_id));
 create policy campaigns_select on public.campaigns for select to authenticated using (public.is_member(company_id));
 create policy leads_select on public.leads for select to authenticated using (public.is_member(company_id));
