@@ -1,4 +1,5 @@
-import type { DashLead, DashMove } from './dashboard';
+import type { AttrLead } from './attribution';
+import type { DashMove } from './dashboard';
 import type { LostReason, Source, Stage, WorkingHours } from './stages';
 
 export interface BoardLead {
@@ -35,6 +36,7 @@ export interface NewLead {
   source: Source;
   monthlyBillCentavos: number | null;
   assignedTo: string | null;
+  campaignId?: string | null;
 }
 
 export type CrmResult<T = void> = { ok: true; value: T } | { ok: false; message: string };
@@ -54,5 +56,5 @@ export interface CrmService {
   dashboardData(
     companyId: string,
     since: string | null,
-  ): Promise<{ leads: DashLead[]; moves: DashMove[] }>;
+  ): Promise<{ leads: AttrLead[]; moves: DashMove[] }>;
 }

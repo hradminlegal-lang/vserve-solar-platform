@@ -1,7 +1,8 @@
 import { EmptyState, formatCentavos, KpiGrid, ResultCard, Select } from '@vserve/ui';
 import Link from 'next/link';
 import { DEMO_SLUG, requireCompany } from '@/lib/companies/guard';
-import { getCrmService } from '@/lib/crm';
+import { getCampaignService, getCrmService } from '@/lib/crm';
+import { type AttrRow, buildAttribution, periodMonths } from '@/lib/crm/attribution';
 import { buildDashboard, type Period, PERIODS, periodStart } from '@/lib/crm/dashboard';
 import { SOURCE_LABELS, stageLabel } from '@/lib/crm/stages';
 
@@ -14,6 +15,81 @@ const PERIOD_LABEL: Record<Period, string> = {
   all: 'All time',
 };
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
+const money = (v: number | null) => (v === null ? '—' : formatCentavos(v));
+
+function CostTable({
+  id,
+  title,
+  first,
+  rows,
+}: {
+  id: string;
+  title: string;
+  first: string;
+  rows: AttrRow[];
+}) {
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby={id}>
+      <h2 id={id} className="text-lg font-bold">
+        {title}
+      </h2>
+      {/* Wide table: focusable so keyboard users can scroll it on phones. */}
+      <div
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="group"
+        aria-label={`${title} (scrolls sideways)`}
+      >
+        <table className="w-full min-w-[36rem] text-left tabular-nums">
+          <thead>
+            <tr className="border-b border-line text-sm text-muted">
+              <th scope="col" className="py-2">
+                {first}
+              </th>
+              <th scope="col" className="py-2 text-right">
+                Spent
+              </th>
+              <th scope="col" className="py-2 text-right">
+                Leads
+              </th>
+              <th scope="col" className="py-2 text-right">
+                Per lead
+              </th>
+              <th scope="col" className="py-2 text-right">
+                Surveys
+              </th>
+              <th scope="col" className="py-2 text-right">
+                Per survey
+              </th>
+              <th scope="col" className="py-2 text-right">
+                Won
+              </th>
+              <th scope="col" className="py-2 text-right">
+                Per won
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className="border-b border-line">
+                <th scope="row" className="py-2 font-normal">
+                  {r.label}
+                </th>
+                <td className="py-2 text-right">{money(r.spendCentavos)}</td>
+                <td className="py-2 text-right">{r.leads}</td>
+                <td className="py-2 text-right">{money(r.perLead)}</td>
+                <td className="py-2 text-right">{r.surveys}</td>
+                <td className="py-2 text-right">{money(r.perSurvey)}</td>
+                <td className="py-2 text-right">{r.won}</td>
+                <td className="py-2 text-right">{money(r.perWon)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
 /** CRM dashboard: leads by source, stage conversion, days per stage, pipeline value. */
 export default async function ReportsPage({
@@ -39,11 +115,21 @@ export default async function ReportsPage({
   const period: Period = sp.period && sp.period in PERIODS ? (sp.period as Period) : '90';
   const { company } = await requireCompany(slug, `/w/${slug}/reports`);
   const crm = getCrmService()!;
-  const [data, settings] = await Promise.all([
-    crm.dashboardData(company.id, periodStart(period, new Date())),
+  const now = new Date();
+  const since = periodStart(period, now);
+  const [data, settings, campaigns] = await Promise.all([
+    crm.dashboardData(company.id, since),
     crm.settings(company.id),
+    getCampaignService()!.list(company.id),
   ]);
   const d = buildDashboard(data.leads, data.moves);
+  const attr = buildAttribution(
+    data.leads,
+    data.moves,
+    campaigns,
+    periodMonths(since, now),
+    (s) => SOURCE_LABELS[s],
+  );
   const label = (s: Parameters<typeof stageLabel>[0]) => stageLabel(s, settings.stageLabels);
   const maxSource = Math.max(1, ...d.bySource.map((s) => s.count));
 
@@ -68,7 +154,7 @@ export default async function ReportsPage({
         </button>
       </form>
 
-      {d.total === 0 ? (
+      {d.total === 0 && attr.byCampaign.length === 0 ? (
         <EmptyState
           title="No leads in this period"
           body="Reports fill in as leads come in and move through the pipeline."
@@ -148,6 +234,27 @@ export default async function ReportsPage({
               </table>
             </div>
           </section>
+
+          <CostTable
+            id="by-campaign"
+            title="Cost by campaign"
+            first="Campaign"
+            rows={attr.byCampaign}
+          />
+          <CostTable
+            id="cost-by-source"
+            title="Cost by source"
+            first="Source"
+            rows={attr.bySource}
+          />
+          <p className="text-sm text-muted">
+            Spend is what you entered on{' '}
+            <Link href={`/w/${slug}/campaigns`} className="underline underline-offset-4">
+              Campaigns
+            </Link>{' '}
+            for the months in this period. Facebook and Google spend count toward Meta and Google ad
+            leads. Surveys and won count leads that got at least that far.
+          </p>
 
           <section className="flex flex-col gap-2" aria-labelledby="days">
             <h2 id="days" className="text-lg font-bold">

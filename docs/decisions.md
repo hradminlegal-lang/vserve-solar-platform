@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-17 — Campaigns and cost reports (prompt 08, part 1)
+
+- Each campaign can have a UTM name. A lead whose link carries `utm_campaign` with that name joins the campaign automatically. Staff can also pick a campaign when adding a lead (for flyers and events).
+- Only these UTM keys are kept on a lead: utm_source, utm_medium, utm_campaign, utm_term, utm_content, gclid, fbclid.
+- Spend is entered per month. Reports count the spend for the months in the chosen period (Manila months).
+- Cost by source: Facebook/Instagram campaign spend counts toward Meta ad leads, and Google campaign spend toward Google ad leads. Other sources show counts without cost.
+- Cost per site survey and per won project count leads that got at least that far.
+
 ## 2026-12-16 — CRM reports (prompt 07, part 3)
 
 - Reports cover leads added in a chosen period (30 days, 90 days, 12 months, all time; default 90 days).

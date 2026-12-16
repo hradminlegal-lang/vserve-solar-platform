@@ -50,6 +50,7 @@ export async function createLeadAction(_p: LeadFormState, form: FormData): Promi
     source: s('source'),
     bill: s('bill'),
     assignedTo: s('assignedTo'),
+    campaignId: s('campaignId'),
   };
   const errors: Record<string, string> = {};
   const fullName = normalizeName(values.fullName);
@@ -75,6 +76,7 @@ export async function createLeadAction(_p: LeadFormState, form: FormData): Promi
     source: values.source as Source,
     monthlyBillCentavos: bill === null ? null : Math.round(bill * 100),
     assignedTo: values.assignedTo || null,
+    campaignId: values.campaignId || null,
   });
   if (!res.ok) return { status: 'error', message: res.message, values };
   revalidatePath(`/w/${slug}/pipeline`);
