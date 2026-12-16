@@ -108,6 +108,8 @@ export interface KanbanCard {
   id: string;
   columnId: string;
   title: string;
+  /** Optional rendered title (e.g. a link); `title` stays the accessible name. */
+  titleNode?: ReactNode;
   content?: ReactNode;
   overdue?: boolean;
 }
@@ -121,11 +123,17 @@ export function KanbanBoard({
   cards,
   onMove,
   label,
+  cardHeight,
 }: {
   columns: KanbanColumn[];
   cards: KanbanCard[];
   onMove: (cardId: string, toColumnId: string) => void;
   label: string;
+  /**
+   * Fixed card height in px. When set, each column scrolls on its own and renders only the
+   * cards in view, so boards with hundreds of leads stay fast.
+   */
+  cardHeight?: number;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -157,21 +165,69 @@ export function KanbanBoard({
                 {col.title}
                 <span className="font-normal text-muted">{colCards.length}</span>
               </h3>
-              <ul className="flex flex-col gap-2">
-                {colCards.map((card) => (
-                  <KanbanCardView
-                    key={card.id}
-                    card={card}
-                    columns={columns}
-                    onMove={onMove}
-                    onDragStart={() => setDragging(card.id)}
-                  />
-                ))}
-              </ul>
+              {cardHeight ? (
+                <VirtualCards
+                  cards={colCards}
+                  itemHeight={cardHeight}
+                  render={(card) => (
+                    <KanbanCardView
+                      key={card.id}
+                      card={card}
+                      columns={columns}
+                      onMove={onMove}
+                      onDragStart={() => setDragging(card.id)}
+                      height={cardHeight - 8}
+                    />
+                  )}
+                />
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {colCards.map((card) => (
+                    <KanbanCardView
+                      key={card.id}
+                      card={card}
+                      columns={columns}
+                      onMove={onMove}
+                      onDragStart={() => setDragging(card.id)}
+                    />
+                  ))}
+                </ul>
+              )}
             </section>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Renders only the cards in view (plus a few) inside a scrolling column. */
+function VirtualCards({
+  cards,
+  itemHeight,
+  render,
+}: {
+  cards: KanbanCard[];
+  itemHeight: number;
+  render: (card: KanbanCard) => ReactNode;
+}) {
+  const [scrollTop, setScrollTop] = useState(0);
+  const viewport = 640;
+  const overscan = 4;
+  const start = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan);
+  const end = Math.min(cards.length, Math.ceil((scrollTop + viewport) / itemHeight) + overscan);
+  return (
+    <div
+      className="max-h-[min(70vh,640px)] overflow-y-auto"
+      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      data-virtual-column
+    >
+      <ul
+        className="flex flex-col gap-2"
+        style={{ paddingTop: start * itemHeight, paddingBottom: (cards.length - end) * itemHeight }}
+      >
+        {cards.slice(start, end).map(render)}
+      </ul>
     </div>
   );
 }
@@ -181,23 +237,27 @@ function KanbanCardView({
   columns,
   onMove,
   onDragStart,
+  height,
 }: {
   card: KanbanCard;
   columns: KanbanColumn[];
   onMove: (id: string, to: string) => void;
   onDragStart: () => void;
+  height?: number;
 }) {
   const id = useId();
   return (
     <li
       draggable
       onDragStart={onDragStart}
+      style={height ? { height } : undefined}
       className={cn(
         'rounded-lg border bg-surface p-2.5',
+        height ? 'flex flex-col overflow-hidden' : null,
         card.overdue ? 'border-bad' : 'border-line',
       )}
     >
-      <p className="font-bold">{card.title}</p>
+      <p className="font-bold">{card.titleNode ?? card.title}</p>
       {card.content ? (
         <div className="mt-1 flex flex-col gap-1 text-xs text-muted">{card.content}</div>
       ) : null}
