@@ -2,6 +2,13 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-16 — Lead screen and bill reading (prompt 07, part 2)
+
+- The qualification score is set only by the database (trigger `lead_score`), from the five checks and `crm.score.pointsPerCheck`. Nobody can write it directly.
+- Bill reading runs in the `read-bill` Edge Function with the Claude API (tool call with a strict schema). At most 3 reads per lead in 24 hours (`record_bill_read`), editors only, images never logged. Any value under 0.8 confidence must be ticked as checked by a person before it is saved; values the reader could not find are left blank.
+- Until `ANTHROPIC_API_KEY` is set as a Supabase secret, the function answers "not switched on yet" and people type the values. Local tests use the test stand-in.
+- Messages are copied (or opened in the phone's SMS, email or Viber app) and logged. Sending through an SMS or email provider waits until one is chosen.
+
 ## 2026-12-16 — CRM rules (prompt 07)
 - **Who changes leads:** owner, admin and sales create, edit, assign and move leads and send messages. Engineer and installer can view leads and add notes. Viewer only reads.
 - **Qualification score:** 5 checks worth 20 points each (has bill data, owner not tenant, budget fits the estimate, timeline 3 months or less, roof suitable). Hot 80 or more, Warm 40–79, Cold below 40. Weights and thresholds are settings (`crm.score.*`).

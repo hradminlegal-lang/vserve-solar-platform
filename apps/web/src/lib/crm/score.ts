@@ -48,3 +48,35 @@ export async function loadScoreSettings(): Promise<ScoreSettings> {
     return DEFAULT_SCORE_SETTINGS;
   }
 }
+
+export interface ScoreInputs {
+  monthlyBillCentavos: number | null;
+  monthlyKwh: number | null;
+  occupancy: 'owner' | 'tenant' | null;
+  budgetCentavos: number | null;
+  estimateLowCentavos: number | null;
+  timelineMonths: number | null;
+  roofSuitable: boolean | null;
+}
+
+/** The five checks, in display order. The database trigger (lead_score) is the source of truth. */
+export function scoreChecks(l: ScoreInputs): { label: string; met: boolean }[] {
+  return [
+    { label: 'Has bill data', met: l.monthlyBillCentavos !== null || l.monthlyKwh !== null },
+    { label: 'Owns the home', met: l.occupancy === 'owner' },
+    {
+      label: 'Budget covers the estimate',
+      met:
+        l.budgetCentavos !== null &&
+        l.estimateLowCentavos !== null &&
+        l.budgetCentavos >= l.estimateLowCentavos,
+    },
+    { label: 'Wants it within 3 months', met: l.timelineMonths !== null && l.timelineMonths <= 3 },
+    { label: 'Roof suitable', met: l.roofSuitable === true },
+  ];
+}
+
+/** Same formula as the database's lead_score(); used by the local test stand-in. */
+export function computeScore(l: ScoreInputs, s: ScoreSettings = DEFAULT_SCORE_SETTINGS): number {
+  return Math.min(100, s.pointsPerCheck * scoreChecks(l).filter((c) => c.met).length);
+}

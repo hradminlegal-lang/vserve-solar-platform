@@ -24,3 +24,44 @@ describe('score bands', () => {
     );
   });
 });
+
+import { computeScore, scoreChecks } from './score';
+
+describe('computeScore (mirrors lead_score in the database)', () => {
+  const none = {
+    monthlyBillCentavos: null,
+    monthlyKwh: null,
+    occupancy: null,
+    budgetCentavos: null,
+    estimateLowCentavos: null,
+    timelineMonths: null,
+    roofSuitable: null,
+  } as const;
+  it('scores 20 per check', () => {
+    expect(computeScore(none)).toBe(0);
+    expect(computeScore({ ...none, monthlyKwh: 300 })).toBe(20);
+    expect(computeScore({ ...none, monthlyKwh: 300, occupancy: 'owner', timelineMonths: 3 })).toBe(
+      60,
+    );
+    expect(
+      computeScore({
+        monthlyBillCentavos: 900_000,
+        monthlyKwh: null,
+        occupancy: 'owner',
+        budgetCentavos: 20_000_000,
+        estimateLowCentavos: 18_000_000,
+        timelineMonths: 1,
+        roofSuitable: true,
+      }),
+    ).toBe(100);
+  });
+  it('a budget below the estimate and a 4-month timeline do not count', () => {
+    const l = { ...none, budgetCentavos: 1, estimateLowCentavos: 2, timelineMonths: 4 };
+    expect(scoreChecks(l).every((c) => !c.met)).toBe(true);
+  });
+  it('uses points per check from settings', () => {
+    expect(
+      computeScore({ ...none, monthlyKwh: 1 }, { pointsPerCheck: 10, hotMin: 80, warmMin: 40 }),
+    ).toBe(10);
+  });
+});

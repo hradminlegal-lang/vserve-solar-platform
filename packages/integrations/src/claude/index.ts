@@ -24,7 +24,8 @@ export class FakeClaude implements ClaudeClient {
       amountPhp: 6000,
       ratePhpPerKwh: 15.06,
       accountLast4: '1234',
-      confidence: { utility: 0.99, period: 0.95, kwh: 0.97, amount: 0.98, rate: 0.9, account: 0.9 },
+      // One unsure field (rate) so the confirm step can be tested.
+      confidence: { utility: 0.99, period: 0.95, kwh: 0.97, amount: 0.98, rate: 0.7, account: 0.9 },
     };
   }
 }

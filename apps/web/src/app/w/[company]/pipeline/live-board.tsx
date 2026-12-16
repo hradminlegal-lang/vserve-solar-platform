@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Chip, KanbanBoard, type KanbanCard, Select, Sheet, useToast } from '@vserve/ui';
+import Link from 'next/link';
 import { useOptimistic, useState, useTransition } from 'react';
 import { moveLeadAction } from '@/lib/crm/actions';
 import { LOST_LABELS, LOST_REASONS } from '@/lib/crm/stages';
@@ -59,6 +60,11 @@ export function LiveBoard({
     id: l.id,
     columnId: l.stage,
     title: l.name,
+    titleNode: (
+      <Link href={`/w/${slug}/leads/${l.id}`} className="underline underline-offset-4">
+        {l.name}
+      </Link>
+    ),
     overdue: Boolean(l.overdueText),
     content: (
       <>
