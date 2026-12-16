@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '../supabase/server';
-import type { DashLead, DashMove } from './dashboard';
+import type { AttrLead } from './attribution';
+import type { DashMove } from './dashboard';
 import { DEFAULT_SLA_HOURS, DEFAULT_WORKING_HOURS, type LostReason, type Stage } from './stages';
 import type {
   BoardFilters,
@@ -22,6 +23,7 @@ export function crmMessage(
     return 'Only the owner, an admin or sales can move leads.';
   if (m === 'lead not found') return 'That lead no longer exists.';
   if (m === 'assignee is not on this company team') return 'Choose someone on your team.';
+  if (m === 'campaign is not in this company') return 'Choose one of your campaigns.';
   if (e?.code === '42501') return 'Only the owner, an admin or sales can do that.';
   return fallback;
 }
@@ -91,6 +93,7 @@ export class SupabaseCrmService implements CrmService {
         source: l.source,
         monthly_bill_centavos: l.monthlyBillCentavos,
         assigned_to: l.assignedTo,
+        campaign_id: l.campaignId ?? null,
         created_by: auth.user?.id ?? null,
       })
       .select('id')
@@ -122,11 +125,11 @@ export class SupabaseCrmService implements CrmService {
   async dashboardData(companyId: string, since: string | null) {
     const db = await this.db();
     const PAGE = 1000;
-    const leads: DashLead[] = [];
+    const leads: AttrLead[] = [];
     for (let from = 0; ; from += PAGE) {
       let q = db
         .from('leads')
-        .select('id, source, stage, created_at, value_centavos')
+        .select('id, source, stage, created_at, value_centavos, campaign_id')
         .eq('company_id', companyId)
         .order('created_at')
         .range(from, from + PAGE - 1);
@@ -139,6 +142,7 @@ export class SupabaseCrmService implements CrmService {
           stage: r.stage,
           createdAt: r.created_at,
           valueCentavos: r.value_centavos === null ? null : Number(r.value_centavos),
+          campaignId: r.campaign_id,
         });
       if (!data || data.length < PAGE) break;
     }

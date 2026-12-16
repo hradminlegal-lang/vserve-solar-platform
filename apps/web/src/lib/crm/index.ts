@@ -1,4 +1,6 @@
 import { accountDriver } from '../auth';
+import { FakeCampaignService, SupabaseCampaignService } from './campaign-service';
+import type { CampaignService } from './campaign-types';
 import { FakeCrmService } from './fake-service';
 import { SupabaseCrmService } from './supabase-service';
 import type { LeadService } from './detail-types';
@@ -19,5 +21,12 @@ export function getLeadService(): LeadService | null {
   const driver = accountDriver();
   if (driver === 'fake') return new FakeLeadService();
   if (driver === 'supabase') return new SupabaseLeadService();
+  return null;
+}
+
+export function getCampaignService(): CampaignService | null {
+  const driver = accountDriver();
+  if (driver === 'fake') return new FakeCampaignService();
+  if (driver === 'supabase') return new SupabaseCampaignService();
   return null;
 }

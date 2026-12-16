@@ -10,10 +10,12 @@ export function NewLeadForm({
   companyId,
   slug,
   team,
+  campaigns = [],
 }: {
   companyId: string;
   slug: string;
   team: { id: string; name: string }[];
+  campaigns?: { id: string; name: string }[];
 }) {
   const [state, action] = useActionState<LeadFormState, FormData>(createLeadAction, {
     status: 'idle',
@@ -75,6 +77,17 @@ export function NewLeadForm({
           ...team.map((m) => ({ value: m.id, label: m.name })),
         ]}
       />
+      {campaigns.length ? (
+        <Select
+          name="campaignId"
+          label="Campaign (optional)"
+          defaultValue={v.campaignId ?? ''}
+          options={[
+            { value: '', label: 'None' },
+            ...campaigns.map((c) => ({ value: c.id, label: c.name })),
+          ]}
+        />
+      ) : null}
       <SubmitButton fullWidth>Add lead</SubmitButton>
     </form>
   );

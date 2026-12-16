@@ -38,6 +38,13 @@ export interface Dashboard {
 const DAY = 86_400_000;
 const pathIndex = (s: Stage | null) => (s && s !== 'lost' ? PATH.indexOf(s) : -1);
 
+/** Index on PATH of the furthest stage a lead reached (now or at any earlier move). */
+export function furthestIndex(stage: Stage, moves: DashMove[]): number {
+  let far = Math.max(0, pathIndex(stage));
+  for (const m of moves) far = Math.max(far, pathIndex(m.to), pathIndex(m.from));
+  return far;
+}
+
 export function buildDashboard(leads: DashLead[], moves: DashMove[]): Dashboard {
   const byLead = new Map<string, DashMove[]>();
   for (const m of moves) {
@@ -53,9 +60,7 @@ export function buildDashboard(leads: DashLead[], moves: DashMove[]): Dashboard 
   for (const l of leads) {
     sourceCount.set(l.source, (sourceCount.get(l.source) ?? 0) + 1);
     const ms = (byLead.get(l.id) ?? []).slice().sort((a, b) => a.at.localeCompare(b.at));
-    let far = Math.max(0, pathIndex(l.stage));
-    for (const m of ms) far = Math.max(far, pathIndex(m.to), pathIndex(m.from));
-    furthest.push(far);
+    furthest.push(furthestIndex(l.stage, ms));
 
     // Stays: the lead starts in "new" when created, then each move starts a new stay.
     let current: Stage = 'new';

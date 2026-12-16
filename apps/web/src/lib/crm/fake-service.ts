@@ -10,13 +10,17 @@ import {
   type Stage,
   STAGES,
 } from './stages';
-import type { DashLead, DashMove } from './dashboard';
+import type { AttrLead } from './attribution';
+import type { DashMove } from './dashboard';
 import { fakeDetail } from './lead-fake';
 import type { BoardFilters, BoardLead, CrmResult, CrmService, NewLead } from './types';
 
 /** In-memory stand-in for local tests (AUTH_DRIVER=fake). Mirrors the database rules. */
 const g = globalThis as unknown as {
-  __vsFakeCrm?: Map<string, BoardLead & { companyId: string; createdAt?: string }>;
+  __vsFakeCrm?: Map<
+    string,
+    BoardLead & { companyId: string; createdAt?: string; campaignId?: string | null }
+  >;
 };
 export const fakeLeads = (g.__vsFakeCrm ??= new Map());
 const EDITORS: MemberRole[] = ['owner', 'admin', 'sales'];
@@ -76,6 +80,7 @@ export class FakeCrmService implements CrmService {
       nextTaskAt: null,
       lostReason: null,
       createdAt: new Date().toISOString(),
+      campaignId: l.campaignId ?? null,
     });
     return { ok: true, value: id };
   }
@@ -118,7 +123,7 @@ export async function fakeDashboardData(
   since: string | null,
 ) {
   void svc;
-  const leads: DashLead[] = [];
+  const leads: AttrLead[] = [];
   const moves: DashMove[] = [];
   for (const l of fakeLeads.values()) {
     const createdAt = l.createdAt ?? l.stageChangedAt;
@@ -129,6 +134,7 @@ export async function fakeDashboardData(
       stage: l.stage,
       createdAt,
       valueCentavos: l.valueCentavos,
+      campaignId: l.campaignId ?? null,
     });
     for (const e of fakeDetail.events.get(l.id) ?? [])
       if (e.kind === 'stage_changed')
