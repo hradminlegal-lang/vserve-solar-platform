@@ -110,13 +110,13 @@ export function parseReading(input: unknown): BillReading | null {
   }
   const valueOf: Record<Field, unknown> = {
     utility: out.utility,
-    period: out.periodStart && out.periodEnd,
+    period: out.periodStart && out.periodEnd ? out.periodStart : null,
     kwh: out.kwh,
     amount: out.amountPhp,
     rate: out.ratePhpPerKwh,
     account: out.accountLast4,
   };
-  for (const f of FIELDS) if (!valueOf[f]) out.confidence[f] = 0;
+  for (const f of FIELDS) if (valueOf[f] === null) out.confidence[f] = 0;
   return out;
 }
 
