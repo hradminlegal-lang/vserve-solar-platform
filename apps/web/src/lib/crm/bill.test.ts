@@ -43,6 +43,9 @@ describe('read-bill output check', () => {
     expect(r.confidence).toMatchObject({ kwh: 0, account: 0, period: 0, rate: 0 });
     expect(needsConfirmation(r)).toEqual(['amount']);
   });
+  it('keeps a real zero', () => {
+    expect(parseReading({ ...good, kwh: 0 })!.confidence.kwh).toBe(0.97);
+  });
   it('drops a period that ends before it starts', () => {
     const r = parseReading({ ...good, period_start: '2026-11-14', period_end: '2026-10-15' })!;
     expect([r.periodStart, r.periodEnd]).toEqual([null, null]);

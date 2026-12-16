@@ -154,15 +154,13 @@ export class SupabaseLeadService implements LeadService {
   }
 
   async addNote(lead: LeadDetail, kind: 'note' | 'call', body: string): Promise<R> {
-    const { error } = await (await this.db())
-      .from('lead_events')
-      .insert({
-        company_id: lead.companyId,
-        lead_id: lead.id,
-        kind,
-        body,
-        actor_id: await this.uid(),
-      });
+    const { error } = await (await this.db()).from('lead_events').insert({
+      company_id: lead.companyId,
+      lead_id: lead.id,
+      kind,
+      body,
+      actor_id: await this.uid(),
+    });
     return error
       ? {
           ok: false,
@@ -196,15 +194,13 @@ export class SupabaseLeadService implements LeadService {
     dueAt: string,
     assignedTo: string | null,
   ): Promise<R> {
-    const { error } = await (await this.db())
-      .from('tasks')
-      .insert({
-        company_id: lead.companyId,
-        lead_id: lead.id,
-        title,
-        due_at: dueAt,
-        assigned_to: assignedTo,
-      });
+    const { error } = await (await this.db()).from('tasks').insert({
+      company_id: lead.companyId,
+      lead_id: lead.id,
+      title,
+      due_at: dueAt,
+      assigned_to: assignedTo,
+    });
     return error
       ? { ok: false, message: crmMessage(error, 'Could not add the task.') }
       : { ok: true, value: undefined };
