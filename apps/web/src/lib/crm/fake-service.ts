@@ -10,10 +10,14 @@ import {
   type Stage,
   STAGES,
 } from './stages';
+import type { DashLead, DashMove } from './dashboard';
+import { fakeDetail } from './lead-fake';
 import type { BoardFilters, BoardLead, CrmResult, CrmService, NewLead } from './types';
 
 /** In-memory stand-in for local tests (AUTH_DRIVER=fake). Mirrors the database rules. */
-const g = globalThis as unknown as { __vsFakeCrm?: Map<string, BoardLead & { companyId: string }> };
+const g = globalThis as unknown as {
+  __vsFakeCrm?: Map<string, BoardLead & { companyId: string; createdAt?: string }>;
+};
 export const fakeLeads = (g.__vsFakeCrm ??= new Map());
 const EDITORS: MemberRole[] = ['owner', 'admin', 'sales'];
 
@@ -71,8 +75,14 @@ export class FakeCrmService implements CrmService {
       monthlyBillCentavos: l.monthlyBillCentavos,
       nextTaskAt: null,
       lostReason: null,
+      createdAt: new Date().toISOString(),
     });
     return { ok: true, value: id };
+  }
+
+  async dashboardData(companyId: string, since: string | null) {
+    if (!(await this.role(companyId))) return { leads: [], moves: [] };
+    return fakeDashboardData(this, companyId, since);
   }
 
   async moveLead(leadId: string, stage: Stage, lostReason: LostReason | null): Promise<CrmResult> {
@@ -84,12 +94,52 @@ export class FakeCrmService implements CrmService {
     if (stage === 'lost' && !lostReason)
       return { ok: false, message: 'Choose why the lead was lost.' };
     if (stage !== l.stage) {
+      const ev = fakeDetail.events.get(leadId) ?? [];
+      ev.unshift({
+        id: randomUUID(),
+        kind: 'stage_changed',
+        body: null,
+        data: { from: l.stage, to: stage, lost_reason: stage === 'lost' ? lostReason : null },
+        actorId: await this.auth.currentUserId(),
+        createdAt: new Date().toISOString(),
+      });
+      fakeDetail.events.set(leadId, ev);
       l.stage = stage;
       l.lostReason = stage === 'lost' ? lostReason : null;
       l.stageChangedAt = new Date().toISOString();
     }
     return { ok: true, value: undefined };
   }
+}
+
+export async function fakeDashboardData(
+  svc: FakeCrmService,
+  companyId: string,
+  since: string | null,
+) {
+  void svc;
+  const leads: DashLead[] = [];
+  const moves: DashMove[] = [];
+  for (const l of fakeLeads.values()) {
+    const createdAt = l.createdAt ?? l.stageChangedAt;
+    if (l.companyId !== companyId || (since && createdAt < since)) continue;
+    leads.push({
+      id: l.id,
+      source: l.source,
+      stage: l.stage,
+      createdAt,
+      valueCentavos: l.valueCentavos,
+    });
+    for (const e of fakeDetail.events.get(l.id) ?? [])
+      if (e.kind === 'stage_changed')
+        moves.push({
+          leadId: l.id,
+          from: (e.data.from as Stage) ?? null,
+          to: e.data.to as Stage,
+          at: e.createdAt,
+        });
+  }
+  return { leads, moves };
 }
 
 /** Test helper (fake driver only): adds n leads spread over the stages. */

@@ -1,3 +1,4 @@
+import type { DashLead, DashMove } from './dashboard';
 import type { LostReason, Source, Stage, WorkingHours } from './stages';
 
 export interface BoardLead {
@@ -49,4 +50,9 @@ export interface CrmService {
     lostReason: LostReason | null,
     note: string | null,
   ): Promise<CrmResult>;
+  /** Leads created since `since` (all when null) and their stage moves, for the dashboard. */
+  dashboardData(
+    companyId: string,
+    since: string | null,
+  ): Promise<{ leads: DashLead[]; moves: DashMove[] }>;
 }

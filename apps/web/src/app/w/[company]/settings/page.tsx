@@ -78,6 +78,14 @@ export default async function SettingsPage({
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <h1 className="font-display text-2xl font-extrabold">Company settings</h1>
+      <nav aria-label="More settings">
+        <Link
+          href={`/w/${slug}/settings/templates`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Message templates
+        </Link>
+      </nav>
       {sp.welcome ? (
         <WarningBanner tone="good" title="Your company is created. You are the owner.">
           Add your details and licensed people below. Then{' '}

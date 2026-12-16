@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '../supabase/server';
+import type { DashLead, DashMove } from './dashboard';
 import { DEFAULT_SLA_HOURS, DEFAULT_WORKING_HOURS, type LostReason, type Stage } from './stages';
 import type {
   BoardFilters,
@@ -116,5 +117,52 @@ export class SupabaseCrmService implements CrmService {
     return error
       ? { ok: false, message: crmMessage(error, 'Could not move the lead.') }
       : { ok: true, value: undefined };
+  }
+
+  async dashboardData(companyId: string, since: string | null) {
+    const db = await this.db();
+    const PAGE = 1000;
+    const leads: DashLead[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = db
+        .from('leads')
+        .select('id, source, stage, created_at, value_centavos')
+        .eq('company_id', companyId)
+        .order('created_at')
+        .range(from, from + PAGE - 1);
+      if (since) q = q.gte('created_at', since);
+      const { data } = await q;
+      for (const r of data ?? [])
+        leads.push({
+          id: r.id,
+          source: r.source,
+          stage: r.stage,
+          createdAt: r.created_at,
+          valueCentavos: r.value_centavos === null ? null : Number(r.value_centavos),
+        });
+      if (!data || data.length < PAGE) break;
+    }
+    const moves: DashMove[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = db
+        .from('lead_events')
+        .select('lead_id, data, created_at')
+        .eq('company_id', companyId)
+        .eq('kind', 'stage_changed')
+        .order('created_at')
+        .range(from, from + PAGE - 1);
+      if (since) q = q.gte('created_at', since);
+      const { data } = await q;
+      for (const r of data ?? [])
+        moves.push({
+          leadId: r.lead_id,
+          from: r.data?.from ?? null,
+          to: r.data?.to,
+          at: r.created_at,
+        });
+      if (!data || data.length < PAGE) break;
+    }
+    const ids = new Set(leads.map((l) => l.id));
+    return { leads, moves: moves.filter((m) => ids.has(m.leadId) && m.to) };
   }
 }
