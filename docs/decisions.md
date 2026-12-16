@@ -2,6 +2,11 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-16 — CRM rules (prompt 07)
+- **Who changes leads:** owner, admin and sales create, edit, assign and move leads and send messages. Engineer and installer can view leads and add notes. Viewer only reads.
+- **Qualification score:** 5 checks worth 20 points each (has bill data, owner not tenant, budget fits the estimate, timeline 3 months or less, roof suitable). Hot 80 or more, Warm 40–79, Cold below 40. Weights and thresholds are settings (`crm.score.*`).
+- **Working hours for SLAs:** Monday to Saturday, 8:00 to 17:00 Manila time by default; each company can change its hours and stage SLAs. Default SLA: new leads contacted within 2 working hours; other stages have no SLA until the company sets one.
+
 ## 2026-12-03 — Basic level and team roles
 - Basic verification needs a **verified email** (from sign-in) instead of a verified phone. `docs/trust.md` updated.
 - Team roles for now: **owner** and **admin** manage the team and the company details (and submit verification documents); **sales, engineer, installer and viewer** can see the company but not change it. Each role gets its own powers when its module arrives (CRM, design studio, delivery). There is always exactly one owner; nobody can remove or demote the owner.
