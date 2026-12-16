@@ -283,6 +283,43 @@ export class SupabaseLeadService implements LeadService {
     return (data ?? []) as Template[];
   }
 
+  async saveTemplate(
+    companyId: string,
+    t: Omit<Template, 'id'> & { id: string | null },
+  ): Promise<R> {
+    const db = await this.db();
+    const row = {
+      company_id: companyId,
+      name: t.name,
+      channel: t.channel,
+      subject: t.subject,
+      body: t.body,
+    };
+    const { data, error } = t.id
+      ? await db
+          .from('message_templates')
+          .update(row)
+          .eq('id', t.id)
+          .eq('company_id', companyId)
+          .select('id')
+      : await db.from('message_templates').insert(row).select('id');
+    if (error || !data?.length)
+      return { ok: false, message: 'Only the owner or an admin can change templates.' };
+    return { ok: true, value: undefined };
+  }
+
+  async deleteTemplate(companyId: string, id: string): Promise<R> {
+    const { data, error } = await (await this.db())
+      .from('message_templates')
+      .delete()
+      .eq('id', id)
+      .eq('company_id', companyId)
+      .select('id');
+    if (error || !data?.length)
+      return { ok: false, message: 'Only the owner or an admin can change templates.' };
+    return { ok: true, value: undefined };
+  }
+
   async logMessage(lead: LeadDetail, m: Parameters<LeadService['logMessage']>[1]): Promise<R> {
     const { error } = await (await this.db()).from('messages').insert({
       company_id: lead.companyId,

@@ -4,6 +4,7 @@ import { accountDriver } from '@/lib/auth';
 import { DEMO_SLUG, requireCompany } from '@/lib/companies/guard';
 import { can } from '@/lib/companies/rules';
 import { getCrmService } from '@/lib/crm';
+import { OPEN_STAGES } from '@/lib/crm/dashboard';
 import { seedFakeLeads } from '@/lib/crm/fake-service';
 import { band, BAND_LABELS, loadScoreSettings } from '@/lib/crm/score';
 import {
@@ -86,7 +87,7 @@ export default async function PipelinePage({
     };
   });
   const overdue = cards.filter((c) => c.overdueText).length;
-  const open = visible.filter((l) => !['lost', 'won', 'handover'].includes(l.stage));
+  const open = visible.filter((l) => OPEN_STAGES.includes(l.stage));
   const pipelineValue = open.reduce((a, l) => a + (l.valueCentavos ?? 0), 0);
   const editor = ['owner', 'admin', 'sales'].includes(company.myRole);
 

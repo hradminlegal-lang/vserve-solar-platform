@@ -258,6 +258,37 @@ export class FakeLeadService implements LeadService {
     return fakeDetail.templates.get(companyId)!;
   }
 
+  private async manager(companyId: string) {
+    const r = await this.role(companyId);
+    return r === 'owner' || r === 'admin';
+  }
+
+  async saveTemplate(
+    companyId: string,
+    t: Omit<Template, 'id'> & { id: string | null },
+  ): Promise<R> {
+    if (!(await this.manager(companyId)))
+      return { ok: false, message: 'Only the owner or an admin can change templates.' };
+    const list = await this.templates(companyId);
+    if (t.id) {
+      const i = list.findIndex((x) => x.id === t.id);
+      if (i < 0) return { ok: false, message: 'Only the owner or an admin can change templates.' };
+      list[i] = { ...t, id: t.id };
+    } else list.push({ ...t, id: randomUUID() });
+    list.sort((a, b) => a.name.localeCompare(b.name));
+    return ok();
+  }
+
+  async deleteTemplate(companyId: string, id: string): Promise<R> {
+    if (!(await this.manager(companyId)))
+      return { ok: false, message: 'Only the owner or an admin can change templates.' };
+    const list = await this.templates(companyId);
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) return { ok: false, message: 'Only the owner or an admin can change templates.' };
+    list.splice(i, 1);
+    return ok();
+  }
+
   async logMessage(lead: LeadDetail, m: Parameters<LeadService['logMessage']>[1]): Promise<R> {
     if (!(await this.editor(lead.companyId)))
       return { ok: false, message: 'Only the owner, an admin or sales can message leads.' };

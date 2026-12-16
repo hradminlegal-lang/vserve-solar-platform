@@ -109,6 +109,9 @@ export interface LeadService {
   files(id: string): Promise<LeadFile[]>;
   uploadFile(lead: LeadDetail, kind: LeadFile['kind'], file: File): Promise<R<string>>;
   templates(companyId: string): Promise<Template[]>;
+  /** Owner and admin only (database policy). Creates when id is null. */
+  saveTemplate(companyId: string, t: Omit<Template, 'id'> & { id: string | null }): Promise<R>;
+  deleteTemplate(companyId: string, id: string): Promise<R>;
   logMessage(
     lead: LeadDetail,
     m: {

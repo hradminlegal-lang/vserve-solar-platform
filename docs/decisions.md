@@ -2,6 +2,13 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-16 — CRM reports (prompt 07, part 3)
+
+- Reports cover leads added in a chosen period (30 days, 90 days, 12 months, all time; default 90 days).
+- Stage conversion: a lead counts for every stage up to the furthest it reached, even if it was later lost or skipped stages.
+- Average days per stage uses only stays that have ended.
+- Pipeline value is the deal value of open leads, meaning stages before Won. The pipeline board's "Pipeline value" uses the same rule (before, it also counted Financing to Commissioned).
+
 ## 2026-12-16 — Customer onboarding link (prompt 07, part 3)
 
 - A link works once and for 14 days. Making a new link stops the old one. Only its hash is stored.
