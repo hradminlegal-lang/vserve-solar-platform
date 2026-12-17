@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-17 — Ad lead webhooks (prompt 08, part 4)
+
+- Google Ads lead forms: each company makes a webhook key (shown once, stored as a hash) and pastes it with the `google-leads` URL into Google Ads. The key in each delivery picks the company.
+- Meta Lead Ads: one `meta-leads` webhook for the platform's Meta app, checked with the app secret (`X-Hub-Signature-256`). The Facebook Page in each delivery picks the company; the lead is read from the Graph API with that Page's token. Page tokens are stored in a table only the server can read. Live use waits for Meta's app review (`docs/meta-app-review.md`).
+- Each provider lead is saved once (`ad_lead_receipts`), so repeated deliveries do not make duplicates.
+- Name, phone, email and city are matched automatically; companies map other questions to a field, a note or ignore. Leads arrive as New with consent recorded at delivery (people agree on the platform's form).
+- Google's test leads are added with "Test:" before the name.
+
 ## 2026-12-17 — Website widget (prompt 08, part 3)
 
 - Companies paste one script tag (`/widget.js`, with `data-company`) on their own site. It shows the platform's calculator and contact form in an iframe; leads arrive as "Website widget".
