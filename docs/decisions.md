@@ -2,6 +2,12 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-17 — Website widget (prompt 08, part 3)
+
+- Companies paste one script tag (`/widget.js`, with `data-company`) on their own site. It shows the platform's calculator and contact form in an iframe; leads arrive as "Website widget".
+- The widget only works on the websites the company lists (up to 10 exact origins, such as https://www.example.ph). The iframe checks the embedding page from the browser's Referer; no Referer means no widget. The form then carries a signed token (2 hours) naming that website, and the server checks it again before saving.
+- Same spam limits and consent as the landing page form.
+
 ## 2026-12-17 — Landing pages (prompt 08, part 2)
 
 - One landing page per company at `/{company}/get-solar`, from 3 templates (bill calculator, roof check, customer stories). Owners and admins edit the words, top colour (3 design-system colours), one photo (up to 2 MB), up to 3 customer stories and the Google title and description. Drafts are visible only to the team.

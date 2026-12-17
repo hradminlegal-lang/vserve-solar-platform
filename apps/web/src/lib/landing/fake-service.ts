@@ -4,6 +4,7 @@ import { fakeCompanies } from '../companies/fake-service';
 import { fakeCampaigns } from '../crm/campaign-service';
 import { fakeLeads } from '../crm/fake-service';
 import { fakeDetail } from '../crm/lead-fake';
+import { fakeWidgets } from '../widget/service';
 import { type LandingContent, readContent, type Template } from './content';
 import type { LandingService, LR, PublicLead } from './types';
 
@@ -93,7 +94,11 @@ export class FakeLandingService implements LandingService {
     lead: PublicLead,
   ): Promise<LR<'created' | 'duplicate'>> {
     const c = [...fakeCompanies.companies.values()].find((x) => x.slug === slug);
-    if (!c || (source === 'landing_page' && !fakeLanding.pages.get(c.id)?.published))
+    if (
+      !c ||
+      (source === 'landing_page' && !fakeLanding.pages.get(c.id)?.published) ||
+      (source === 'website_embed' && !fakeWidgets.get(c.id)?.enabled)
+    )
       return { ok: false, message: 'Could not send the form. Please try again.' };
     const now = Date.now();
     if (fakeLanding.hits.filter((h) => h.ip === ipHash && now - h.at < HOUR).length >= 5)
