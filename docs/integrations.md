@@ -10,8 +10,8 @@ All third-party calls run server-side behind an interface (`packages/integration
 | PVGIS API (JRC) | Fallback / cross-check simulation, horizon profile | 2 | Free, no key; check which radiation database it uses for PH; be gentle with call volume |
 | Claude API | Bill reading, lead message drafts, proposal summaries in plain Taglish, review moderation hints | 1+ | Server only; structured JSON outputs; per-tenant usage caps |
 | PayMongo | Checkout, milestone payments, refunds | 4 (3 for lead credits) | Webhook signature, idempotency, test mode in dev/staging |
-| Meta Lead Ads webhooks | Lead capture from Facebook/Instagram ads | 2 | App review for leads_retrieval; per-company page connection |
-| Google Ads lead form webhooks | Lead capture from Google Ads | 2 | Per-company webhook key |
+| Meta Lead Ads webhooks | Lead capture from Facebook/Instagram ads | 2 | App review for leads_retrieval; per-company page connection. Built: `meta-leads` Edge Function; steps in `docs/meta-app-review.md` |
+| Google Ads lead form webhooks | Lead capture from Google Ads | 2 | Per-company webhook key. Built: `google-leads` Edge Function |
 | SMS provider (PH sender ID) | Reminders; phone sign-in later (email sign-in for now) | later | Sender name registration |
 | Email (Resend or similar) | Proposals, notifications | 1 | SPF/DKIM per domain |
 | E-signature provider | Contracts | 3 | Choose one with valid electronic signatures under the PH E-Commerce Act; legal review |

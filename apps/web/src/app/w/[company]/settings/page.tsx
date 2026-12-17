@@ -91,6 +91,13 @@ export default async function SettingsPage({
           className="inline-flex min-h-12 items-center underline underline-offset-4"
         >
           Website widget
+        </Link>{' '}
+        ·{' '}
+        <Link
+          href={`/w/${slug}/settings/ads`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Ad lead forms
         </Link>
       </nav>
       {sp.welcome ? (
