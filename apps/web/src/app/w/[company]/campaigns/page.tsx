@@ -48,6 +48,14 @@ export default async function CampaignsPage({ params }: { params: Promise<{ comp
         </Link>{' '}
         then show the cost per lead, per site survey and per won project.
       </p>
+      <p>
+        <Link
+          href={`/w/${slug}/landing`}
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          Edit your landing page
+        </Link>
+      </p>
       {!manager ? (
         <WarningBanner title="View only">
           Only the owner or an admin can change campaigns.
