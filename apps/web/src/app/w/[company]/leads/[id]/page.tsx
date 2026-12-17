@@ -14,6 +14,8 @@ import { completeTaskAction } from '@/lib/crm/lead-actions';
 import { fillTemplate } from '@/lib/crm/lead-form';
 import { band, BAND_LABELS, loadScoreSettings, scoreChecks } from '@/lib/crm/score';
 import { getOnboardingService } from '@/lib/onboarding';
+import { getSurveyService } from '@/lib/survey/service';
+import { ITEMS as SURVEY_ITEMS } from '@/lib/survey/checklist';
 import { LOST_LABELS, SOURCE_LABELS, stageLabel } from '@/lib/crm/stages';
 
 export const metadata = { title: 'Lead', robots: { index: false } };
@@ -88,7 +90,33 @@ export default async function LeadPage({
     loadScoreSettings(),
     getCrmService()!.settings(company.id),
   ]);
-  const link = await getOnboardingService()!.latest(id);
+  const [link, survey] = await Promise.all([
+    getOnboardingService()!.latest(id),
+    getSurveyService()!.get(id),
+  ]);
+  const surveyStarted =
+    survey && (Object.keys(survey.values).length > 0 || survey.photos.length > 0);
+  const surveyFacts = survey
+    ? (
+        [
+          'roof_material',
+          'roof_length_m',
+          'roof_width_m',
+          'main_panel_rating_a',
+          'meter_type',
+          'cable_route_m',
+        ] as const
+      )
+        .filter((k) => survey.values[k] !== undefined)
+        .map((k) => {
+          const item = SURVEY_ITEMS.find((i) => i.key === k)!;
+          const v = survey.values[k];
+          const shown =
+            item.options?.find((o) => o.value === v)?.label ??
+            `${String(v)}${item.unit ? ` ${item.unit}` : ''}`;
+          return { label: item.label, value: shown };
+        })
+    : [];
   const linkStatus = !link
     ? null
     : link.usedAt
@@ -262,6 +290,27 @@ export default async function LeadPage({
             { label: 'Deal value', value: money(lead.valueCentavos) },
           ]}
         />
+      </Card>
+
+      <Card as="section" className="flex flex-col gap-2">
+        <h2 className="text-lg font-bold">Site survey</h2>
+        <p className="text-sm">
+          {survey?.status === 'complete' && survey.completedAt
+            ? `Completed ${when(survey.completedAt)}. ${survey.photos.length} photos.`
+            : surveyStarted
+              ? `In progress. ${survey!.photos.length} photos so far.`
+              : 'Not started.'}
+        </p>
+        {surveyFacts.length ? <KeyValue items={surveyFacts} /> : null}
+        {company.myRole !== 'viewer' || surveyStarted ? (
+          // A full page load, so the phone keeps the survey for offline use.
+          <a
+            href={`/w/${slug}/survey/${id}`}
+            className="inline-flex min-h-12 w-fit items-center rounded-[10px] border border-line bg-surface px-4 font-bold"
+          >
+            {surveyStarted ? 'Open site survey' : 'Start site survey'}
+          </a>
+        ) : null}
       </Card>
 
       <Card as="section">

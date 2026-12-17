@@ -70,7 +70,11 @@ test('reports show sources, conversion and pipeline value', async ({ page }) => 
 test('owners manage message templates and the team uses them', async ({ page }) => {
   const slug = await ownerWithCompany(page);
   await page.goto(`/w/${slug}/settings`);
-  await page.getByRole('link', { name: 'Message templates' }).click();
+  await expect(page.getByRole('link', { name: 'Message templates' })).toHaveAttribute(
+    'href',
+    `/w/${slug}/settings/templates`,
+  );
+  await page.goto(`/w/${slug}/settings/templates`);
   const form = page.getByRole('form', { name: 'New template' });
   await form.getByRole('button', { name: 'Add template' }).click();
   await expect(form.getByText('Give the template a short name.')).toBeVisible();

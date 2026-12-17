@@ -55,13 +55,21 @@ export function Card({
   className,
   children,
   as: As = 'div',
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledby,
 }: {
   className?: string;
   children: ReactNode;
   as?: 'div' | 'section' | 'article' | 'li';
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }) {
   return (
-    <As className={cn('rounded-[10px] border border-line bg-surface p-4', className)}>
+    <As
+      className={cn('rounded-[10px] border border-line bg-surface p-4', className)}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
+    >
       {children}
     </As>
   );

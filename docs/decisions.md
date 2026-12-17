@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-17 — Site survey (prompt 09)
+
+- Owner's choices: everyone but viewers (owner, admin, sales, engineer, installer) can fill in and complete surveys. Required before Complete ("core items"): roof material and condition, roof access, usable roof length and width, main breaker rating, free slots in the main panel, meter type, inverter location, cable route length, and photos of the roof, the main breaker and panel, and the utility meter. The database checks this on Complete.
+- Offline: the phone keeps a draft and a photo queue in IndexedDB. Photos are shrunk to 1600 px JPEG on the phone and leave the queue only after the server confirms them; each photo has an id made on the phone, so a retry never makes a copy. Retries back off from 2 seconds to 5 minutes.
+- Conflicts: last write wins per field, by the time the field was changed on the phone (times more than 5 minutes ahead of the server are treated as now).
+- A small service worker (`/sw.js`, no added library) keeps the survey page and app files on the phone after one visit with a connection. Production builds only.
+- Complete needs a connection and everything sent. A completed survey shows on the lead page and is stored in `site_surveys` and `survey_photos` for the design studio.
+
 ## 2026-12-17 — Ad lead webhooks (prompt 08, part 4)
 
 - Google Ads lead forms: each company makes a webhook key (shown once, stored as a hash) and pastes it with the `google-leads` URL into Google Ads. The key in each delivery picks the company.
