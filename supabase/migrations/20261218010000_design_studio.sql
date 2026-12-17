@@ -215,7 +215,9 @@ begin
   values (p_design, v.company_id, v_next,
     coalesce(p -> 'roof_planes', '[]'), coalesce(p -> 'obstructions', '[]'), v_panel, coalesce(p -> 'panels', '[]'),
     coalesce(p -> 'settings', '{}'), coalesce(p -> 'data_sources', '{}'),
-    coalesce((p ->> 'panel_count')::integer, 0), coalesce((p ->> 'kwp')::numeric, 0));
+    -- Worked out here, not taken from the caller.
+    coalesce(jsonb_array_length(p -> 'panels'), 0),
+    coalesce(jsonb_array_length(p -> 'panels'), 0) * coalesce((select (specs ->> 'watts')::numeric from public.products where id = v_panel), 0) / 1000);
   update public.designs set current_version = v_next, status = 'draft', draft = p, draft_saved_at = now() where id = p_design;
   return v_next;
 end $$;

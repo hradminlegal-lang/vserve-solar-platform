@@ -1,7 +1,7 @@
 -- Prompt 10: catalogue, designs and versions; tenancy and roles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'owner@a.test'),
@@ -72,12 +72,13 @@ select is(pg_temp.err_as('10000000-0000-0000-0000-000000000004',
   format($q$select public.autosave_design(%L, '{"roof_planes": [{"id": "p1"}]}')$q$, (select id from d))), 'ok', 'autosave');
 select is((select draft -> 'roof_planes' -> 0 ->> 'id' from public.designs), 'p1', 'the draft is kept');
 select is(pg_temp.val_as('10000000-0000-0000-0000-000000000004',
-  format($q$select public.save_design_version(%L, '{"panel_model_id": "cccccccc-0000-0000-0000-000000000001", "panels": [{"planeId": "p1"}], "panel_count": 1, "kwp": 0.6}')$q$, (select id from d))),
+  format($q$select public.save_design_version(%L, '{"panel_model_id": "cccccccc-0000-0000-0000-000000000001", "panels": [{"planeId": "p1"}], "panel_count": 99, "kwp": 99}')$q$, (select id from d))),
   '1', 'save makes version 1');
 select is(pg_temp.val_as('10000000-0000-0000-0000-000000000004',
   format($q$select public.save_design_version(%L, '{"panel_model_id": "cccccccc-0000-0000-0000-000000000002"}')$q$, (select id from d))),
   '2', 'and version 2, with a platform panel');
 select is((select current_version from public.designs), 2, 'the design points at the latest version');
+select is((select panel_count || '|' || kwp from public.design_versions where version = 1), '1|0.600', 'count and kWp come from the panels and the panel model');
 select is(pg_temp.err_as('20000000-0000-0000-0000-000000000001', format($q$
   insert into public.products (id, company_id, category, brand, model, specs) values ('cccccccc-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000000', 'panel', 'B', 'B-600', %L)$q$, :'specs')) || '|' ||
   pg_temp.err_as('10000000-0000-0000-0000-000000000004',
