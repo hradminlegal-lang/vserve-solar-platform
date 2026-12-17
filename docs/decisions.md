@@ -2,6 +2,16 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-17 — Design studio part 1 without the map (prompt 10)
+
+- Built first without Google Maps (the key is not available yet): roof planes are drawn on a 1 m grid or added as rectangles by size; the satellite layer and Solar API import come when the key arrives.
+- Roof geometry lives in `@vserve/calc` (`roof.ts`), with no added library: local metres from latitude/longitude (WGS84 radii, < 1% error checked on 10–30 m roofs), per-edge setbacks (ridge setback on edges facing up the slope), polygon fill on the sloped surface. On rectangles it matches `panelFit` (golden vectors and a size sweep). Turf.js was not needed for this; it can still be used for map work later.
+- Who designs: owner, admin, sales and engineer. Installers and viewers read. (Assumed; easy to change.)
+- Company defaults: edge setback 0.4 m and ridge 0.6 m (docs/design-studio.md); panel gap 0.02 m (the panelFit test value) until a company sets its own.
+- Panel models: VServe admins keep the platform catalogue; companies add their own. A panel needs every datasheet value (power, size, Voc, Isc, Vmp, Imp, temperature coefficients, max system voltage, max series fuse) before it can be chosen. No real models are pre-loaded, because specs must come from datasheets.
+- Autosave keeps the work in progress on the design; "Save version" makes a numbered version. Panel count and kWp of a version are worked out on the server from the panel model.
+- Phones get a read-only view.
+
 ## 2026-12-17 — Site survey (prompt 09)
 
 - Owner's choices: everyone but viewers (owner, admin, sales, engineer, installer) can fill in and complete surveys. Required before Complete ("core items"): roof material and condition, roof access, usable roof length and width, main breaker rating, free slots in the main panel, meter type, inverter location, cable route length, and photos of the roof, the main breaker and panel, and the utility meter. The database checks this on Complete.

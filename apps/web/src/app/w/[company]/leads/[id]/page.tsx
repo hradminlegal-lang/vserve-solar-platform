@@ -15,6 +15,8 @@ import { fillTemplate } from '@/lib/crm/lead-form';
 import { band, BAND_LABELS, loadScoreSettings, scoreChecks } from '@/lib/crm/score';
 import { getOnboardingService } from '@/lib/onboarding';
 import { getSurveyService } from '@/lib/survey/service';
+import { createDesignAction } from '@/lib/studio/actions';
+import { getStudioService } from '@/lib/studio/service';
 import { ITEMS as SURVEY_ITEMS } from '@/lib/survey/checklist';
 import { LOST_LABELS, SOURCE_LABELS, stageLabel } from '@/lib/crm/stages';
 
@@ -90,10 +92,12 @@ export default async function LeadPage({
     loadScoreSettings(),
     getCrmService()!.settings(company.id),
   ]);
-  const [link, survey] = await Promise.all([
+  const [link, survey, designs] = await Promise.all([
     getOnboardingService()!.latest(id),
     getSurveyService()!.get(id),
+    getStudioService()!.designsForLead(id),
   ]);
+  const canDesign = ['owner', 'admin', 'sales', 'engineer'].includes(company.myRole);
   const surveyStarted =
     survey && (Object.keys(survey.values).length > 0 || survey.photos.length > 0);
   const surveyFacts = survey
@@ -310,6 +314,50 @@ export default async function LeadPage({
           >
             {surveyStarted ? 'Open site survey' : 'Start site survey'}
           </a>
+        ) : null}
+      </Card>
+
+      <Card as="section" className="flex flex-col gap-2">
+        <h2 className="text-lg font-bold">Designs</h2>
+        {designs.length ? (
+          <ul className="flex flex-col gap-1">
+            {designs.map((d) => (
+              <li key={d.id}>
+                <Link
+                  href={`/w/${slug}/designs/${d.id}`}
+                  className="font-bold underline underline-offset-4"
+                >
+                  {d.name}
+                </Link>{' '}
+                <span className="text-sm text-muted">
+                  {d.currentVersion ? `version ${d.currentVersion}` : 'not saved yet'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">No designs yet.</p>
+        )}
+        {canDesign ? (
+          <form action={createDesignAction} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="leadId" value={id} />
+            <label className="flex flex-col gap-1 text-sm">
+              Design name
+              <input
+                name="name"
+                defaultValue={`Option ${String.fromCharCode(65 + designs.length)}`}
+                maxLength={120}
+                className="min-h-12 rounded-lg border border-line bg-bg px-3 text-base"
+              />
+            </label>
+            <button
+              type="submit"
+              className="min-h-12 rounded-[10px] border border-line bg-surface px-4 font-bold"
+            >
+              New design
+            </button>
+          </form>
         ) : null}
       </Card>
 

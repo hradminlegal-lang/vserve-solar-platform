@@ -10,3 +10,4 @@ export * from './electrical';
 export * from './design';
 export * from './financial-model';
 export * from './pricing';
+export * from './roof';
