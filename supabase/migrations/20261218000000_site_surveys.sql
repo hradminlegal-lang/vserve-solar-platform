@@ -165,8 +165,8 @@ language sql stable security definer set search_path = '' as $$
     where not exists (select 1 from public.survey_photos sp where sp.lead_id = p_lead and sp.item = p)
   ) m;
 $$;
-revoke execute on function public.survey_missing(uuid) from public, anon;
-grant execute on function public.survey_missing(uuid) to authenticated;
+-- Used only inside complete_survey, so nobody can probe other companies' leads with it.
+revoke execute on function public.survey_missing(uuid) from public, anon, authenticated;
 
 create or replace function public.complete_survey(p_lead uuid) returns void
 language plpgsql security definer set search_path = '' as $$
