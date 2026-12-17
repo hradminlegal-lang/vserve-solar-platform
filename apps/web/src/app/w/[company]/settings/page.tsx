@@ -84,6 +84,13 @@ export default async function SettingsPage({
           className="inline-flex min-h-12 items-center underline underline-offset-4"
         >
           Message templates
+        </Link>{' '}
+        ·{' '}
+        <Link
+          href={`/w/${slug}/settings/widget`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Website widget
         </Link>
       </nav>
       {sp.welcome ? (
