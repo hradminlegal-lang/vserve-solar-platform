@@ -53,7 +53,37 @@ export function isValidSlug(slug: string): boolean {
 }
 
 /** Slugs that would clash with app routes or look official. */
-const RESERVED = new Set(['new', 'demo', 'admin', 'vserve', 'settings', 'api', 'www', 'app']);
+// Also every top-level page, because company landing pages live at /{slug}/get-solar.
+const RESERVED = new Set([
+  'new',
+  'demo',
+  'admin',
+  'vserve',
+  'settings',
+  'api',
+  'www',
+  'app',
+  'calculators',
+  'companies',
+  'invite',
+  'me',
+  'privacy',
+  'shop',
+  'sign-in',
+  'trust',
+  'onboard',
+  'w',
+  'dev',
+  'embed',
+  'widget',
+  'robots',
+  'manifest',
+  'icon',
+  'fonts',
+  'static',
+  'help',
+  'about',
+]);
 export function isReservedSlug(slug: string): boolean {
   return RESERVED.has(slug) || slug.startsWith('vserve-');
 }

@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-17 — Landing pages (prompt 08, part 2)
+
+- One landing page per company at `/{company}/get-solar`, from 3 templates (bill calculator, roof check, customer stories). Owners and admins edit the words, top colour (3 design-system colours), one photo (up to 2 MB), up to 3 customer stories and the Google title and description. Drafts are visible only to the team.
+- The bill template's quick estimate uses the shared calculator engine with defaults from the settings table, and says the date of the prices.
+- The roof-check template explains the steps and asks for the city; the satellite roof check itself arrives with prompt 06.
+- The public form needs a name, a mobile number and consent. Spam limits: a hidden field for bots, and 5 forms an hour per connection (the IP address is stored only as a salted hash; salt in `LEAD_IP_SALT`). The same mobile number to the same company within 24 hours adds a note to the existing lead instead of a new one.
+- Company web addresses can no longer use the names of top-level pages (calculators, companies, sign-in and others), because landing pages share the top level.
+
 ## 2026-12-17 — Campaigns and cost reports (prompt 08, part 1)
 
 - Each campaign can have a UTM name. A lead whose link carries `utm_campaign` with that name joins the campaign automatically. Staff can also pick a campaign when adding a lead (for flyers and events).

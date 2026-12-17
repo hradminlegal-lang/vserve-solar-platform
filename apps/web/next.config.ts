@@ -1,6 +1,18 @@
 import type { NextConfig } from 'next';
 
+const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+  : null;
+
 const nextConfig: NextConfig = {
+  // Company photos (landing pages) are resized by next/image from public Storage only.
+  images: supabaseHost
+    ? {
+        remotePatterns: [
+          { protocol: 'https', hostname: supabaseHost, pathname: '/storage/v1/object/public/**' },
+        ],
+      }
+    : undefined,
   reactStrictMode: true,
   poweredByHeader: false,
   // Put <title> and meta description in <head> for every visitor, not only known crawlers
