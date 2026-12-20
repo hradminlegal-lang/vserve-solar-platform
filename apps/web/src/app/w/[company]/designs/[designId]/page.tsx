@@ -6,7 +6,7 @@ import { getStudioService } from '@/lib/studio/service';
 export const metadata = { title: 'Design studio', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
-/** Screen W2: design studio, part 1 (roof planes and panel layout). */
+/** Screen W2: design studio (roof planes, panel layout, energy and shading). */
 export default async function DesignPage({
   params,
 }: {
@@ -28,6 +28,7 @@ export default async function DesignPage({
       versions={design.versions}
       products={products}
       settings={settings}
+      savedEnergy={design.latestEnergy}
       canEdit={['owner', 'admin', 'sales', 'engineer'].includes(company.myRole)}
     />
   );

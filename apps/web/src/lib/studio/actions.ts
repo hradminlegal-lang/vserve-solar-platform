@@ -3,8 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCompanyService } from '../companies';
-import { ContentSchema, PanelSpecsSchema } from './content';
-import { getStudioService } from './service';
+import { getLeadService } from '../crm';
+import { type Content, ContentSchema, PanelSpecsSchema } from './content';
+import { buildEnergyReport, type EnergyReport, type ER, getEnergyProvider } from './energy';
+import { type Design, getStudioService, type StudioService } from './service';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -34,7 +36,9 @@ export async function saveDesignVersionAction(
   slug: string,
   designId: string,
   raw: unknown,
-): Promise<{ ok: true; version: number } | { ok: false; message: string }> {
+): Promise<
+  { ok: true; version: number; energy: EnergyReport | null } | { ok: false; message: string }
+> {
   const svc = getStudioService();
   const parsed = ContentSchema.safeParse(raw);
   if (!svc || !UUID.test(designId) || !parsed.success)
@@ -50,11 +54,69 @@ export async function saveDesignVersionAction(
   const planeIds = new Set(content.roofPlanes.map((p) => p.id));
   const panels = content.panels.filter((p) => planeIds.has(p.planeId));
   const kwp = panel ? (panels.length * panel.watts) / 1000 : 0;
-  const res = await svc.saveVersion(designId, { ...content, panels }, panels.length, kwp);
+  const saved = { ...content, panels };
+  // The energy estimate goes with the version when it can be worked out (cache hits: no API calls).
+  const energy = panels.length && design.origin ? await computeEnergy(svc, design, saved) : null;
+  const res = await svc.saveVersion(
+    designId,
+    saved,
+    panels.length,
+    kwp,
+    energy?.ok ? energy.value : null,
+  );
   if (!res.ok) return res;
   revalidatePath(`/w/${slug}/designs/${designId}`);
   revalidatePath(`/w/${slug}/leads/${design.leadId}`);
-  return { ok: true, version: res.value };
+  return { ok: true, version: res.value, energy: energy?.ok ? energy.value : null };
+}
+
+/** Server-side energy and shading for a layout. */
+async function computeEnergy(
+  svc: StudioService,
+  design: Design,
+  content: Content,
+): Promise<ER<EnergyReport>> {
+  const provider = getEnergyProvider();
+  if (!provider) return { ok: false, message: 'Not available.' };
+  const panel = content.panelModelId
+    ? (await svc.panels(design.companyId)).find((p) => p.id === content.panelModelId)
+    : null;
+  if (!panel) return { ok: false, message: 'Choose a panel model first.' };
+  const used = new Set(content.panels.map((p) => p.planeId));
+  const planes = content.roofPlanes
+    .filter((p) => used.has(p.id))
+    .map((p) => ({ id: p.id, tiltDeg: p.pitchDeg, azimuthDeg: p.azimuthDeg }));
+  if (!planes.length) return { ok: false, message: 'Add panels first.' };
+  const res = await provider.profiles(design.id, planes);
+  if (!res.ok) return res;
+  const lead = await getLeadService()?.lead(design.leadId);
+  return {
+    ok: true,
+    value: buildEnergyReport({
+      content,
+      panel,
+      response: res.value,
+      usageMonthlyKwh: lead?.monthlyKwh ?? null,
+      daytimeSharePct: lead?.daytimeSharePct ?? null,
+      now: new Date().toISOString(),
+    }),
+  };
+}
+
+/** Runs the energy estimate on the current layout. Nothing is stored until a version is saved. */
+export async function runEnergyAction(designId: string, raw: unknown): Promise<ER<EnergyReport>> {
+  const svc = getStudioService();
+  const parsed = ContentSchema.safeParse(raw);
+  if (!svc || !UUID.test(designId) || !parsed.success)
+    return { ok: false, message: 'Could not run the estimate.' };
+  const design = await svc.get(designId, parsed.data.gapM);
+  if (!design) return { ok: false, message: 'That design no longer exists.' };
+  if (!design.origin)
+    return {
+      ok: false,
+      message: 'This design has no location. Add the map pin on the lead, then start a new design.',
+    };
+  return computeEnergy(svc, design, parsed.data);
 }
 
 export type PanelFormState = {

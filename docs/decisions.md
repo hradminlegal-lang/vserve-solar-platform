@@ -2,6 +2,17 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-21 — Energy and shading (prompt 11)
+
+- **Energy source:** PVWatts v8 (NLR, formerly NREL) first, PVGIS 5.3 as fallback (owner's choice, comparison in `docs/energy-sources.md`). Each roof plane is simulated per kWp with its tilt, azimuth and the company's system losses (default 14%, PVWatts' documented default; column `design_settings.system_losses_pct`). PVWatts runs as a fixed roof mount (`array_type=1`) with standard modules and hourly output.
+- Until `NLR_API_KEY` is set as a Supabase secret, the `simulate-energy` Edge Function uses PVGIS directly and the panel says so in its data sources.
+- **Cache:** results are stored in `energy_cache` (not company data; Edge Function only) by latitude/longitude rounded to 0.01°, tilt and azimuth to 1°, losses to 0.1%. Reopening a design shows the energy saved with its latest version and makes no API calls; re-running an unchanged layout is a cache hit. At most 12 new lookups per request. A warning is logged when PVWatts says fewer than 100 calls are left.
+- **Shading:** no Google Solar API yet (needs the Google key). Shading comes from the obstructions drawn in the studio: the sun's position on the 15th of each month at every mid-hour (NOAA formula), a ray from 5 points on each panel against each obstruction's outline extruded to its height. Only direct light is blocked; each hour is weighted by the plane's own energy and beam share from the weather data. Linear model: string mismatch is not modelled, so real losses on string inverters can be higher; this is stated with the results.
+- **Heights:** obstruction heights are entered as metres above the eave; panel heights rise with the plane's pitch from its lowest corner. All planes are assumed to share the eave level.
+- **Customer use:** the lead holds one average monthly kWh, so the chart compares each month with that average. Self-use = the smaller of production and use × daytime share, month by month (same rule as the bill calculator). Without a daytime share on the lead there is no self-use estimate.
+- Energy, shading per panel and the data sources are saved with each design version. Known limit: a member could call the save function directly with made-up numbers; the engineer's sign-off (later prompt) should re-run the estimate before signing.
+- Still needed: an NLR API key, and monthly production from 2–3 installed systems to check both sources.
+
 ## 2026-12-17 — Design studio part 1 without the map (prompt 10)
 
 - Built first without Google Maps (the key is not available yet): roof planes are drawn on a 1 m grid or added as rectangles by size; the satellite layer and Solar API import come when the key arrives.

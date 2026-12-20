@@ -13,9 +13,15 @@ import {
 import { Button, Input, NumberInput, Select, WarningBanner } from '@vserve/ui';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { autosaveDesignAction, saveDesignVersionAction } from '@/lib/studio/actions';
+import {
+  autosaveDesignAction,
+  runEnergyAction,
+  saveDesignVersionAction,
+} from '@/lib/studio/actions';
 import { Autosaver, type SaveState } from '@/lib/studio/autosave';
 import type { Content, Obstruction, PanelProduct, Plane } from '@/lib/studio/content';
+import type { EnergyReport } from '@/lib/studio/energy';
+import { BUCKET_CLASS, EnergyPanel, lossBucket } from './energy-panel';
 import { commit, type History, redo, start, undo } from '@/lib/studio/history';
 
 type Tool = 'select' | 'plane' | 'obstruction' | 'keepout' | 'panels' | 'eave';
@@ -32,6 +38,9 @@ const centroid = (poly: Pt[]) => ({
   y: poly.reduce((s, p) => s + p.y, 0) / poly.length,
 });
 
+const layoutKey = (c: Content) =>
+  JSON.stringify([c.roofPlanes, c.obstructions, c.panels, c.panelModelId]);
+
 export interface Settings {
   edgeSetbackM: number;
   ridgeSetbackM: number;
@@ -42,9 +51,12 @@ export interface Settings {
 const PanelLayer = memo(function PanelLayer({
   content,
   spec,
+  losses,
 }: {
   content: Content;
   spec: PanelSpec | null;
+  /** Shading loss per panel (heat map), or null. */
+  losses: number[] | null;
 }) {
   if (!spec) return null;
   const planes = new Map(content.roofPlanes.map((p) => [p.id, p]));
@@ -53,14 +65,43 @@ const PanelLayer = memo(function PanelLayer({
       {content.panels.map((pn, i) => {
         const plane = planes.get(pn.planeId);
         if (!plane) return null;
+        const loss = losses?.[i];
+        const corners = panelCorners(plane, spec, pn);
+        if (loss === undefined)
+          return (
+            <polygon
+              key={i}
+              points={pts(corners)}
+              className="fill-navy stroke-sun"
+              strokeWidth={0.03}
+              data-panel={i}
+            />
+          );
+        const c = centroid(corners);
         return (
-          <polygon
-            key={i}
-            points={pts(panelCorners(plane, spec, pn))}
-            className="fill-navy stroke-sun"
-            strokeWidth={0.03}
-            data-panel={i}
-          />
+          <g key={i}>
+            <polygon
+              points={pts(corners)}
+              className={BUCKET_CLASS[lossBucket(loss)]}
+              strokeWidth={0.05}
+              data-panel={i}
+              data-loss={loss}
+            >
+              <title>{`Panel ${i + 1}: ${loss.toFixed(1)}% shading loss`}</title>
+            </polygon>
+            {/* The world is drawn with y up, so the label is flipped back. */}
+            <text
+              x={c.x}
+              y={-c.y}
+              transform="scale(1 -1)"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              className="pointer-events-none fill-ink"
+              fontSize={0.32}
+            >
+              {loss.toFixed(loss < 10 ? 1 : 0)}
+            </text>
+          </g>
         );
       })}
     </g>
@@ -76,6 +117,7 @@ export function StudioApp({
   products,
   settings,
   canEdit,
+  savedEnergy,
 }: {
   slug: string;
   designId: string;
@@ -85,6 +127,7 @@ export function StudioApp({
   products: PanelProduct[];
   settings: Settings;
   canEdit: boolean;
+  savedEnergy: EnergyReport | null;
 }) {
   const [h, dispatch] = useReducer(reducer, initial, start);
   const content = h.present;
@@ -112,6 +155,23 @@ export function StudioApp({
     p: Pt;
   } | null>(null);
   const readOnly = !canEdit || !wide;
+  const [energy, setEnergy] = useState<{
+    report: EnergyReport;
+    key: string;
+    label: string | null;
+  } | null>(() =>
+    savedEnergy
+      ? {
+          report: savedEnergy,
+          key: layoutKey(initial),
+          label: `Saved with version ${versions[0]?.version ?? ''}.`,
+        }
+      : null,
+  );
+  const [energyBusy, setEnergyBusy] = useState(false);
+  const [energyError, setEnergyError] = useState<string | null>(null);
+  const [heatMap, setHeatMap] = useState(false);
+  const energyStale = !!energy && energy.key !== layoutKey(content);
 
   const product = products.find((p) => p.id === content.panelModelId) ?? null;
   const spec: PanelSpec | null = product
@@ -438,6 +498,26 @@ export function StudioApp({
       message: 'No connection.',
     }));
     setMessage(r.ok ? `Saved as version ${r.version}.` : r.message);
+    if (r.ok && r.energy)
+      setEnergy({
+        report: r.energy,
+        key: layoutKey(content),
+        label: `Saved with version ${r.version}.`,
+      });
+  };
+
+  const runEnergy = async () => {
+    setEnergyBusy(true);
+    setEnergyError(null);
+    const key = layoutKey(content);
+    const r = await runEnergyAction(designId, content).catch(() => ({
+      ok: false as const,
+      message: 'No connection.',
+    }));
+    setEnergyBusy(false);
+    if (r.ok)
+      setEnergy({ report: r.value, key, label: 'Not saved yet: save a version to keep it.' });
+    else setEnergyError(r.message);
   };
 
   const shownPlanes = content.roofPlanes.map((p) =>
@@ -598,7 +678,11 @@ export function StudioApp({
                   strokeWidth={sel?.id === o.id ? 0.1 : 0.04}
                 />
               ))}
-              <PanelLayer content={content} spec={spec} />
+              <PanelLayer
+                content={content}
+                spec={spec}
+                losses={heatMap && energy && !energyStale ? energy.report.panelLossPct : null}
+              />
               {!readOnly && tool === 'select' && selectedPlane
                 ? (vertexPreview?.planeId === selectedPlane.id
                     ? shownPlanes.find((p) => p.id === selectedPlane.id)!
@@ -822,7 +906,7 @@ export function StudioApp({
               />
               {selectedObs.kind === 'obstruction' ? (
                 <NumberInput
-                  label="Height above the roof"
+                  label="Height above the eave"
                   unit="m"
                   step="0.1"
                   value={String(selectedObs.heightM)}
@@ -851,6 +935,18 @@ export function StudioApp({
             </section>
           ) : null}
 
+          <EnergyPanel
+            report={energy?.report ?? null}
+            label={energy?.label ?? null}
+            stale={energyStale}
+            running={energyBusy}
+            error={energyError}
+            canRun={!readOnly && content.panels.length > 0}
+            onRun={runEnergy}
+            heatMap={heatMap}
+            onHeatMap={setHeatMap}
+          />
+
           <section
             className="flex flex-col gap-1 rounded-[10px] border border-line p-3 text-sm"
             aria-labelledby="versions"
@@ -876,8 +972,9 @@ export function StudioApp({
             )}
           </section>
           <p className="text-xs text-muted">
-            Data sources: roof drawn by hand; no satellite imagery or Solar API data yet. Design
-            estimate. Final design verified on site and signed by a licensed engineer.
+            Data sources: roof drawn by hand; no satellite imagery or Solar API data yet; energy and
+            shading as listed above. Design estimate. Final design verified on site and signed by a
+            licensed engineer.
           </p>
         </aside>
       </div>

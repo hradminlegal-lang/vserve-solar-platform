@@ -4,8 +4,10 @@ import { accountDriver } from '../auth';
 import { FakeAccountService } from '../auth/fake-service';
 import { fakeCompanies } from '../companies/fake-service';
 import { fakeLeads } from '../crm/fake-service';
+import { FakeLeadService } from '../crm/lead-fake';
 import { createSupabaseServerClient } from '../supabase/server';
 import { type Content, type PanelProduct, type PanelSpecs, readContent } from './content';
+import type { EnergyReport } from './energy';
 
 export interface DesignSettings {
   edgeSetbackM: number;
@@ -33,6 +35,8 @@ export interface Design extends DesignSummary {
   draft: Content;
   draftSavedAt: string | null;
   versions: { version: number; createdAt: string; panelCount: number; kwp: number }[];
+  /** Energy saved with the latest version, if any. */
+  latestEnergy: EnergyReport | null;
 }
 export type DR<T = void> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -47,6 +51,7 @@ export interface StudioService {
     content: Content,
     panelCount: number,
     kwp: number,
+    energy: EnergyReport | null,
   ): Promise<DR<number>>;
   panels(companyId: string): Promise<PanelProduct[]>;
   addPanel(
@@ -57,6 +62,18 @@ export interface StudioService {
     datasheetUrl: string | null,
   ): Promise<DR<string>>;
   settings(companyId: string): Promise<DesignSettings>;
+}
+
+export const SHADING_METHOD =
+  'Obstruction heights and sun positions (15th of each month, every hour), weighted by the hourly energy profile; direct light only, string mismatch not modelled.';
+
+/** Energy stored on a version: the report with the panel losses from the shading column. */
+function readEnergy(raw: unknown, shading: unknown): EnergyReport | null {
+  const e = raw as Partial<EnergyReport> | null;
+  const s = shading as { panelLossPct?: unknown } | null;
+  return e && Array.isArray(e.monthlyKwh) && e.monthlyKwh.length === 12 && Array.isArray(e.planes)
+    ? ({ ...e, panelLossPct: Array.isArray(s?.panelLossPct) ? s.panelLossPct : [] } as EnergyReport)
+    : null;
 }
 
 const ROLE = 'Only the owner, an admin, sales or an engineer can change designs.';
@@ -119,6 +136,14 @@ class SupabaseStudioService implements StudioService {
       .eq('design_id', designId)
       .order('version', { ascending: false })
       .limit(20);
+    const { data: latest } = d.current_version
+      ? await db
+          .from('design_versions')
+          .select('energy, shading')
+          .eq('design_id', designId)
+          .eq('version', d.current_version)
+          .maybeSingle()
+      : { data: null };
     return {
       id: d.id,
       name: d.name,
@@ -139,6 +164,7 @@ class SupabaseStudioService implements StudioService {
         panelCount: x.panel_count,
         kwp: Number(x.kwp),
       })),
+      latestEnergy: readEnergy(latest?.energy, latest?.shading),
     };
   }
   async autosave(designId: string, content: Content): Promise<DR<string>> {
@@ -152,6 +178,7 @@ class SupabaseStudioService implements StudioService {
     content: Content,
     panelCount: number,
     kwp: number,
+    energy: EnergyReport | null,
   ): Promise<DR<number>> {
     const { data, error } = await (
       await this.db()
@@ -164,7 +191,13 @@ class SupabaseStudioService implements StudioService {
         panel_model_id: content.panelModelId,
         panels: content.panels,
         settings: { gapM: content.gapM },
-        data_sources: { roof: 'manual drawing', imagery: 'none yet' },
+        data_sources: {
+          roof: 'manual drawing',
+          imagery: 'none yet',
+          ...(energy ? { energy: energy.sources, shading: SHADING_METHOD } : {}),
+        },
+        energy: energy ? { ...energy, panelLossPct: undefined } : {},
+        shading: energy ? { method: SHADING_METHOD, panelLossPct: energy.panelLossPct } : {},
         panel_count: panelCount,
         kwp,
       },
@@ -234,8 +267,8 @@ class SupabaseStudioService implements StudioService {
 }
 
 // ---------------------------------------------------------------- local test stand-in
-interface FakeDesign extends Omit<Design, 'versions'> {
-  versions: (Design['versions'][number] & { content: Content })[];
+interface FakeDesign extends Omit<Design, 'versions' | 'latestEnergy'> {
+  versions: (Design['versions'][number] & { content: Content; energy: EnergyReport | null })[];
 }
 interface Store {
   designs: Map<string, FakeDesign>;
@@ -286,6 +319,7 @@ class FakeStudioService implements StudioService {
   async create(leadId: string, name: string): Promise<DR<string>> {
     const lead = fakeLeads.get(leadId);
     if (!lead || !(await this.designer(lead.companyId))) return { ok: false, message: ROLE };
+    const detail = await new FakeLeadService().lead(leadId);
     const id = randomUUID();
     const now = new Date().toISOString();
     fakeStudio.designs.set(id, {
@@ -296,7 +330,8 @@ class FakeStudioService implements StudioService {
       updatedAt: now,
       companyId: lead.companyId,
       leadId,
-      origin: null,
+      origin:
+        detail?.lat != null && detail.lng != null ? { lat: detail.lat, lng: detail.lng } : null,
       draft: readContent(null, 0.02),
       draftSavedAt: null,
       versions: [],
@@ -308,7 +343,10 @@ class FakeStudioService implements StudioService {
     if (!d || !(await this.role(d.companyId))) return null;
     return {
       ...d,
-      versions: [...d.versions].reverse().map(({ content: _c, ...v }) => (void _c, v)),
+      versions: [...d.versions]
+        .reverse()
+        .map(({ content: _c, energy: _e, ...v }) => (void _c, void _e, v)),
+      latestEnergy: d.versions.at(-1)?.energy ?? null,
     };
   }
   async autosave(designId: string, content: Content): Promise<DR<string>> {
@@ -324,6 +362,7 @@ class FakeStudioService implements StudioService {
     content: Content,
     panelCount: number,
     kwp: number,
+    energy: EnergyReport | null,
   ): Promise<DR<number>> {
     const d = fakeStudio.designs.get(designId);
     if (!d || !(await this.designer(d.companyId))) return { ok: false, message: ROLE };
@@ -339,6 +378,7 @@ class FakeStudioService implements StudioService {
       panelCount,
       kwp,
       content,
+      energy,
     });
     return { ok: true, value: d.currentVersion };
   }
