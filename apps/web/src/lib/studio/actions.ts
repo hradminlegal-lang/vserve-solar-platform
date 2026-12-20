@@ -13,6 +13,7 @@ import {
   PanelSpecsSchema,
 } from './content';
 import { checkElectrical, resolveElectrical } from './electrical';
+import { partsList } from './parts';
 import { buildEnergyReport, type EnergyReport, type ER, getEnergyProvider } from './energy';
 import { type Design, getStudioService, type SavedElectrical, type StudioService } from './service';
 
@@ -109,6 +110,7 @@ async function savedElectrical(
       : null,
     strings: content.electrical.strings,
     warnings: check.warnings,
+    bom: partsList(content, eq, await svc.bomRules(design.companyId)).lines,
     // Only overrides for warnings that are still there; new ones are signed with the user's name.
     overrides: content.electrical.overrides
       .filter((o) => keys.has(o.key))

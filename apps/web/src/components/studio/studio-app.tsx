@@ -2,6 +2,7 @@
 
 import {
   azimuthFromEave,
+  type BomRule,
   cellAt,
   fillPlane,
   type Orientation,
@@ -23,6 +24,7 @@ import { Autosaver, type SaveState } from '@/lib/studio/autosave';
 import type { Content, Equipment, Obstruction, Plane } from '@/lib/studio/content';
 import type { EnergyReport } from '@/lib/studio/energy';
 import { ElectricalPanel } from './electrical-panel';
+import { PartsPanel } from './parts-panel';
 import { BUCKET_CLASS, EnergyPanel, lossBucket } from './energy-panel';
 import { commit, type History, redo, start, undo } from '@/lib/studio/history';
 
@@ -117,6 +119,7 @@ export function StudioApp({
   initial,
   versions,
   equipment,
+  bomRules,
   status: initialStatus,
   settings,
   canEdit,
@@ -128,6 +131,7 @@ export function StudioApp({
   initial: Content;
   versions: { version: number; createdAt: string; panelCount: number; kwp: number }[];
   equipment: Equipment;
+  bomRules: BomRule[];
   status: 'draft' | 'ready' | 'signed_off';
   settings: Settings;
   canEdit: boolean;
@@ -1030,6 +1034,14 @@ export function StudioApp({
         equipment={equipment}
         readOnly={readOnly}
         onChange={(electrical) => set({ ...content, electrical })}
+      />
+      <PartsPanel
+        slug={slug}
+        content={content}
+        equipment={equipment}
+        rules={bomRules}
+        readOnly={readOnly}
+        onChange={(parts) => set({ ...content, parts })}
       />
     </div>
   );

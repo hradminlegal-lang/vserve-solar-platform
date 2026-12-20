@@ -98,6 +98,13 @@ export default async function SettingsPage({
           className="inline-flex min-h-12 items-center underline underline-offset-4"
         >
           Ad lead forms
+        </Link>{' '}
+        ·{' '}
+        <Link
+          href={`/w/${slug}/settings/parts`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Parts rules
         </Link>
       </nav>
       {sp.welcome ? (

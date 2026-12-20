@@ -343,3 +343,65 @@ test('electrical: inverter catalogue, strings, warnings, override, ready for quo
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
 });
+
+test('parts list: company rules, roof type, hand edits, saved with the version', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'Computer view.');
+  const slug = await designForNewLead(page);
+  const designUrl = page.url();
+
+  await page.goto(`/w/${slug}/settings/parts`);
+  const f = page.getByRole('form', { name: 'New parts rule' });
+  await f.getByLabel('Item').fill('Mid clamp');
+  await f.getByLabel('Quantity').fill('2');
+  await f.getByLabel('Roof type').selectOption({ label: 'Metal sheet' });
+  await f.getByRole('button', { name: 'Add rule' }).click();
+  await expect(page.getByText('Mid clamp added.')).toBeVisible();
+  await f.getByLabel('Item').fill('PV cable 4 mm²');
+  await f.getByLabel('Kind').selectOption({ label: 'Cable and connectors' });
+  await f.getByLabel('Quantity').fill('2.2');
+  await f.getByLabel('For each').selectOption({ label: 'metre of DC run' });
+  await f.getByLabel('Unit').fill('m');
+  await f.getByRole('button', { name: 'Add rule' }).click();
+  await expect(page.getByText('PV cable 4 mm² added.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Parts rules' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+
+  await page.goto(designUrl);
+  await page.getByLabel('Panel model').selectOption({ label: 'Test TP-600 (600 W)' });
+  await page.getByRole('button', { name: 'Add plane' }).click();
+  await page.getByRole('button', { name: 'Fill all planes' }).click();
+  const table = page.getByTestId('parts-table');
+  await expect(table.locator('[data-line="panel"]')).toBeVisible();
+  await expect(table.locator('[data-line^="rule:"]')).toHaveCount(1);
+  await expect(page.getByTestId('parts-missing')).toContainText('mounting');
+
+  await page.getByLabel('Roof type', { exact: true }).selectOption({ label: 'Metal sheet' });
+  await expect(page.getByLabel('Quantity of Mid clamp')).toHaveValue('18');
+  await expect(table).toContainText('Enter the DC cable length in Electrical.');
+  await expect(page.getByTestId('parts-missing')).toHaveText(/protection, labour/);
+  await page.getByLabel('DC cable length (m)').fill('20');
+  await page.getByLabel('DC cable size (mm²)').fill('4');
+  await expect(page.getByLabel('Quantity of PV cable 4 mm²')).toHaveValue('44');
+
+  await page.getByLabel('Quantity of Mid clamp').fill('20');
+  await expect(table).toContainText('Mid clamp (changed)');
+  await page.getByLabel('Add an item').fill('Cable ties');
+  await page.getByLabel('Quantity', { exact: true }).fill('100');
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(page.getByLabel('Quantity of Cable ties')).toHaveValue('100');
+
+  await expect(page.getByText('Autosaved')).toBeVisible({ timeout: 10_000 });
+  await page.reload();
+  await expect(page.getByLabel('Quantity of Mid clamp')).toHaveValue('20');
+  await page.getByRole('button', { name: 'Save version' }).click();
+  await expect(page.getByText('Saved as version 1.')).toBeVisible();
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+});

@@ -1,6 +1,6 @@
 import type { ElectricalWarningCode } from '@vserve/calc';
 import { describe, expect, it } from 'vitest';
-import { type Content, emptyElectrical, type Equipment, readContent } from './content';
+import { type Content, emptyElectrical, emptyParts, type Equipment, readContent } from './content';
 import { checkElectrical, openWarnings, resolveElectrical, warningText } from './electrical';
 
 const PANEL_ID = '00000000-0000-4000-8000-000000000001';
@@ -79,6 +79,7 @@ const content = (over: Partial<Content['electrical']> = {}): Content => ({
   })),
   gapM: 0.02,
   electrical: { ...emptyElectrical(), ...over },
+  parts: emptyParts(),
 });
 
 describe('studio electrical', () => {

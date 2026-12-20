@@ -15,6 +15,7 @@ import {
   type PanelSpecs,
   readContent,
 } from './content';
+import type { BomLine, BomRule } from '@vserve/calc';
 import type { EnergyReport } from './energy';
 
 export interface DesignSettings {
@@ -53,7 +54,10 @@ export interface SavedElectrical {
   strings: Content['electrical']['strings'];
   warnings: { code: string; key: string; data: Record<string, unknown> }[];
   overrides: Content['electrical']['overrides'];
+  bom: BomLine[];
 }
+
+export type NewBomRule = Omit<BomRule, 'id'>;
 
 export type DR<T = void> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -72,6 +76,9 @@ export interface StudioService {
     electrical: SavedElectrical | null,
   ): Promise<DR<number>>;
   markReady(designId: string): Promise<DR>;
+  bomRules(companyId: string): Promise<BomRule[]>;
+  addBomRule(companyId: string, rule: NewBomRule): Promise<DR<string>>;
+  deleteBomRule(companyId: string, id: string): Promise<DR>;
   equipment(companyId: string): Promise<Equipment>;
   addEquipment(
     companyId: string,
@@ -298,6 +305,56 @@ class SupabaseStudioService implements StudioService {
       };
     return { ok: true, value: data.id as string };
   }
+  async bomRules(companyId: string): Promise<BomRule[]> {
+    const { data } = await (await this.db())
+      .from('bom_rules')
+      .select('id, item, category, basis, qty_per, roof_type, unit, round_up')
+      .eq('company_id', companyId)
+      .order('sort')
+      .order('created_at');
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      item: r.item,
+      category: r.category,
+      basis: r.basis,
+      qtyPer: Number(r.qty_per),
+      roofType: r.roof_type,
+      unit: r.unit,
+      roundUp: r.round_up,
+    }));
+  }
+  async addBomRule(companyId: string, r: NewBomRule): Promise<DR<string>> {
+    const { data, error } = await (
+      await this.db()
+    )
+      .from('bom_rules')
+      .insert({
+        company_id: companyId,
+        item: r.item,
+        category: r.category,
+        basis: r.basis,
+        qty_per: r.qtyPer,
+        roof_type: r.roofType,
+        unit: r.unit,
+        round_up: r.roundUp,
+      })
+      .select('id')
+      .single();
+    return error
+      ? { ok: false, message: 'Only the owner or an admin can change parts rules.' }
+      : { ok: true, value: data.id as string };
+  }
+  async deleteBomRule(companyId: string, id: string): Promise<DR> {
+    const { data, error } = await (await this.db())
+      .from('bom_rules')
+      .delete()
+      .eq('company_id', companyId)
+      .eq('id', id)
+      .select('id');
+    return error || !data?.length
+      ? { ok: false, message: 'Only the owner or an admin can change parts rules.' }
+      : { ok: true, value: undefined };
+  }
   async markReady(designId: string): Promise<DR> {
     const { error } = await (await this.db()).rpc('mark_design_ready', { p_design: designId });
     return error ? { ok: false, message: msg(error.message) } : { ok: true, value: undefined };
@@ -357,6 +414,7 @@ interface FakeDesign extends Omit<Design, 'versions' | 'latestEnergy'> {
 interface Store {
   designs: Map<string, FakeDesign>;
   products: Map<string, PanelProduct>;
+  bomRules: Map<string, BomRule[]>;
   equipment: Map<
     string,
     {
@@ -370,6 +428,7 @@ export const fakeStudio: Store = (g.__vsFakeStudio ??= {
   designs: new Map(),
   products: new Map(),
   equipment: new Map(),
+  bomRules: new Map(),
 });
 
 class FakeStudioService implements StudioService {
@@ -556,6 +615,30 @@ class FakeStudioService implements StudioService {
       item: { id, companyId, brand, model, specs } as Equipment['inverters'][number],
     });
     return { ok: true, value: id };
+  }
+  async bomRules(companyId: string): Promise<BomRule[]> {
+    return (await this.role(companyId)) ? (fakeStudio.bomRules.get(companyId) ?? []) : [];
+  }
+  async addBomRule(companyId: string, r: NewBomRule): Promise<DR<string>> {
+    const role = await this.role(companyId);
+    if (role !== 'owner' && role !== 'admin')
+      return { ok: false, message: 'Only the owner or an admin can change parts rules.' };
+    const id = randomUUID();
+    fakeStudio.bomRules.set(companyId, [
+      ...(fakeStudio.bomRules.get(companyId) ?? []),
+      { id, ...r },
+    ]);
+    return { ok: true, value: id };
+  }
+  async deleteBomRule(companyId: string, id: string): Promise<DR> {
+    const role = await this.role(companyId);
+    if (role !== 'owner' && role !== 'admin')
+      return { ok: false, message: 'Only the owner or an admin can change parts rules.' };
+    fakeStudio.bomRules.set(
+      companyId,
+      (fakeStudio.bomRules.get(companyId) ?? []).filter((r) => r.id !== id),
+    );
+    return { ok: true, value: undefined };
   }
   async markReady(designId: string): Promise<DR> {
     const d = fakeStudio.designs.get(designId);
