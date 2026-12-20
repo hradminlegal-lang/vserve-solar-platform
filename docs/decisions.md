@@ -2,6 +2,11 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-21 — Technician (maintenance) marketplace goes inside this platform
+
+- Owner's choice: the maintenance marketplace from the `vserve-solar-starter` kit (cleaning, inspection and inverter diagnostics bookings by verified technicians) will be built as a module of this platform instead of a separate app. It reuses sign-in, company verification, licences and, later, PayMongo payments.
+- Not started yet. Its spec (statuses, technician verification, cleaning prices, edge cases) is in the owner's project as `starter-kit/docs/maintenance-spec.md`; it will be copied into `docs/` with a prompt when it is scheduled. Open decision there: prices for general inspection and inverter diagnostics.
+
 ## 2026-12-21 — Parts list, drawings, report and sign-off (prompt 12, parts 2 and 3)
 
 - **Parts rules (owner's choice):** each company keeps its own rules in Company settings → Parts rules: an item, a quantity, what it is counted per (panel, kWp, string, MPPT in use, inverter, battery, design, metre of DC run, metre of AC run), an optional roof type, a unit and whether to round up. No platform defaults. Panels, inverters, battery and string fuses come from the design itself. The studio says which kinds of rule are missing (mounting, cables, protection, labour) and lines that need a cable length say so instead of guessing.
