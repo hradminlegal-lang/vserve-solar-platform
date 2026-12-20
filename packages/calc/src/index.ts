@@ -13,3 +13,4 @@ export * from './pricing';
 export * from './roof';
 export * from './shading';
 export * from './electrical-design';
+export * from './bom';
