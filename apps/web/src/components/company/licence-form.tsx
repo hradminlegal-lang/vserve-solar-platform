@@ -6,7 +6,15 @@ import { addLicenceAction, type FormState } from '@/lib/companies/actions';
 import { LICENCE_TYPES } from '@/lib/companies/rules';
 import { SubmitButton } from '../submit-button';
 
-export function LicenceForm({ companyId, slug }: { companyId: string; slug: string }) {
+export function LicenceForm({
+  companyId,
+  slug,
+  members,
+}: {
+  companyId: string;
+  slug: string;
+  members: { memberId: string; label: string }[];
+}) {
   const [state, action] = useActionState<FormState, FormData>(addLicenceAction, { status: 'idle' });
   const e = state.errors ?? {};
   const v = state.status === 'error' ? (state.values ?? {}) : {};
@@ -49,6 +57,16 @@ export function LicenceForm({ companyId, slug }: { companyId: string; slug: stri
           error={e.licenceNo}
         />
       </div>
+      <Select
+        name="memberId"
+        label="Team member who holds it"
+        help="Needed for this person to sign off designs."
+        defaultValue={v.memberId ?? ''}
+        options={[
+          { value: '', label: 'Not on the team' },
+          ...members.map((m) => ({ value: m.memberId, label: m.label })),
+        ]}
+      />
       <Input
         name="expiry"
         type="date"

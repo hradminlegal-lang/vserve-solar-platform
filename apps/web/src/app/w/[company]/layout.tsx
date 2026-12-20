@@ -20,7 +20,7 @@ export default async function WorkspaceLayout({
       : await requireCompany(slug).then(({ company }) => company.tradeName ?? company.legalName);
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 bg-navy text-navy-ink">
+      <header className="sticky top-0 z-20 bg-navy text-navy-ink print:hidden">
         <div className="flex min-h-14 items-center gap-4 px-4">
           <span className="font-display text-base font-extrabold">{name}</span>
           {slug === DEMO_SLUG ? (

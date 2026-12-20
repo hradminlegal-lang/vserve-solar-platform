@@ -75,6 +75,35 @@ export const emptyElectrical = (): Electrical => ({
   overrides: [],
 });
 
+export const ROOF_TYPES = ['metal', 'tile', 'concrete', 'asphalt', 'other'] as const;
+export const ROOF_TYPE_LABEL: Record<(typeof ROOF_TYPES)[number], string> = {
+  metal: 'Metal sheet',
+  tile: 'Tile',
+  concrete: 'Concrete slab',
+  asphalt: 'Asphalt shingle',
+  other: 'Other',
+};
+const BomCategoryEnum = z.enum(['mounting', 'cable', 'protection', 'earthing', 'labour', 'other']);
+export const PartsSchema = z.object({
+  roofType: z.enum(ROOF_TYPES).nullable(),
+  /** Hand edits to the parts list, kept until the line disappears. */
+  qty: z.record(z.string().max(80), z.number().min(0).max(100000)),
+  removed: z.array(z.string().max(80)).max(300),
+  extra: z
+    .array(
+      z.object({
+        key: z.string().max(80),
+        item: z.string().min(1).max(120),
+        category: BomCategoryEnum,
+        qty: z.number().min(0).max(100000),
+        unit: z.string().min(1).max(20),
+      }),
+    )
+    .max(100),
+});
+export type Parts = z.infer<typeof PartsSchema>;
+export const emptyParts = (): Parts => ({ roofType: null, qty: {}, removed: [], extra: [] });
+
 export const ContentSchema = z.object({
   roofPlanes: z.array(PlaneSchema).max(40),
   obstructions: z.array(ObstructionSchema).max(200),
@@ -82,6 +111,7 @@ export const ContentSchema = z.object({
   panels: z.array(PlacedSchema).max(2000),
   gapM: z.number().min(0).max(0.5),
   electrical: ElectricalSchema.default(emptyElectrical),
+  parts: PartsSchema.default(emptyParts),
 });
 export type Content = z.infer<typeof ContentSchema>;
 export type Plane = z.infer<typeof PlaneSchema>;
@@ -94,6 +124,7 @@ export const emptyContent = (gapM: number): Content => ({
   panels: [],
   gapM,
   electrical: emptyElectrical(),
+  parts: emptyParts(),
 });
 
 /** Reads stored content, falling back to empty for anything unreadable. */

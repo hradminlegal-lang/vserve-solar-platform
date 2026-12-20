@@ -210,6 +210,7 @@ export class SupabaseVerificationService implements VerificationService {
         licenceType: l.licence_type as LicenceType,
         licenceNo: l.licence_no,
         expiry: l.expiry,
+        memberId: null,
       })),
       documents: docs.map((d) => ({ ...d, url: urlFor.get(d.filePath) ?? null })),
       documentLevel: documentLevel(docs, todayManila()),

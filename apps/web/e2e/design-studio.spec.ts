@@ -343,3 +343,162 @@ test('electrical: inverter catalogue, strings, warnings, override, ready for quo
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
 });
+
+test('parts list: company rules, roof type, hand edits, saved with the version', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'Computer view.');
+  const slug = await designForNewLead(page);
+  const designUrl = page.url();
+
+  await page.goto(`/w/${slug}/settings/parts`);
+  const f = page.getByRole('form', { name: 'New parts rule' });
+  await f.getByLabel('Item').fill('Mid clamp');
+  await f.getByLabel('Quantity').fill('2');
+  await f.getByLabel('Roof type').selectOption({ label: 'Metal sheet' });
+  await f.getByRole('button', { name: 'Add rule' }).click();
+  await expect(page.getByText('Mid clamp added.')).toBeVisible();
+  await f.getByLabel('Item').fill('PV cable 4 mm²');
+  await f.getByLabel('Kind').selectOption({ label: 'Cable and connectors' });
+  await f.getByLabel('Quantity').fill('2.2');
+  await f.getByLabel('For each').selectOption({ label: 'metre of DC run' });
+  await f.getByLabel('Unit').fill('m');
+  await f.getByRole('button', { name: 'Add rule' }).click();
+  await expect(page.getByText('PV cable 4 mm² added.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Parts rules' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+
+  await page.goto(designUrl);
+  await page.getByLabel('Panel model').selectOption({ label: 'Test TP-600 (600 W)' });
+  await page.getByRole('button', { name: 'Add plane' }).click();
+  await page.getByRole('button', { name: 'Fill all planes' }).click();
+  const table = page.getByTestId('parts-table');
+  await expect(table.locator('[data-line="panel"]')).toBeVisible();
+  await expect(table.locator('[data-line^="rule:"]')).toHaveCount(1);
+  await expect(page.getByTestId('parts-missing')).toContainText('mounting');
+
+  await page.getByLabel('Roof type', { exact: true }).selectOption({ label: 'Metal sheet' });
+  await expect(page.getByLabel('Quantity of Mid clamp')).toHaveValue('18');
+  await expect(table).toContainText('Enter the DC cable length in Electrical.');
+  await expect(page.getByTestId('parts-missing')).toHaveText(/protection, labour/);
+  await page.getByLabel('DC cable length (m)').fill('20');
+  await page.getByLabel('DC cable size (mm²)').fill('4');
+  await expect(page.getByLabel('Quantity of PV cable 4 mm²')).toHaveValue('44');
+
+  await page.getByLabel('Quantity of Mid clamp').fill('20');
+  await expect(table).toContainText('Mid clamp (changed)');
+  await page.getByLabel('Add an item').fill('Cable ties');
+  await page.getByLabel('Quantity', { exact: true }).fill('100');
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(page.getByLabel('Quantity of Cable ties')).toHaveValue('100');
+
+  await expect(page.getByText('Autosaved')).toBeVisible({ timeout: 10_000 });
+  await page.reload();
+  await expect(page.getByLabel('Quantity of Mid clamp')).toHaveValue('20');
+  await page.getByRole('button', { name: 'Save version' }).click();
+  await expect(page.getByText('Saved as version 1.')).toBeVisible();
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+});
+
+test('sign-off: PRC REE with own licence, report, signed version stays locked', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'Computer view.');
+  const slug = await designForNewLead(page);
+  const designUrl = page.url();
+
+  // The owner is also the company's electrical engineer.
+  await page.goto(`/w/${slug}/settings`);
+  await page.getByLabel('Name on the licence').fill('Ana Reyes');
+  await page.getByLabel('Licence', { exact: true }).selectOption('PRC REE');
+  await page.getByLabel('Licence number').fill('REE-12345');
+  await page.getByLabel('Team member who holds it').selectOption({ index: 1 });
+  await page.getByLabel('Valid until (optional)').fill('2030-12-31');
+  await page.getByRole('button', { name: 'Add licensed person' }).click();
+  await expect(page.getByText(/team member:/)).toBeVisible();
+
+  await page.goto(`/w/${slug}/designs/panels`);
+  const f = page.getByRole('form', { name: 'New inverter' });
+  await f.getByLabel('Brand').fill('Test');
+  await f.getByLabel('Model').fill('TI-5');
+  for (const [l, v] of [
+    ['Rated AC power (kW)', '5'],
+    ['AC voltage (V)', '230'],
+    ['Max DC input voltage (V)', '600'],
+    ['Number of MPPTs', '2'],
+    ['MPPT range, low (V)', '90'],
+    ['MPPT range, high (V)', '550'],
+    ['Max short-circuit current per MPPT (A)', '20'],
+    ['String inputs per MPPT', '1'],
+  ] as const)
+    await f.getByLabel(l, { exact: true }).fill(v);
+  await f.getByRole('button', { name: 'Add inverter' }).click();
+  await expect(page.getByText('Test TI-5 added.')).toBeVisible();
+
+  await page.goto(designUrl);
+  await page.getByLabel('Panel model').selectOption({ label: 'Test TP-600 (600 W)' });
+  await page.getByRole('button', { name: 'Add plane' }).click();
+  await page.getByRole('button', { name: 'Fill all planes' }).click();
+  await page.getByLabel('Add an inverter').selectOption({ label: 'Test TI-5 (5 kW, grid-tied)' });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  for (const [l, v] of [
+    ['Lowest air temperature (°C)', '18'],
+    ['Hottest cell temperature (°C)', '70'],
+    ['DC cable length (m)', '20'],
+    ['DC cable size (mm²)', '4'],
+    ['AC cable length (m)', '15'],
+    ['AC cable size (mm²)', '6'],
+    ['DC drop target (%)', '2'],
+    ['AC drop target (%)', '2'],
+  ] as const)
+    await page.getByLabel(l).fill(v);
+  await page.getByRole('button', { name: 'Suggest strings' }).click();
+  await expect(page.getByTestId('open-warnings')).toHaveText('(0 open, 0 in all)');
+  await page.getByRole('button', { name: 'Save and mark ready' }).click();
+  await expect(page.getByTestId('design-status')).toHaveText('Ready for quote');
+
+  await page.reload();
+  const signing = page.getByRole('region', { name: 'Engineer sign-off' });
+  await expect(signing).toContainText('Signing as Ana Reyes, PRC REE No. REE-12345.');
+  await expect(signing.getByRole('button', { name: 'Sign off' })).toBeDisabled();
+  await signing.getByLabel('I reviewed the saved version and its report.').check();
+  await signing.getByRole('button', { name: 'Sign off' }).click();
+  await expect(page.getByTestId('design-status')).toHaveText('Signed off');
+  await page.reload();
+  await expect(page.getByText('Version 1 is signed off')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Version 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Solar design report' })).toBeVisible();
+  await expect(page.getByTestId('report-signoff')).toContainText(
+    'Signed off by Ana Reyes, PRC REE No. REE-12345',
+  );
+  await expect(page.getByRole('img', { name: /^Layout plan/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Single-line diagram/ })).toBeVisible();
+  await expect(
+    page.getByText(
+      'Design estimate. Final design verified on site and signed by a licensed engineer.',
+    ),
+  ).toBeVisible();
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+
+  // Saving again starts a new draft; version 1 stays signed.
+  await page.goto(designUrl);
+  await page.getByRole('button', { name: 'Save version' }).click();
+  await expect(page.getByText('Saved as version 2.')).toBeVisible();
+  await expect(page.getByTestId('design-status')).toHaveText('Draft');
+  await page.goto(`${designUrl}/report?v=1`);
+  await expect(page.getByTestId('report-signoff')).toContainText('Signed off by Ana Reyes');
+  await page.goto(`${designUrl}/report?v=2`);
+  await expect(page.getByTestId('report-signoff')).toHaveText('Not signed off yet.');
+});

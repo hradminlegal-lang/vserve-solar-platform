@@ -52,11 +52,13 @@ export default async function SettingsPage({
   const sp = await searchParams;
   const { svc, company } = await requireCompany(slug, `/w/${slug}/settings`);
   const verification = getVerificationService();
-  const [licences, documents, notices] = await Promise.all([
+  const [licences, documents, notices, team] = await Promise.all([
     svc.licences(company.id),
     verification?.documents(company.id) ?? [],
     verification?.notices(company.id) ?? [],
+    svc.team(company.id),
   ]);
+  const memberName = new Map(team.map((m) => [m.memberId, m.fullName || m.email || 'Team member']));
   const submitted = new Set(documents.filter((d) => d.status !== 'rejected').map((d) => d.docType));
   const canEdit = can(company.myRole, 'manage_company');
   const steps = [
@@ -98,6 +100,13 @@ export default async function SettingsPage({
           className="inline-flex min-h-12 items-center underline underline-offset-4"
         >
           Ad lead forms
+        </Link>{' '}
+        ·{' '}
+        <Link
+          href={`/w/${slug}/settings/parts`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Parts rules
         </Link>
       </nav>
       {sp.welcome ? (
@@ -204,6 +213,9 @@ export default async function SettingsPage({
                   <p className="text-sm text-muted">
                     {l.licenceType} · No. {l.licenceNo}
                     {l.expiry ? ` · valid until ${date(l.expiry)}` : ''}
+                    {l.memberId && memberName.has(l.memberId)
+                      ? ` · team member: ${memberName.get(l.memberId)}`
+                      : ''}
                   </p>
                 </div>
                 {canEdit ? (
@@ -220,7 +232,16 @@ export default async function SettingsPage({
             ))}
           </ul>
         )}
-        {canEdit ? <LicenceForm companyId={company.id} slug={slug} /> : null}
+        {canEdit ? (
+          <LicenceForm
+            companyId={company.id}
+            slug={slug}
+            members={team.map((m) => ({
+              memberId: m.memberId,
+              label: `${m.fullName || m.email || 'Team member'} (${m.role})`,
+            }))}
+          />
+        ) : null}
       </Card>
     </div>
   );

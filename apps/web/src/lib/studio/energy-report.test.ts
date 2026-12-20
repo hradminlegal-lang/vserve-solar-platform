@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildEnergyReport, fakeProfile } from './energy';
-import { type Content, emptyElectrical } from './content';
+import { type Content, emptyElectrical, emptyParts } from './content';
 
 const plane = {
   id: 'p1',
@@ -30,6 +30,7 @@ const content = (obstructions: Content['obstructions'] = []): Content => ({
   panels,
   gapM: 0.02,
   electrical: emptyElectrical(),
+  parts: emptyParts(),
 });
 const response = {
   site: { lat: 14.27, lng: 121.07, lossesPct: 14 },

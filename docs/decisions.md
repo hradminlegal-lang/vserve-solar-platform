@@ -2,6 +2,19 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-21 — Technician (maintenance) marketplace goes inside this platform
+
+- Owner's choice: the maintenance marketplace from the `vserve-solar-starter` kit (cleaning, inspection and inverter diagnostics bookings by verified technicians) will be built as a module of this platform instead of a separate app. It reuses sign-in, company verification, licences and, later, PayMongo payments.
+- Not started yet. Its spec (statuses, technician verification, cleaning prices, edge cases) is in the owner's project as `starter-kit/docs/maintenance-spec.md`; it will be copied into `docs/` with a prompt when it is scheduled. Open decision there: prices for general inspection and inverter diagnostics.
+
+## 2026-12-21 — Parts list, drawings, report and sign-off (prompt 12, parts 2 and 3)
+
+- **Parts rules (owner's choice):** each company keeps its own rules in Company settings → Parts rules: an item, a quantity, what it is counted per (panel, kWp, string, MPPT in use, inverter, battery, design, metre of DC run, metre of AC run), an optional roof type, a unit and whether to round up. No platform defaults. Panels, inverters, battery and string fuses come from the design itself. The studio says which kinds of rule are missing (mounting, cables, protection, labour) and lines that need a cable length say so instead of guessing.
+- The roof type for the parts list is chosen in the studio. Hand edits (quantities, removed lines, added lines) are kept with the draft; the parts list is worked out on the server and saved with each version. Quantities only; prices come in the quote maker.
+- **Drawings:** a single-line diagram (strings → string fuses when needed → DC isolator → inverter → AC breaker → meter → grid; battery beside a hybrid inverter) and a layout plan (edge lengths, numbered panels, obstructions with heights, north arrow, 5 m scale bar), generated as SVG and snapshot-tested. Ratings stay on the parts list.
+- **Report and PDF:** each version has a design report page (system, layout, energy and shading, strings and diagram, warnings and overrides, parts list, assumptions and data sources, disclaimer). PDFs come from the browser's "Save as PDF"; the SVG drawings can be downloaded. No PDF library was added, and files are not stored yet (`design_assets` stays empty).
+- **Sign-off (owner's choice): PRC REE only.** Licences in Company settings can now be linked to a team member. Only that member can sign, with their own licence, which must have a valid expiry date, and only a design marked Ready. The version records who signed, when and the PRC number. A database trigger stops any change to a signed version (even by server functions); saving again makes a new draft version.
+
 ## 2026-12-21 — Electrical checks and "Ready for quote" (prompt 12, part 1)
 
 - Inverters and batteries join the catalogue with the same rule as panels: every datasheet value is required (inverter: type, AC kW, phases, AC voltage, max DC voltage, MPPT count and range, max short-circuit current and string inputs per MPPT; battery: usable kWh, nominal voltage, max discharge kW). No real models are pre-loaded.

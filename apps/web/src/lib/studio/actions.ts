@@ -13,6 +13,7 @@ import {
   PanelSpecsSchema,
 } from './content';
 import { checkElectrical, resolveElectrical } from './electrical';
+import { partsList } from './parts';
 import { buildEnergyReport, type EnergyReport, type ER, getEnergyProvider } from './energy';
 import { type Design, getStudioService, type SavedElectrical, type StudioService } from './service';
 
@@ -109,6 +110,7 @@ async function savedElectrical(
       : null,
     strings: content.electrical.strings,
     warnings: check.warnings,
+    bom: partsList(content, eq, await svc.bomRules(design.companyId)).lines,
     // Only overrides for warnings that are still there; new ones are signed with the user's name.
     overrides: content.electrical.overrides
       .filter((o) => keys.has(o.key))
@@ -299,4 +301,20 @@ export async function addEquipmentAction(
   if (!res.ok) return { status: 'error', values, message: res.message };
   revalidatePath(`/w/${company.slug}/designs`, 'layout');
   return { status: 'done', message: `${brand} ${model} added.`, id: res.value };
+}
+
+/** Engineer sign-off with the signer's own PRC REE licence; the database checks everything. */
+export async function signOffAction(
+  slug: string,
+  designId: string,
+  licenceId: string,
+): Promise<{ ok: true; version: number } | { ok: false; message: string }> {
+  const svc = getStudioService();
+  if (!svc || !UUID.test(designId) || !UUID.test(licenceId))
+    return { ok: false, message: 'Not available.' };
+  const res = await svc.signOff(designId, licenceId);
+  if (!res.ok) return res;
+  revalidatePath(`/w/${slug}/designs/${designId}`);
+  revalidatePath(`/w/${slug}/designs`);
+  return { ok: true, version: res.value };
 }
