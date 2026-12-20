@@ -6,7 +6,15 @@ import { fakeCompanies } from '../companies/fake-service';
 import { fakeLeads } from '../crm/fake-service';
 import { FakeLeadService } from '../crm/lead-fake';
 import { createSupabaseServerClient } from '../supabase/server';
-import { type Content, type PanelProduct, type PanelSpecs, readContent } from './content';
+import {
+  type BatterySpecs,
+  type Content,
+  type Equipment,
+  type InverterSpecs,
+  type PanelProduct,
+  type PanelSpecs,
+  readContent,
+} from './content';
 import type { EnergyReport } from './energy';
 
 export interface DesignSettings {
@@ -38,6 +46,15 @@ export interface Design extends DesignSummary {
   /** Energy saved with the latest version, if any. */
   latestEnergy: EnergyReport | null;
 }
+/** Electrical data saved with a version; warnings are worked out by the server action. */
+export interface SavedElectrical {
+  inverters: { product_id: string; brand: string; model: string; specs: InverterSpecs }[];
+  battery: { product_id: string; brand: string; model: string; specs: BatterySpecs } | null;
+  strings: Content['electrical']['strings'];
+  warnings: { code: string; key: string; data: Record<string, unknown> }[];
+  overrides: Content['electrical']['overrides'];
+}
+
 export type DR<T = void> = { ok: true; value: T } | { ok: false; message: string };
 
 export interface StudioService {
@@ -52,7 +69,18 @@ export interface StudioService {
     panelCount: number,
     kwp: number,
     energy: EnergyReport | null,
+    electrical: SavedElectrical | null,
   ): Promise<DR<number>>;
+  markReady(designId: string): Promise<DR>;
+  equipment(companyId: string): Promise<Equipment>;
+  addEquipment(
+    companyId: string,
+    category: 'inverter' | 'battery',
+    brand: string,
+    model: string,
+    specs: InverterSpecs | BatterySpecs,
+    datasheetUrl: string | null,
+  ): Promise<DR<string>>;
   panels(companyId: string): Promise<PanelProduct[]>;
   addPanel(
     companyId: string,
@@ -82,7 +110,17 @@ const msg = (m: string | undefined) =>
     ? ROLE
     : m === 'panel not in catalogue'
       ? 'Choose a panel from the catalogue.'
-      : 'Could not save the design.';
+      : m === 'inverter not in catalogue' || m === 'battery not in catalogue'
+        ? 'Choose equipment from the catalogue.'
+        : m?.startsWith('each override')
+          ? 'Each override needs a reason of at least 10 characters.'
+          : m === 'fix or override every warning first'
+            ? 'Fix or override every warning, then save a version, before marking it ready.'
+            : m?.startsWith('save a version')
+              ? 'Save a version with panels and an inverter first.'
+              : m === 'design is signed off'
+                ? 'This design is signed off.'
+                : 'Could not save the design.';
 
 class SupabaseStudioService implements StudioService {
   private client: Promise<SupabaseClient> | null = null;
@@ -179,6 +217,7 @@ class SupabaseStudioService implements StudioService {
     panelCount: number,
     kwp: number,
     energy: EnergyReport | null,
+    electrical: SavedElectrical | null,
   ): Promise<DR<number>> {
     const { data, error } = await (
       await this.db()
@@ -197,6 +236,7 @@ class SupabaseStudioService implements StudioService {
           ...(energy ? { energy: energy.sources, shading: SHADING_METHOD } : {}),
         },
         energy: energy ? { ...energy, panelLossPct: undefined } : {},
+        ...(electrical ?? {}),
         shading: energy ? { method: SHADING_METHOD, panelLossPct: energy.panelLossPct } : {},
         panel_count: panelCount,
         kwp,
@@ -205,22 +245,62 @@ class SupabaseStudioService implements StudioService {
     return error ? { ok: false, message: msg(error.message) } : { ok: true, value: data as number };
   }
   async panels(companyId: string): Promise<PanelProduct[]> {
+    return (await this.equipment(companyId)).panels;
+  }
+  async equipment(companyId: string): Promise<Equipment> {
     const { data } = await (await this.db())
       .from('products')
-      .select('id, company_id, brand, model, specs')
-      .eq('category', 'panel')
-      .order('brand');
-    return (data ?? [])
-      .filter((p) => p.company_id === null || p.company_id === companyId)
-      .map((p) => ({
-        id: p.id,
-        companyId: p.company_id,
-        brand: p.brand,
-        model: p.model,
-        watts: p.specs.watts,
-        widthM: p.specs.width_m,
-        heightM: p.specs.height_m,
-      }));
+      .select('id, company_id, category, brand, model, specs')
+      .order('brand')
+      .order('model');
+    const rows = (data ?? []).filter((p) => p.company_id === null || p.company_id === companyId);
+    const base = (p: (typeof rows)[number]) => ({
+      id: p.id as string,
+      companyId: p.company_id as string | null,
+      brand: p.brand as string,
+      model: p.model as string,
+    });
+    return {
+      panels: rows
+        .filter((p) => p.category === 'panel')
+        .map((p) => ({
+          ...base(p),
+          watts: p.specs.watts,
+          widthM: p.specs.width_m,
+          heightM: p.specs.height_m,
+          specs: p.specs as PanelSpecs,
+        })),
+      inverters: rows
+        .filter((p) => p.category === 'inverter')
+        .map((p) => ({ ...base(p), specs: p.specs as InverterSpecs })),
+      batteries: rows
+        .filter((p) => p.category === 'battery')
+        .map((p) => ({ ...base(p), specs: p.specs as BatterySpecs })),
+    };
+  }
+  async addEquipment(
+    companyId: string,
+    category: 'inverter' | 'battery',
+    brand: string,
+    model: string,
+    specs: InverterSpecs | BatterySpecs,
+    datasheetUrl: string | null,
+  ): Promise<DR<string>> {
+    const { data, error } = await (await this.db())
+      .from('products')
+      .insert({ company_id: companyId, category, brand, model, specs, datasheet_url: datasheetUrl })
+      .select('id')
+      .single();
+    if (error)
+      return {
+        ok: false,
+        message: error.code === '23505' ? 'That model is already in your list.' : ROLE,
+      };
+    return { ok: true, value: data.id as string };
+  }
+  async markReady(designId: string): Promise<DR> {
+    const { error } = await (await this.db()).rpc('mark_design_ready', { p_design: designId });
+    return error ? { ok: false, message: msg(error.message) } : { ok: true, value: undefined };
   }
   async addPanel(
     companyId: string,
@@ -268,14 +348,29 @@ class SupabaseStudioService implements StudioService {
 
 // ---------------------------------------------------------------- local test stand-in
 interface FakeDesign extends Omit<Design, 'versions' | 'latestEnergy'> {
-  versions: (Design['versions'][number] & { content: Content; energy: EnergyReport | null })[];
+  versions: (Design['versions'][number] & {
+    content: Content;
+    energy: EnergyReport | null;
+    electrical: SavedElectrical | null;
+  })[];
 }
 interface Store {
   designs: Map<string, FakeDesign>;
   products: Map<string, PanelProduct>;
+  equipment: Map<
+    string,
+    {
+      category: 'inverter' | 'battery';
+      item: Equipment['inverters'][number] | Equipment['batteries'][number];
+    }
+  >;
 }
 const g = globalThis as unknown as { __vsFakeStudio?: Store };
-export const fakeStudio: Store = (g.__vsFakeStudio ??= { designs: new Map(), products: new Map() });
+export const fakeStudio: Store = (g.__vsFakeStudio ??= {
+  designs: new Map(),
+  products: new Map(),
+  equipment: new Map(),
+});
 
 class FakeStudioService implements StudioService {
   private auth = new FakeAccountService();
@@ -345,7 +440,7 @@ class FakeStudioService implements StudioService {
       ...d,
       versions: [...d.versions]
         .reverse()
-        .map(({ content: _c, energy: _e, ...v }) => (void _c, void _e, v)),
+        .map(({ content: _c, energy: _e, electrical: _x, ...v }) => (void _c, void _e, void _x, v)),
       latestEnergy: d.versions.at(-1)?.energy ?? null,
     };
   }
@@ -363,12 +458,15 @@ class FakeStudioService implements StudioService {
     panelCount: number,
     kwp: number,
     energy: EnergyReport | null,
+    electrical: SavedElectrical | null,
   ): Promise<DR<number>> {
     const d = fakeStudio.designs.get(designId);
     if (!d || !(await this.designer(d.companyId))) return { ok: false, message: ROLE };
     const p = content.panelModelId ? fakeStudio.products.get(content.panelModelId) : null;
     if (content.panelModelId && (!p || (p.companyId && p.companyId !== d.companyId)))
       return { ok: false, message: 'Choose a panel from the catalogue.' };
+    if (electrical?.overrides.some((o) => o.reason.trim().length < 10))
+      return { ok: false, message: 'Each override needs a reason of at least 10 characters.' };
     d.currentVersion += 1;
     d.status = 'draft';
     d.draft = content;
@@ -379,6 +477,7 @@ class FakeStudioService implements StudioService {
       kwp,
       content,
       energy,
+      electrical,
     });
     return { ok: true, value: d.currentVersion };
   }
@@ -412,11 +511,68 @@ class FakeStudioService implements StudioService {
       watts: specs.watts,
       widthM: specs.width_m,
       heightM: specs.height_m,
+      specs,
     });
     return { ok: true, value: id };
   }
   async settings() {
     return DEFAULT_SETTINGS;
+  }
+  async equipment(companyId: string): Promise<Equipment> {
+    const mine = [...fakeStudio.equipment.values()].filter(
+      (e) => e.item.companyId === null || e.item.companyId === companyId,
+    );
+    return {
+      panels: await this.panels(companyId),
+      inverters: mine
+        .filter((e) => e.category === 'inverter')
+        .map((e) => e.item) as Equipment['inverters'],
+      batteries: mine
+        .filter((e) => e.category === 'battery')
+        .map((e) => e.item) as Equipment['batteries'],
+    };
+  }
+  async addEquipment(
+    companyId: string,
+    category: 'inverter' | 'battery',
+    brand: string,
+    model: string,
+    specs: InverterSpecs | BatterySpecs,
+  ): Promise<DR<string>> {
+    if (!(await this.designer(companyId))) return { ok: false, message: ROLE };
+    if (
+      [...fakeStudio.equipment.values()].some(
+        (e) =>
+          e.category === category &&
+          e.item.companyId === companyId &&
+          e.item.brand.toLowerCase() === brand.toLowerCase() &&
+          e.item.model.toLowerCase() === model.toLowerCase(),
+      )
+    )
+      return { ok: false, message: 'That model is already in your list.' };
+    const id = randomUUID();
+    fakeStudio.equipment.set(id, {
+      category,
+      item: { id, companyId, brand, model, specs } as Equipment['inverters'][number],
+    });
+    return { ok: true, value: id };
+  }
+  async markReady(designId: string): Promise<DR> {
+    const d = fakeStudio.designs.get(designId);
+    if (!d || !(await this.designer(d.companyId))) return { ok: false, message: ROLE };
+    const v = d.versions.at(-1);
+    if (!v || !v.panelCount || !v.electrical?.inverters.length)
+      return { ok: false, message: 'Save a version with panels and an inverter first.' };
+    const ok = new Set(
+      v.electrical.overrides.filter((o) => o.reason.trim().length >= 10).map((o) => o.key),
+    );
+    if (v.electrical.warnings.some((w) => !ok.has(w.key)))
+      return {
+        ok: false,
+        message: 'Fix or override every warning, then save a version, before marking it ready.',
+      };
+    d.status = 'ready';
+    return { ok: true, value: undefined };
   }
 }
 

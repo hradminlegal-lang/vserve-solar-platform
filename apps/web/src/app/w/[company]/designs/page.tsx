@@ -20,9 +20,9 @@ export default async function DesignsPage({ params }: { params: Promise<{ compan
     <div className="flex max-w-3xl flex-col gap-4">
       <h1 className="font-display text-2xl font-extrabold">Designs</h1>
       <p className="text-muted">
-        Start a design from a lead. Panel models are on{' '}
+        Start a design from a lead. Panels, inverters and batteries are on{' '}
         <Link href={`/w/${slug}/designs/panels`} className="underline underline-offset-4">
-          Panel models
+          Equipment
         </Link>
         .
       </p>

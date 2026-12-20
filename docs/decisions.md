@@ -2,6 +2,16 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-21 — Electrical checks and "Ready for quote" (prompt 12, part 1)
+
+- Inverters and batteries join the catalogue with the same rule as panels: every datasheet value is required (inverter: type, AC kW, phases, AC voltage, max DC voltage, MPPT count and range, max short-circuit current and string inputs per MPPT; battery: usable kWh, nominal voltage, max discharge kW). No real models are pre-loaded.
+- Strings are entered per MPPT (strings in parallel × panels in series, same length on one MPPT). "Suggest strings" spreads the panels over the MPPTs within the temperature limits.
+- **No made-up engineering defaults:** the site's lowest air temperature, hottest cell temperature, cable lengths and sizes, and DC/AC voltage-drop targets are entered per design. Until they are, a warning asks for them. Company defaults can be added once the owner and engineer agree the values.
+- AC voltage drop uses the two-way formula for single and three phase (conservative for three phase). Cables are copper.
+- Warnings are worked out on the server when a version is saved. "Ready for quote" (`mark_design_ready`) needs the latest version to have panels and an inverter and every warning overridden with a reason of at least 10 characters; the override records who and when. Any new version goes back to Draft.
+- Who: the same roles that design (owner, admin, sales, engineer). Engineer sign-off with a PRC number comes in part 3.
+- Waiting on the owner for part 2 (parts list): mounting quantities per roof type, cable sizes and the +10% rule, protection devices, labour lines, and whether sign-off needs a PRC REE or also an RME.
+
 ## 2026-12-21 — Energy and shading (prompt 11)
 
 - **Energy source:** PVWatts v8 (NLR, formerly NREL) first, PVGIS 5.3 as fallback (owner's choice, comparison in `docs/energy-sources.md`). Each roof plane is simulated per kWp with its tilt, azimuth and the company's system losses (default 14%, PVWatts' documented default; column `design_settings.system_losses_pct`). PVWatts runs as a fixed roof mount (`array_type=1`) with standard modules and hourly output.

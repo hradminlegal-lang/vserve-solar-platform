@@ -18,7 +18,7 @@ export default async function DesignPage({
   const settings = await svc.settings(company.id);
   const design = /^[0-9a-f-]{36}$/i.test(designId) ? await svc.get(designId, settings.gapM) : null;
   if (!design || design.companyId !== company.id) notFound();
-  const products = await svc.panels(company.id);
+  const equipment = await svc.equipment(company.id);
   return (
     <StudioApp
       slug={slug}
@@ -26,7 +26,8 @@ export default async function DesignPage({
       designName={design.name}
       initial={{ ...design.draft, gapM: design.draft.gapM || settings.gapM }}
       versions={design.versions}
-      products={products}
+      equipment={equipment}
+      status={design.status}
       settings={settings}
       savedEnergy={design.latestEnergy}
       canEdit={['owner', 'admin', 'sales', 'engineer'].includes(company.myRole)}

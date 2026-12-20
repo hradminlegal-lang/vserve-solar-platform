@@ -15,12 +15,14 @@ import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   autosaveDesignAction,
+  markReadyAction,
   runEnergyAction,
   saveDesignVersionAction,
 } from '@/lib/studio/actions';
 import { Autosaver, type SaveState } from '@/lib/studio/autosave';
-import type { Content, Obstruction, PanelProduct, Plane } from '@/lib/studio/content';
+import type { Content, Equipment, Obstruction, Plane } from '@/lib/studio/content';
 import type { EnergyReport } from '@/lib/studio/energy';
+import { ElectricalPanel } from './electrical-panel';
 import { BUCKET_CLASS, EnergyPanel, lossBucket } from './energy-panel';
 import { commit, type History, redo, start, undo } from '@/lib/studio/history';
 
@@ -114,7 +116,8 @@ export function StudioApp({
   designName,
   initial,
   versions,
-  products,
+  equipment,
+  status: initialStatus,
   settings,
   canEdit,
   savedEnergy,
@@ -124,7 +127,8 @@ export function StudioApp({
   designName: string;
   initial: Content;
   versions: { version: number; createdAt: string; panelCount: number; kwp: number }[];
-  products: PanelProduct[];
+  equipment: Equipment;
+  status: 'draft' | 'ready' | 'signed_off';
   settings: Settings;
   canEdit: boolean;
   savedEnergy: EnergyReport | null;
@@ -173,7 +177,9 @@ export function StudioApp({
   const [heatMap, setHeatMap] = useState(false);
   const energyStale = !!energy && energy.key !== layoutKey(content);
 
+  const products = equipment.panels;
   const product = products.find((p) => p.id === content.panelModelId) ?? null;
+  const [status, setStatus] = useState(initialStatus);
   const spec: PanelSpec | null = product
     ? { widthM: product.widthM, heightM: product.heightM, watts: product.watts }
     : null;
@@ -498,12 +504,40 @@ export function StudioApp({
       message: 'No connection.',
     }));
     setMessage(r.ok ? `Saved as version ${r.version}.` : r.message);
+    if (r.ok) setStatus('draft');
     if (r.ok && r.energy)
       setEnergy({
         report: r.energy,
         key: layoutKey(content),
         label: `Saved with version ${r.version}.`,
       });
+  };
+
+  const saveAndMarkReady = async () => {
+    setMessage(null);
+    await autosaver.flush();
+    const r = await saveDesignVersionAction(slug, designId, content).catch(() => ({
+      ok: false as const,
+      message: 'No connection.',
+    }));
+    if (!r.ok) return setMessage(r.message);
+    if (r.energy)
+      setEnergy({
+        report: r.energy,
+        key: layoutKey(content),
+        label: `Saved with version ${r.version}.`,
+      });
+    const m = await markReadyAction(slug, designId).catch(() => ({
+      ok: false as const,
+      message: 'No connection.',
+    }));
+    if (m.ok) {
+      setStatus('ready');
+      setMessage(`Saved as version ${r.version}. Ready for quote.`);
+    } else {
+      setStatus('draft');
+      setMessage(`Saved as version ${r.version}. ${m.message}`);
+    }
   };
 
   const runEnergy = async () => {
@@ -549,6 +583,12 @@ export function StudioApp({
     <div className="flex flex-col gap-3">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="font-display text-2xl font-extrabold">{designName}</h1>
+        <span
+          className="rounded-full border border-line px-3 py-1 text-sm font-bold"
+          data-testid="design-status"
+        >
+          {{ draft: 'Draft', ready: 'Ready for quote', signed_off: 'Signed off' }[status]}
+        </span>
         <span role="status" aria-live="polite" className="text-sm text-muted">
           {saveText}
         </span>
@@ -568,6 +608,9 @@ export function StudioApp({
             >
               Redo
             </Button>
+            <Button variant="secondary" onClick={saveAndMarkReady}>
+              Save and mark ready
+            </Button>
             <Button onClick={saveVersion}>Save version</Button>
           </div>
         ) : null}
@@ -578,7 +621,10 @@ export function StudioApp({
         </WarningBanner>
       ) : null}
       {message ? (
-        <WarningBanner tone={message.startsWith('Saved') ? 'good' : 'bad'} title={message} />
+        <WarningBanner
+          tone={message.startsWith('Saved') && !/Fix|first/.test(message) ? 'good' : 'bad'}
+          title={message}
+        />
       ) : null}
 
       <div className="grid gap-3 lg:grid-cols-[13rem_1fr_19rem]">
@@ -745,7 +791,7 @@ export function StudioApp({
               href={`/w/${slug}/designs/panels`}
               className="text-sm underline underline-offset-4"
             >
-              Add a panel model
+              Equipment catalogue
             </Link>
             <p className="text-2xl font-extrabold tabular-nums" data-testid="totals">
               {content.panels.length} panels · {kwp.toFixed(2)} kWp
@@ -978,6 +1024,13 @@ export function StudioApp({
           </p>
         </aside>
       </div>
+      <ElectricalPanel
+        slug={slug}
+        content={content}
+        equipment={equipment}
+        readOnly={readOnly}
+        onChange={(electrical) => set({ ...content, electrical })}
+      />
     </div>
   );
 }

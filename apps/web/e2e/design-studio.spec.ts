@@ -263,3 +263,83 @@ test('a design without a location explains what to do', async ({ page }, info) =
   await page.getByRole('button', { name: 'Estimate energy' }).click();
   await expect(page.getByText(/This design has no location/)).toBeVisible();
 });
+
+test('electrical: inverter catalogue, strings, warnings, override, ready for quote', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'Computer view.');
+  const slug = await designForNewLead(page);
+  const designUrl = page.url();
+
+  await page.goto(`/w/${slug}/designs/panels`);
+  const f = page.getByRole('form', { name: 'New inverter' });
+  await f.getByLabel('Brand').fill('Test');
+  await f.getByLabel('Model').fill('TI-5');
+  await f.getByLabel('Rated AC power (kW)').fill('5');
+  await f.getByRole('button', { name: 'Add inverter' }).click();
+  await expect(f.getByText(/Fill every datasheet value/)).toBeVisible();
+  for (const [l, v] of [
+    ['Rated AC power (kW)', '5'],
+    ['AC voltage (V)', '230'],
+    ['Max DC input voltage (V)', '600'],
+    ['Number of MPPTs', '2'],
+    ['MPPT range, low (V)', '90'],
+    ['MPPT range, high (V)', '550'],
+    ['Max short-circuit current per MPPT (A)', '20'],
+    ['String inputs per MPPT', '1'],
+  ] as const)
+    await f.getByLabel(l, { exact: true }).fill(v);
+  await f.getByRole('button', { name: 'Add inverter' }).click();
+  await expect(page.getByText('Test TI-5 added.')).toBeVisible();
+
+  await page.goto(designUrl);
+  await page.getByLabel('Panel model').selectOption({ label: 'Test TP-600 (600 W)' });
+  await page.getByRole('button', { name: 'Add plane' }).click();
+  await page.getByRole('button', { name: 'Fill all planes' }).click();
+  await expect(totals(page)).toHaveText('9 panels · 5.40 kWp');
+
+  await page.getByLabel('Add an inverter').selectOption({ label: 'Test TI-5 (5 kW, grid-tied)' });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByTestId('design-status')).toHaveText('Draft');
+  await page.getByRole('button', { name: 'Save and mark ready' }).click();
+  await expect(page.getByText(/Fix or override every warning/)).toBeVisible();
+
+  await page.getByLabel('Lowest air temperature (°C)').fill('18');
+  await page.getByLabel('Hottest cell temperature (°C)').fill('70');
+  await page.getByLabel('DC cable length (m)').fill('20');
+  await page.getByLabel('DC cable size (mm²)').fill('4');
+  await page.getByLabel('AC cable length (m)').fill('15');
+  await page.getByLabel('AC cable size (mm²)').fill('6');
+  await page.getByLabel('DC drop target (%)').fill('2');
+  await page.getByLabel('AC drop target (%)').fill('0.5');
+  await page.getByRole('button', { name: 'Suggest strings' }).click();
+  await expect(page.getByLabel('Row 1: panels in series')).toHaveValue('9');
+  await expect(page.getByTestId('open-warnings')).toHaveText('(1 open, 1 in all)');
+  const warnings = page.getByRole('list', { name: 'Electrical warnings' });
+  await expect(warnings).toContainText('AC voltage drop');
+
+  await warnings.getByLabel(/Reason to override/).fill('Short');
+  await expect(warnings.getByRole('button', { name: 'Override' })).toBeDisabled();
+  await warnings
+    .getByLabel(/Reason to override/)
+    .fill('Run measured on site; engineer accepts 0.8%.');
+  await warnings.getByRole('button', { name: 'Override' }).click();
+  await expect(page.getByTestId('open-warnings')).toHaveText('(0 open, 1 in all)');
+
+  await page.getByRole('button', { name: 'Save and mark ready' }).click();
+  await expect(page.getByText(/Ready for quote\.$/)).toBeVisible();
+  await expect(page.getByTestId('design-status')).toHaveText('Ready for quote');
+  await page.reload();
+  await expect(page.getByTestId('design-status')).toHaveText('Ready for quote');
+  await expect(page.getByText(/Reason: Run measured on site/)).toBeVisible();
+
+  // Any new version goes back to draft.
+  await page.getByRole('button', { name: 'Save version' }).click();
+  await expect(page.getByTestId('design-status')).toHaveText('Draft');
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+});
