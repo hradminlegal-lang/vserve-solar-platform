@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 /** Design studio part 1 without the map (prompt 10). In-memory services (AUTH_DRIVER=fake). */
 
-async function designForNewLead(page: Page): Promise<string> {
+async function designForNewLead(page: Page, opts: { pin?: boolean } = {}): Promise<string> {
   const slug = `ds-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   await page.goto(`/sign-in?next=${encodeURIComponent('/w/new')}`);
   await page.getByLabel('Email').fill(`${slug}@owner.test`);
@@ -48,6 +48,17 @@ async function designForNewLead(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Add lead' }).click();
   await page.getByRole('link', { name: 'Rosa Santos' }).click();
   await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/);
+  if (opts.pin) {
+    const leadUrl = page.url();
+    await page.getByRole('link', { name: 'Edit details' }).click();
+    await page.getByLabel('Latitude').fill('14.27');
+    await page.getByLabel('Longitude').fill('121.07');
+    await page.getByLabel(/^Monthly use/).fill('400');
+    await page.getByLabel(/^Daytime use/).fill('40');
+    await page.getByRole('button', { name: 'Save lead' }).click();
+    await expect(page.getByText('Lead saved.')).toBeVisible();
+    await page.goto(leadUrl);
+  }
   await page.getByRole('button', { name: 'New design' }).click();
   await page.waitForURL(/\/designs\/[0-9a-f-]{36}$/);
   return slug;
@@ -180,4 +191,75 @@ test('panning with 200+ panels stays smooth', async ({ page }, info) => {
   console.log(`studio panning: ${moved.fps.toFixed(0)} frames per second`);
   expect(moved.changed).toBe(true);
   expect(moved.fps).toBeGreaterThan(30);
+});
+
+test('energy and shading: estimate, heat map, saved with the version', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'Computer view.');
+  await designForNewLead(page, { pin: true });
+  await page.getByLabel('Panel model').selectOption({ label: 'Test TP-600 (600 W)' });
+  await page.getByRole('button', { name: 'Add plane' }).click();
+  await page.getByRole('button', { name: 'Fill all planes' }).click();
+  await expect(totals(page)).toHaveText('9 panels · 5.40 kWp');
+
+  await page.getByRole('button', { name: 'Estimate energy' }).click();
+  const total = page.getByTestId('energy-total');
+  await expect(total).toHaveText(/kWh a year$/);
+  const clear = Number((await total.textContent())!.replace(/[^0-9]/g, ''));
+  expect(clear).toBeGreaterThan(6000);
+  await expect(page.getByTestId('self-use')).toContainText('used in the daytime');
+  await expect(page.getByTestId('energy-sources')).toContainText('Test data (no API call)');
+  await expect(page.getByTestId('energy-sources')).toContainText('System losses 14%');
+
+  // A tall obstruction east of the plane shades the nearest panels.
+  await page.getByRole('button', { name: 'Draw obstruction' }).click();
+  // The 8 m plane runs west from x = 0 (its east edge); draw a box 0.5–2 m east of it.
+  const pb = (await page.locator('polygon[data-plane]').boundingBox())!;
+  const pxPerM = pb.width / 8;
+  const east = pb.x + pb.width;
+  const bottom = pb.y + pb.height;
+  for (const [x, y] of [
+    [0.5, 0.2] as const,
+    [2, 0.2] as const,
+    [2, 4.5] as const,
+    [0.5, 4.5] as const,
+  ])
+    await page.mouse.click(east + x * pxPerM, bottom - y * pxPerM);
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Height above the eave').fill('4');
+  await expect(page.getByText('The layout changed after this estimate. Update it.')).toBeVisible();
+  await page.getByRole('button', { name: 'Update estimate' }).click();
+  await expect(page.getByText('The layout changed after this estimate.')).toHaveCount(0);
+  await expect
+    .poll(async () => Number((await total.textContent())!.replace(/[^0-9]/g, '')))
+    .toBeLessThan(clear);
+
+  await page.getByLabel('Show shading on panels').check();
+  const losses = await page
+    .locator('polygon[data-loss]')
+    .evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-loss'))));
+  expect(losses).toHaveLength(9);
+  expect(Math.max(...losses)).toBeGreaterThan(Math.min(...losses));
+  await expect(page.getByRole('list', { name: 'Shading legend' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save version' }).click();
+  await expect(page.getByText('Saved as version 1.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Saved with version 1.')).toBeVisible();
+  await expect(total).toHaveText(/kWh a year$/);
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+});
+
+test('a design without a location explains what to do', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'Computer view.');
+  await designForNewLead(page);
+  await page.getByLabel('Panel model').selectOption({ label: 'Test TP-600 (600 W)' });
+  await page.getByRole('button', { name: 'Add plane' }).click();
+  await page.getByRole('button', { name: 'Fill all planes' }).click();
+  await page.getByRole('button', { name: 'Estimate energy' }).click();
+  await expect(page.getByText(/This design has no location/)).toBeVisible();
 });

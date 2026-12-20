@@ -50,7 +50,10 @@ export function sunPosition(date: Date, latDeg: number, lngDeg: number): SunPos 
         1.25 * e * e * Math.sin(2 * rad(m)),
     );
   const utcMin =
-    date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60 + date.getUTCMilliseconds() / 60000;
+    date.getUTCHours() * 60 +
+    date.getUTCMinutes() +
+    date.getUTCSeconds() / 60 +
+    date.getUTCMilliseconds() / 60000;
   const tst = (((utcMin + eot + 4 * lngDeg) % 1440) + 1440) % 1440;
   let ha = tst / 4 - 180;
   if (ha < -180) ha += 360;
@@ -58,7 +61,9 @@ export function sunPosition(date: Date, latDeg: number, lngDeg: number): SunPos 
   const h = rad(ha);
   const cosZ = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(h);
   const zen = Math.acos(Math.min(1, Math.max(-1, cosZ)));
-  const az = deg(Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(lat) - Math.tan(decl) * Math.cos(lat))) + 180;
+  const az =
+    deg(Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(lat) - Math.tan(decl) * Math.cos(lat))) +
+    180;
   return { elevationDeg: 90 - deg(zen), azimuthDeg: ((az % 360) + 360) % 360 };
 }
 
@@ -82,7 +87,10 @@ export function sunSamples(latDeg: number, lngDeg: number, tzHours: number): Sun
 export function cosIncidence(sun: SunPos, tiltDeg: number, planeAzimuthDeg: number): number {
   const el = rad(sun.elevationDeg);
   const t = rad(tiltDeg);
-  return Math.cos(el) * Math.sin(t) * Math.cos(rad(sun.azimuthDeg - planeAzimuthDeg)) + Math.sin(el) * Math.cos(t);
+  return (
+    Math.cos(el) * Math.sin(t) * Math.cos(rad(sun.azimuthDeg - planeAzimuthDeg)) +
+    Math.sin(el) * Math.cos(t)
+  );
 }
 
 export interface Pt3 extends Pt {
@@ -163,7 +171,8 @@ export function beamShareFromDni(
   for (const s of samples) {
     const total = poa[s.month]?.[s.hour] ?? 0;
     if (s.elevationDeg <= 0 || total <= 0) continue;
-    const beam = (dni[s.month]?.[s.hour] ?? 0) * Math.max(0, cosIncidence(s, tiltDeg, planeAzimuthDeg));
+    const beam =
+      (dni[s.month]?.[s.hour] ?? 0) * Math.max(0, cosIncidence(s, tiltDeg, planeAzimuthDeg));
     out[s.month]![s.hour] = Math.min(1, beam / total);
   }
   return out;
@@ -209,9 +218,10 @@ export function shadingAnalysis(i: ShadingInput): ShadingResult {
       y: panel.corners.reduce((a, q) => a + q.y, 0) / n,
     };
     // Centre plus corners pulled 20% toward it.
-    const pts: Pt3[] = [c, ...panel.corners.map((q) => ({ x: c.x + 0.8 * (q.x - c.x), y: c.y + 0.8 * (q.y - c.y) }))].map(
-      (q) => ({ ...q, z: pointHeight(plane, q) }),
-    );
+    const pts: Pt3[] = [
+      c,
+      ...panel.corners.map((q) => ({ x: c.x + 0.8 * (q.x - c.x), y: c.y + 0.8 * (q.y - c.y) })),
+    ].map((q) => ({ ...q, z: pointHeight(plane, q) }));
     for (const s of samples) {
       const ac = prof.acW[s.month]?.[s.hour] ?? 0;
       if (ac <= 0) continue;
@@ -270,7 +280,13 @@ export interface DesignEnergyResult {
   annualKwh: number;
   specificYield: number;
   monthlyKwh: number[];
-  perPlane: { id: string; kwp: number; annualKwh: number; shadingLossPct: number; monthlyKwh: number[] }[];
+  perPlane: {
+    id: string;
+    kwp: number;
+    annualKwh: number;
+    shadingLossPct: number;
+    monthlyKwh: number[];
+  }[];
   selfUse: null | {
     monthlySelfUsedKwh: number[];
     selfUsedKwh: number;
@@ -282,6 +298,8 @@ export interface DesignEnergyResult {
   };
 }
 
+export type SelfUse = NonNullable<DesignEnergyResult['selfUse']>;
+
 /** Monthly and annual production for a design, with shading, and a self-use estimate. */
 export function designEnergy(raw: DesignEnergyInput): DesignEnergyResult {
   const i = DesignEnergyInputSchema.parse(raw);
@@ -290,7 +308,14 @@ export function designEnergy(raw: DesignEnergyInput): DesignEnergyResult {
     const monthlyKwh = unshaded.map((v, m) => v * (1 - p.monthlyShadingLossPct[m]! / 100));
     const u = unshaded.reduce((a, b) => a + b, 0);
     const s = monthlyKwh.reduce((a, b) => a + b, 0);
-    return { id: p.id, kwp: p.kwp, annualKwh: s, shadingLossPct: u > 0 ? (1 - s / u) * 100 : 0, monthlyKwh, unshaded: u };
+    return {
+      id: p.id,
+      kwp: p.kwp,
+      annualKwh: s,
+      shadingLossPct: u > 0 ? (1 - s / u) * 100 : 0,
+      monthlyKwh,
+      unshaded: u,
+    };
   });
   const sys = systemProduction(
     perPlane.map((p) => ({
@@ -299,7 +324,9 @@ export function designEnergy(raw: DesignEnergyInput): DesignEnergyResult {
       shadingLossPct: Math.min(100, Math.max(0, p.shadingLossPct)),
     })),
   );
-  const monthlyKwh = Array.from({ length: 12 }, (_, m) => perPlane.reduce((a, p) => a + p.monthlyKwh[m]!, 0));
+  const monthlyKwh = Array.from({ length: 12 }, (_, m) =>
+    perPlane.reduce((a, p) => a + p.monthlyKwh[m]!, 0),
+  );
 
   let selfUse: DesignEnergyResult['selfUse'] = null;
   if (i.usageMonthlyKwh && i.daytimeSharePct !== null) {

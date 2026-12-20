@@ -45,7 +45,9 @@ describe('sunPosition (NOAA)', () => {
     expect(am.elevationDeg).toBeLessThan(5);
     expect(am.azimuthDeg).toBeCloseTo(90, -1);
     expect(pm.azimuthDeg).toBeCloseTo(270, -1);
-    expect(sunPosition(manila(2023, 3, 20, 0), MANILA.lat, MANILA.lng).elevationDeg).toBeLessThan(-60);
+    expect(sunPosition(manila(2023, 3, 20, 0), MANILA.lat, MANILA.lng).elevationDeg).toBeLessThan(
+      -60,
+    );
   });
 
   it('gives 12 × 24 typical-year samples on the 15th, at mid-hour', () => {
@@ -67,7 +69,15 @@ describe('cosIncidence', () => {
 });
 
 // A box 2 m wide (x −1..1), 1 m deep (y −3..−2, i.e. 2 m south of the origin), 2 m tall.
-const BOX = { polygon: [{ x: -1, y: -3 }, { x: 1, y: -3 }, { x: 1, y: -2 }, { x: -1, y: -2 }], heightM: 2 };
+const BOX = {
+  polygon: [
+    { x: -1, y: -3 },
+    { x: 1, y: -3 },
+    { x: 1, y: -2 },
+    { x: -1, y: -2 },
+  ],
+  heightM: 2,
+};
 const O = { x: 0, y: 0, z: 0 };
 
 describe('isShaded (ray against an obstruction prism)', () => {
@@ -86,14 +96,23 @@ describe('isShaded (ray against an obstruction prism)', () => {
     expect(isShaded({ ...O, z: 0.5 }, { elevationDeg: 30, azimuthDeg: 180 }, [BOX])).toBe(true);
   });
   it('shades a point inside the footprint that is below the top', () => {
-    expect(isShaded({ x: 0, y: -2.5, z: 1 }, { elevationDeg: 80, azimuthDeg: 0 }, [BOX])).toBe(true);
-    expect(isShaded({ x: 0, y: -2.5, z: 3 }, { elevationDeg: 80, azimuthDeg: 0 }, [BOX])).toBe(false);
+    expect(isShaded({ x: 0, y: -2.5, z: 1 }, { elevationDeg: 80, azimuthDeg: 0 }, [BOX])).toBe(
+      true,
+    );
+    expect(isShaded({ x: 0, y: -2.5, z: 3 }, { elevationDeg: 80, azimuthDeg: 0 }, [BOX])).toBe(
+      false,
+    );
   });
 
   it('matches the closed form for a long east–west wall', () => {
     // Wall 1000 m long, 0.5 m thick, its face D = 3 m south of the point, H = 2 m tall.
     const wall = {
-      polygon: [{ x: -500, y: -3.5 }, { x: 500, y: -3.5 }, { x: 500, y: -3 }, { x: -500, y: -3 }],
+      polygon: [
+        { x: -500, y: -3.5 },
+        { x: 500, y: -3.5 },
+        { x: 500, y: -3 },
+        { x: -500, y: -3 },
+      ],
       heightM: 2,
     };
     let checked = 0;
@@ -114,7 +133,12 @@ describe('isShaded (ray against an obstruction prism)', () => {
 describe('pointHeight', () => {
   const plane = {
     // South-facing plane: eave along y = 0, rising 4 m north to the ridge.
-    polygon: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 4 }, { x: 0, y: 4 }],
+    polygon: [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+      { x: 6, y: 4 },
+      { x: 0, y: 4 },
+    ],
     pitchDeg: 20,
     azimuthDeg: 180,
   };
@@ -127,7 +151,9 @@ describe('pointHeight', () => {
 
 /** A profile with the same output every daylight hour and a fixed beam share. */
 function flatProfile(beamShare: number): MonthHourProfile {
-  const ac = Array.from({ length: 12 }, () => Array.from({ length: 24 }, (_, h) => (h >= 6 && h < 18 ? 500 : 0)));
+  const ac = Array.from({ length: 12 }, () =>
+    Array.from({ length: 24 }, (_, h) => (h >= 6 && h < 18 ? 500 : 0)),
+  );
   const share = Array.from({ length: 12 }, () => Array.from({ length: 24 }, () => beamShare));
   return { acW: ac, beamShare: share };
 }
@@ -135,34 +161,75 @@ function flatProfile(beamShare: number): MonthHourProfile {
 describe('shadingAnalysis', () => {
   const plane = {
     id: 'p1',
-    polygon: [{ x: -5, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 4 }, { x: -5, y: 4 }],
+    polygon: [
+      { x: -5, y: 0 },
+      { x: 5, y: 0 },
+      { x: 5, y: 4 },
+      { x: -5, y: 4 },
+    ],
     pitchDeg: 0,
     azimuthDeg: 180,
   };
   const panel = (x: number, y: number) => ({
     planeId: 'p1',
-    corners: [{ x: x - 0.5, y: y - 1 }, { x: x + 0.5, y: y - 1 }, { x: x + 0.5, y: y + 1 }, { x: x - 0.5, y: y + 1 }],
+    corners: [
+      { x: x - 0.5, y: y - 1 },
+      { x: x + 0.5, y: y - 1 },
+      { x: x + 0.5, y: y + 1 },
+      { x: x - 0.5, y: y + 1 },
+    ],
   });
   const base = { latDeg: MANILA.lat, lngDeg: MANILA.lng, tzHours: 8, planes: [plane] };
 
   it('is zero with no obstructions', () => {
-    const r = shadingAnalysis({ ...base, obstructions: [], panels: [panel(0, 2)], profiles: { p1: flatProfile(0.6) } });
+    const r = shadingAnalysis({
+      ...base,
+      obstructions: [],
+      panels: [panel(0, 2)],
+      profiles: { p1: flatProfile(0.6) },
+    });
     expect(r.panels[0]!.lossPct).toBe(0);
     expect(r.planes[0]!.lossPct).toBe(0);
     expect(r.planes[0]!.monthlyLossPct).toEqual(Array(12).fill(0));
   });
 
   it('cannot lose more than the beam share, even fully boxed in', () => {
-    const tower = { polygon: [{ x: -50, y: -50 }, { x: 50, y: -50 }, { x: 50, y: 50 }, { x: -50, y: 50 }], heightM: 100 };
-    const r = shadingAnalysis({ ...base, obstructions: [tower], panels: [panel(0, 2)], profiles: { p1: flatProfile(0.6) } });
+    const tower = {
+      polygon: [
+        { x: -50, y: -50 },
+        { x: 50, y: -50 },
+        { x: 50, y: 50 },
+        { x: -50, y: 50 },
+      ],
+      heightM: 100,
+    };
+    const r = shadingAnalysis({
+      ...base,
+      obstructions: [tower],
+      panels: [panel(0, 2)],
+      profiles: { p1: flatProfile(0.6) },
+    });
     expect(r.panels[0]!.lossPct).toBeCloseTo(60, 6);
-    const none = shadingAnalysis({ ...base, obstructions: [tower], panels: [panel(0, 2)], profiles: { p1: flatProfile(0) } });
+    const none = shadingAnalysis({
+      ...base,
+      obstructions: [tower],
+      panels: [panel(0, 2)],
+      profiles: { p1: flatProfile(0) },
+    });
     expect(none.panels[0]!.lossPct).toBe(0);
   });
 
   it('shades the panel next to a tank more than the far one', () => {
     // A 3 m water tank 1 m east of the plane.
-    const tank = { polygon: [{ x: 6, y: 1 }, { x: 8, y: 1 }, { x: 8, y: 3 }, { x: 6, y: 3 }], heightM: 3 };
+    const tank = {
+      polygon: [
+        { x: 6, y: 1 },
+        { x: 8, y: 1 },
+        { x: 8, y: 3 },
+        { x: 6, y: 3 },
+      ],
+      heightM: 3,
+    };
     const r = shadingAnalysis({
       ...base,
       obstructions: [tank],
@@ -178,8 +245,21 @@ describe('shadingAnalysis', () => {
   });
 
   it('ignores obstructions with no height and planes without a profile', () => {
-    const flat = { polygon: [{ x: -1, y: -3 }, { x: 1, y: -3 }, { x: 1, y: -2 }, { x: -1, y: -2 }], heightM: 0 };
-    const r = shadingAnalysis({ ...base, obstructions: [flat], panels: [panel(0, 2)], profiles: {} });
+    const flat = {
+      polygon: [
+        { x: -1, y: -3 },
+        { x: 1, y: -3 },
+        { x: 1, y: -2 },
+        { x: -1, y: -2 },
+      ],
+      heightM: 0,
+    };
+    const r = shadingAnalysis({
+      ...base,
+      obstructions: [flat],
+      panels: [panel(0, 2)],
+      profiles: {},
+    });
     expect(r.panels[0]!.lossPct).toBe(0);
   });
 });
@@ -191,9 +271,18 @@ describe('beamShareFromDni', () => {
     const poa = Array.from({ length: 12 }, () => Array(24).fill(800));
     const s = beamShareFromDni(dni, poa, samples, 0, 180);
     const marNoon = samples.find((x) => x.month === 2 && x.hour === 12)!;
-    expect(s[2]![12]).toBeCloseTo((600 * Math.sin((marNoon.elevationDeg * Math.PI) / 180)) / 800, 6);
+    expect(s[2]![12]).toBeCloseTo(
+      (600 * Math.sin((marNoon.elevationDeg * Math.PI) / 180)) / 800,
+      6,
+    );
     expect(s[2]![0]).toBe(0);
-    const small = beamShareFromDni(dni, Array.from({ length: 12 }, () => Array(24).fill(1)), samples, 0, 180);
+    const small = beamShareFromDni(
+      dni,
+      Array.from({ length: 12 }, () => Array(24).fill(1)),
+      samples,
+      0,
+      180,
+    );
     expect(Math.max(...small.flat())).toBe(1);
   });
 });
@@ -220,7 +309,9 @@ describe('designEnergy', () => {
 
   it('estimates self-use from the daytime share, month by month', () => {
     const r = designEnergy({
-      planes: [{ id: 'a', kwp: 2, monthlyKwhPerKwp: monthly, monthlyShadingLossPct: Array(12).fill(0) }],
+      planes: [
+        { id: 'a', kwp: 2, monthlyKwhPerKwp: monthly, monthlyShadingLossPct: Array(12).fill(0) },
+      ],
       usageMonthlyKwh: Array(12).fill(400),
       daytimeSharePct: 50,
     });
@@ -237,7 +328,9 @@ describe('designEnergy', () => {
   it('rejects month arrays of the wrong length', () => {
     expect(() =>
       designEnergy({
-        planes: [{ id: 'a', kwp: 1, monthlyKwhPerKwp: [1, 2], monthlyShadingLossPct: Array(12).fill(0) }],
+        planes: [
+          { id: 'a', kwp: 1, monthlyKwhPerKwp: [1, 2], monthlyShadingLossPct: Array(12).fill(0) },
+        ],
         usageMonthlyKwh: null,
         daytimeSharePct: null,
       }),

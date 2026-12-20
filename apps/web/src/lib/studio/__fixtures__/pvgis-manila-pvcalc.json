@@ -1,1 +1,56 @@
-{"inputs":{"location":{"latitude":14.6,"longitude":120.98,"elevation":12.0},"meteo_data":{"radiation_db":"PVGIS-ERA5","meteo_db":"ERA5","year_min":2005,"year_max":2023,"use_horizon":true,"horizon_db":"DEM-calculated"},"mounting_system":{"fixed":{"slope":{"value":15,"optimal":false},"azimuth":{"value":0,"optimal":false},"type":"free-standing"}},"pv_module":{"technology":"c-Si","peak_power":1.0,"system_loss":14.0},"economic_data":{"system_cost":null,"interest":null,"lifetime":null}},"outputs":{"monthly":{"fixed":[{"month":1,"E_d":3.62,"E_m":112.37,"H(i)_d":4.72,"H(i)_m":146.33,"SD_m":8.66},{"month":2,"E_d":4.06,"E_m":113.75,"H(i)_d":5.33,"H(i)_m":149.28,"SD_m":8.54},{"month":3,"E_d":4.39,"E_m":136.1,"H(i)_d":5.84,"H(i)_m":181.16,"SD_m":8.6},{"month":4,"E_d":4.48,"E_m":134.27,"H(i)_d":6.03,"H(i)_m":180.89,"SD_m":8.3},{"month":5,"E_d":3.95,"E_m":122.5,"H(i)_d":5.35,"H(i)_m":165.97,"SD_m":8.34},{"month":6,"E_d":3.48,"E_m":104.39,"H(i)_d":4.68,"H(i)_m":140.42,"SD_m":6.53},{"month":7,"E_d":3.17,"E_m":98.36,"H(i)_d":4.26,"H(i)_m":131.92,"SD_m":8.91},{"month":8,"E_d":3.31,"E_m":102.73,"H(i)_d":4.41,"H(i)_m":136.76,"SD_m":6.93},{"month":9,"E_d":3.35,"E_m":100.57,"H(i)_d":4.49,"H(i)_m":134.74,"SD_m":8.57},{"month":10,"E_d":3.54,"E_m":109.7,"H(i)_d":4.71,"H(i)_m":146.04,"SD_m":9.29},{"month":11,"E_d":3.66,"E_m":109.76,"H(i)_d":4.82,"H(i)_m":144.55,"SD_m":9.22},{"month":12,"E_d":3.32,"E_m":102.91,"H(i)_d":4.34,"H(i)_m":134.66,"SD_m":8.61}]},"totals":{"fixed":{"E_d":3.69,"E_m":112.28,"E_y":1347.4,"H(i)_d":4.91,"H(i)_m":149.39,"H(i)_y":1792.71,"SD_m":2.8,"SD_y":33.58,"l_aoi":-2.81,"l_spec":"?(0)","l_tg":-10.08,"l_total":-24.84}}}}
+{
+  "inputs": {
+    "location": { "latitude": 14.6, "longitude": 120.98, "elevation": 12.0 },
+    "meteo_data": {
+      "radiation_db": "PVGIS-ERA5",
+      "meteo_db": "ERA5",
+      "year_min": 2005,
+      "year_max": 2023,
+      "use_horizon": true,
+      "horizon_db": "DEM-calculated"
+    },
+    "mounting_system": {
+      "fixed": {
+        "slope": { "value": 15, "optimal": false },
+        "azimuth": { "value": 0, "optimal": false },
+        "type": "free-standing"
+      }
+    },
+    "pv_module": { "technology": "c-Si", "peak_power": 1.0, "system_loss": 14.0 },
+    "economic_data": { "system_cost": null, "interest": null, "lifetime": null }
+  },
+  "outputs": {
+    "monthly": {
+      "fixed": [
+        { "month": 1, "E_d": 3.62, "E_m": 112.37, "H(i)_d": 4.72, "H(i)_m": 146.33, "SD_m": 8.66 },
+        { "month": 2, "E_d": 4.06, "E_m": 113.75, "H(i)_d": 5.33, "H(i)_m": 149.28, "SD_m": 8.54 },
+        { "month": 3, "E_d": 4.39, "E_m": 136.1, "H(i)_d": 5.84, "H(i)_m": 181.16, "SD_m": 8.6 },
+        { "month": 4, "E_d": 4.48, "E_m": 134.27, "H(i)_d": 6.03, "H(i)_m": 180.89, "SD_m": 8.3 },
+        { "month": 5, "E_d": 3.95, "E_m": 122.5, "H(i)_d": 5.35, "H(i)_m": 165.97, "SD_m": 8.34 },
+        { "month": 6, "E_d": 3.48, "E_m": 104.39, "H(i)_d": 4.68, "H(i)_m": 140.42, "SD_m": 6.53 },
+        { "month": 7, "E_d": 3.17, "E_m": 98.36, "H(i)_d": 4.26, "H(i)_m": 131.92, "SD_m": 8.91 },
+        { "month": 8, "E_d": 3.31, "E_m": 102.73, "H(i)_d": 4.41, "H(i)_m": 136.76, "SD_m": 6.93 },
+        { "month": 9, "E_d": 3.35, "E_m": 100.57, "H(i)_d": 4.49, "H(i)_m": 134.74, "SD_m": 8.57 },
+        { "month": 10, "E_d": 3.54, "E_m": 109.7, "H(i)_d": 4.71, "H(i)_m": 146.04, "SD_m": 9.29 },
+        { "month": 11, "E_d": 3.66, "E_m": 109.76, "H(i)_d": 4.82, "H(i)_m": 144.55, "SD_m": 9.22 },
+        { "month": 12, "E_d": 3.32, "E_m": 102.91, "H(i)_d": 4.34, "H(i)_m": 134.66, "SD_m": 8.61 }
+      ]
+    },
+    "totals": {
+      "fixed": {
+        "E_d": 3.69,
+        "E_m": 112.28,
+        "E_y": 1347.4,
+        "H(i)_d": 4.91,
+        "H(i)_m": 149.39,
+        "H(i)_y": 1792.71,
+        "SD_m": 2.8,
+        "SD_y": 33.58,
+        "l_aoi": -2.81,
+        "l_spec": "?(0)",
+        "l_tg": -10.08,
+        "l_total": -24.84
+      }
+    }
+  }
+}

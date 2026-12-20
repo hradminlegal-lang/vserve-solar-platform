@@ -18,11 +18,20 @@ for (const [name, lat, lon] of PLACES) {
     )
   ).json();
   const gis = await (
-    await fetch(`https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=${lat}&lon=${lon}&peakpower=1&loss=14&angle=15&aspect=0&outputformat=json`)
+    await fetch(
+      `https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=${lat}&lon=${lon}&peakpower=1&loss=14&angle=15&aspect=0&outputformat=json`,
+    )
   ).json();
   const a = pvw.outputs.ac_annual;
   const b = gis.outputs.totals.fixed.E_y;
   console.log(
-    [name, a.toFixed(0), pvw.station_info.weather_data_source, b.toFixed(0), gis.inputs.meteo_data.radiation_db, `${(((b - a) / a) * 100).toFixed(1)}%`].join(' | '),
+    [
+      name,
+      a.toFixed(0),
+      pvw.station_info.weather_data_source,
+      b.toFixed(0),
+      gis.inputs.meteo_data.radiation_db,
+      `${(((b - a) / a) * 100).toFixed(1)}%`,
+    ].join(' | '),
   );
 }

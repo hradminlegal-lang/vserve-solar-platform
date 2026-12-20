@@ -39,7 +39,7 @@ describe('energy API parsers (real responses, Manila, 1 kWp, 15° south)', () =>
   });
 
   it('the sun model agrees with PVWatts: beam + diffuse on the plane ≈ its POA', () => {
-    const o = (pvwatts as { outputs: Record<string, number[]> }).outputs;
+    const o = pvwatts.outputs;
     let model = 0;
     let poa = 0;
     for (let i = 0; i < 8760; i++) {
@@ -87,7 +87,15 @@ const sunPos = (d: Date) => sunPosition(d, 14.6, 120.98);
 
 describe('URLs and cache keys', () => {
   it('rounds inputs so nearby requests share a cache entry', () => {
-    expect(normalise({ lat: 14.6012, lng: 120.9849, tiltDeg: 14.6, azimuthDeg: 359.7, lossesPct: 14.04 })).toEqual({
+    expect(
+      normalise({
+        lat: 14.6012,
+        lng: 120.9849,
+        tiltDeg: 14.6,
+        azimuthDeg: 359.7,
+        lossesPct: 14.04,
+      }),
+    ).toEqual({
       lat: 14.6,
       lng: 120.98,
       tiltDeg: 15,
@@ -121,7 +129,8 @@ function deps(over: Partial<EnergyDeps> = {}) {
   const logs: string[] = [];
   const d: EnergyDeps = {
     site: async () => ({ lat: 14.6, lng: 120.98, lossesPct: 14 }),
-    cacheGet: async (keys) => new Map(keys.filter((k) => store.has(k)).map((k) => [k, store.get(k)!])),
+    cacheGet: async (keys) =>
+      new Map(keys.filter((k) => store.has(k)).map((k) => [k, store.get(k)!])),
     cachePut: async (k, _q, p) => void store.set(k, p),
     fetchJson: async (url) => {
       calls.push(url);
@@ -167,7 +176,11 @@ describe('runEnergy', () => {
       fetchJson: async (url) =>
         url.includes('pvwatts')
           ? { status: 503, json: {}, remaining: null }
-          : { status: 200, json: url.includes('PVcalc') ? pvgisMonthly : pvgisSeries, remaining: null },
+          : {
+              status: 200,
+              json: url.includes('PVcalc') ? pvgisMonthly : pvgisSeries,
+              remaining: null,
+            },
     });
     const r = await runEnergy(body([{ id: 'a', tiltDeg: 15, azimuthDeg: 180 }]), down.d);
     expect(r.status === 200 && r.body.planes[0]!.profile?.source).toBe('pvgis');
@@ -186,13 +199,20 @@ describe('runEnergy', () => {
   it('reports a plane as unavailable when both sources fail, and warns on low quota', async () => {
     const t = deps({ fetchJson: async () => ({ status: 500, json: {}, remaining: 20 }) });
     const r = await runEnergy(body([{ id: 'a', tiltDeg: 15, azimuthDeg: 180 }]), t.d);
-    expect(r.status === 200 && r.body.planes[0]).toMatchObject({ profile: null, error: 'unavailable' });
+    expect(r.status === 200 && r.body.planes[0]).toMatchObject({
+      profile: null,
+      error: 'unavailable',
+    });
     expect(t.logs).toContain('pvwatts quota low: 20 left');
   });
 
   it('limits new lookups per request', async () => {
     const t = deps();
-    const planes = Array.from({ length: MAX_FETCHES + 2 }, (_, i) => ({ id: `p${i}`, tiltDeg: 10, azimuthDeg: i * 10 }));
+    const planes = Array.from({ length: MAX_FETCHES + 2 }, (_, i) => ({
+      id: `p${i}`,
+      tiltDeg: 10,
+      azimuthDeg: i * 10,
+    }));
     const r = await runEnergy(body(planes), t.d);
     expect(t.calls).toHaveLength(MAX_FETCHES);
     expect(r.status === 200 && r.body.planes.filter((p) => p.error === 'limit')).toHaveLength(2);
@@ -201,14 +221,18 @@ describe('runEnergy', () => {
   it('checks the request and the design', async () => {
     const t = deps();
     expect((await runEnergy({ designId: 'x', planes: [] }, t.d)).status).toBe(400);
-    expect((await runEnergy(body([{ id: 'a', tiltDeg: 99, azimuthDeg: 0 }]), t.d)).status).toBe(400);
+    expect((await runEnergy(body([{ id: 'a', tiltDeg: 99, azimuthDeg: 0 }]), t.d)).status).toBe(
+      400,
+    );
     for (const [s, code] of [
       ['not_found', 404],
       ['forbidden', 403],
       ['no_location', 409],
     ] as const) {
       const x = deps({ site: async () => s });
-      expect((await runEnergy(body([{ id: 'a', tiltDeg: 1, azimuthDeg: 0 }]), x.d)).status).toBe(code);
+      expect((await runEnergy(body([{ id: 'a', tiltDeg: 1, azimuthDeg: 0 }]), x.d)).status).toBe(
+        code,
+      );
     }
     expect(t.calls).toHaveLength(0);
   });

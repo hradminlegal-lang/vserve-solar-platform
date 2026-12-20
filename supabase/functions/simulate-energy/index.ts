@@ -29,7 +29,9 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
   // The shared cache is written with the service role.
-  const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  });
 
   const deps: EnergyDeps = {
     async site(designId) {
@@ -40,16 +42,22 @@ Deno.serve(async (req) => {
         return 'not_found';
       }
       const r = Array.isArray(data) ? data[0] : null;
-      return r ? { lat: Number(r.lat), lng: Number(r.lng), lossesPct: Number(r.losses_pct) } : 'not_found';
+      return r
+        ? { lat: Number(r.lat), lng: Number(r.lng), lossesPct: Number(r.losses_pct) }
+        : 'not_found';
     },
     async cacheGet(keys) {
       const { data } = await service.from('energy_cache').select('key, profile').in('key', keys);
       return new Map((data ?? []).map((r) => [r.key as string, r.profile as EnergyProfile]));
     },
     async cachePut(key, request, profile) {
-      const { error } = await service
-        .from('energy_cache')
-        .upsert({ key, source: profile.source, request, profile, fetched_at: new Date().toISOString() });
+      const { error } = await service.from('energy_cache').upsert({
+        key,
+        source: profile.source,
+        request,
+        profile,
+        fetched_at: new Date().toISOString(),
+      });
       if (error) console.error('simulate-energy: cache write failed', error.code);
     },
     async fetchJson(u) {

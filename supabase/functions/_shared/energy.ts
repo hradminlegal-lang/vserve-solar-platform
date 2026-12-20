@@ -109,9 +109,14 @@ export function pvgisSeriesUrl(q: PlaneQuery): string {
 
 // ------------------------------------------------------------------ parsers
 type Json = Record<string, unknown>;
-const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
+const obj = (v: unknown): Json =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {};
 const nums = (v: unknown, len: number, what: string): number[] => {
-  if (!Array.isArray(v) || v.length !== len || !v.every((x) => typeof x === 'number' && Number.isFinite(x)))
+  if (
+    !Array.isArray(v) ||
+    v.length !== len ||
+    !v.every((x) => typeof x === 'number' && Number.isFinite(x))
+  )
     throw new Error(`bad ${what}`);
   return v as number[];
 };
@@ -144,7 +149,10 @@ export function parsePvwatts(raw: unknown, fetchedAt: string): EnergyProfile {
     apiVersion: typeof j.version === 'string' ? j.version : '',
     stationDistanceM: typeof st.distance === 'number' ? st.distance : null,
     tzHours: tz,
-    annualKwhPerKwp: round(monthly.reduce((a, b) => a + b, 0), 2),
+    annualKwhPerKwp: round(
+      monthly.reduce((a, b) => a + b, 0),
+      2,
+    ),
     monthlyKwhPerKwp: monthly.map((v) => round(v, 2)),
     acMh: meanByMonthHour(nums(o.ac, 8760, 'ac'), at),
     poaMh: meanByMonthHour(nums(o.poa, 8760, 'poa'), at),
@@ -162,16 +170,22 @@ export function parsePvgisMonthly(raw: unknown): { monthly: number[]; dataset: s
   const monthly = Array<number>(12).fill(0);
   for (const r of fixed) {
     const m = obj(r);
-    if (typeof m.month !== 'number' || typeof m.E_m !== 'number') throw new Error('bad pvgis month');
+    if (typeof m.month !== 'number' || typeof m.E_m !== 'number')
+      throw new Error('bad pvgis month');
     monthly[m.month - 1] = m.E_m;
   }
   const md = obj(obj(j.inputs).meteo_data);
-  const dataset = `${String(md.radiation_db ?? 'PVGIS')} ${String(md.year_min ?? '')}–${String(md.year_max ?? '')}`.trim();
+  const dataset =
+    `${String(md.radiation_db ?? 'PVGIS')} ${String(md.year_min ?? '')}–${String(md.year_max ?? '')}`.trim();
   return { monthly, dataset };
 }
 
 /** PVGIS seriescalc (components=1) → hourly shape. Times are UTC ("YYYYMMDD:HHMM"). */
-export function parsePvgisSeries(raw: unknown): { acMh: MonthHour; poaMh: MonthHour; beamShareMh: MonthHour } {
+export function parsePvgisSeries(raw: unknown): {
+  acMh: MonthHour;
+  poaMh: MonthHour;
+  beamShareMh: MonthHour;
+} {
   const rows = obj(obj(raw).outputs).hourly;
   if (!Array.isArray(rows) || rows.length === 0) throw new Error('bad pvgis series');
   const ac: number[] = [];
@@ -180,9 +194,12 @@ export function parsePvgisSeries(raw: unknown): { acMh: MonthHour; poaMh: MonthH
   const when: [number, number][] = [];
   for (const r of rows) {
     const x = obj(r);
-    const t = typeof x.time === 'string' ? /^(\d{4})(\d{2})(\d{2}):(\d{2})(\d{2})$/.exec(x.time) : null;
+    const t =
+      typeof x.time === 'string' ? /^(\d{4})(\d{2})(\d{2}):(\d{2})(\d{2})$/.exec(x.time) : null;
     if (!t) throw new Error('bad pvgis time');
-    const local = new Date(Date.UTC(+t[1]!, +t[2]! - 1, +t[3]!, +t[4]!, +t[5]!) + PH_TZ * 3_600_000);
+    const local = new Date(
+      Date.UTC(+t[1]!, +t[2]! - 1, +t[3]!, +t[4]!, +t[5]!) + PH_TZ * 3_600_000,
+    );
     const gb = Number(x['Gb(i)']);
     const g = gb + Number(x['Gd(i)']) + Number(x['Gr(i)']);
     if (![Number(x.P), g].every(Number.isFinite)) throw new Error('bad pvgis row');
@@ -195,7 +212,9 @@ export function parsePvgisSeries(raw: unknown): { acMh: MonthHour; poaMh: MonthH
   const acMh = meanByMonthHour(ac, at);
   const poaMh = meanByMonthHour(poa, at);
   const beamMh = meanByMonthHour(beam, at);
-  const beamShareMh = poaMh.map((row, m) => row.map((p, h) => (p > 0 ? round(Math.min(1, beamMh[m]![h]! / p), 4) : 0)));
+  const beamShareMh = poaMh.map((row, m) =>
+    row.map((p, h) => (p > 0 ? round(Math.min(1, beamMh[m]![h]! / p), 4) : 0)),
+  );
   return { acMh, poaMh, beamShareMh };
 }
 
@@ -252,7 +271,8 @@ export function parseRequest(raw: unknown): { designId: string; planes: PlaneReq
     const x = obj(p);
     if (typeof x.id !== 'string' || x.id.length < 1 || x.id.length > 40) return null;
     if (typeof x.tiltDeg !== 'number' || !(x.tiltDeg >= 0 && x.tiltDeg <= 70)) return null;
-    if (typeof x.azimuthDeg !== 'number' || !(x.azimuthDeg >= 0 && x.azimuthDeg <= 360)) return null;
+    if (typeof x.azimuthDeg !== 'number' || !(x.azimuthDeg >= 0 && x.azimuthDeg <= 360))
+      return null;
     planes.push({ id: x.id, tiltDeg: x.tiltDeg, azimuthDeg: x.azimuthDeg });
   }
   return { designId: j.designId, planes };
@@ -262,7 +282,8 @@ async function fromPvwatts(q: PlaneQuery, d: EnergyDeps): Promise<EnergyProfile 
   if (!d.nlrKey) return null;
   try {
     const r = await d.fetchJson(pvwattsUrl(q, d.nlrKey));
-    if (r.remaining !== null && r.remaining < QUOTA_WARN) d.log(`pvwatts quota low: ${r.remaining} left`);
+    if (r.remaining !== null && r.remaining < QUOTA_WARN)
+      d.log(`pvwatts quota low: ${r.remaining} left`);
     if (r.status !== 200) {
       d.log(`pvwatts status ${r.status}`);
       return null;
@@ -276,7 +297,10 @@ async function fromPvwatts(q: PlaneQuery, d: EnergyDeps): Promise<EnergyProfile 
 
 async function fromPvgis(q: PlaneQuery, d: EnergyDeps): Promise<EnergyProfile | null> {
   try {
-    const [m, s] = await Promise.all([d.fetchJson(pvgisMonthlyUrl(q)), d.fetchJson(pvgisSeriesUrl(q))]);
+    const [m, s] = await Promise.all([
+      d.fetchJson(pvgisMonthlyUrl(q)),
+      d.fetchJson(pvgisSeriesUrl(q)),
+    ]);
     if (m.status !== 200 || s.status !== 200) {
       d.log(`pvgis status ${m.status}/${s.status}`);
       return null;
@@ -289,7 +313,10 @@ async function fromPvgis(q: PlaneQuery, d: EnergyDeps): Promise<EnergyProfile | 
       apiVersion: '5.3',
       stationDistanceM: null,
       tzHours: PH_TZ,
-      annualKwhPerKwp: round(monthly.monthly.reduce((a, b) => a + b, 0), 2),
+      annualKwhPerKwp: round(
+        monthly.monthly.reduce((a, b) => a + b, 0),
+        2,
+      ),
       monthlyKwhPerKwp: monthly.monthly,
       acMh: series.acMh,
       poaMh: series.poaMh,
@@ -318,12 +345,21 @@ export async function runEnergy(raw: unknown, d: EnergyDeps): Promise<EnergyOutc
 
   const queries = req.planes.map((p) => ({
     plane: p,
-    q: normalise({ lat: site.lat, lng: site.lng, tiltDeg: p.tiltDeg, azimuthDeg: p.azimuthDeg, lossesPct: site.lossesPct }),
+    q: normalise({
+      lat: site.lat,
+      lng: site.lng,
+      tiltDeg: p.tiltDeg,
+      azimuthDeg: p.azimuthDeg,
+      lossesPct: site.lossesPct,
+    }),
   }));
   const keys = queries.flatMap(({ q }) => [cacheKey('pvwatts', q), cacheKey('pvgis', q)]);
   const cache = await d.cacheGet([...new Set(keys)]);
 
-  const done = new Map<string, { profile: EnergyProfile | null; cached: boolean; error?: 'unavailable' | 'limit' }>();
+  const done = new Map<
+    string,
+    { profile: EnergyProfile | null; cached: boolean; error?: 'unavailable' | 'limit' }
+  >();
   let fetches = 0;
   const planes: PlaneEnergy[] = [];
   for (const { plane, q } of queries) {
@@ -342,7 +378,9 @@ export async function runEnergy(raw: unknown, d: EnergyDeps): Promise<EnergyOutc
           p = old ?? (await fromPvgis(q, d));
           if (p && !old) await d.cachePut(cacheKey('pvgis', q), q, p);
         }
-        r = p ? { profile: p, cached: false } : { profile: null, cached: false, error: 'unavailable' };
+        r = p
+          ? { profile: p, cached: false }
+          : { profile: null, cached: false, error: 'unavailable' };
       }
       done.set(pk, r);
     }
