@@ -28,12 +28,60 @@ export const PlacedSchema = z.object({
   y: z.number().finite(),
   orientation: z.enum(['portrait', 'landscape']),
 });
+const Run = z.object({
+  lengthM: z.number().min(0).max(1000),
+  areaMm2: z.number().positive().max(500),
+});
+export const OverrideSchema = z.object({
+  key: z.string().min(1).max(80),
+  reason: z.string().max(500),
+  by: z.string().max(120),
+  at: z.string().max(40),
+});
+export const ElectricalSchema = z.object({
+  /** One entry per inverter unit (the same model can appear twice). */
+  inverterIds: z.array(z.string().uuid()).max(10),
+  batteryId: z.string().uuid().nullable(),
+  strings: z
+    .array(
+      z.object({
+        inverter: z.number().int().min(0).max(9),
+        mppt: z.number().int().min(0).max(19),
+        panelsInSeries: z.number().int().min(1).max(60),
+        parallel: z.number().int().min(1).max(10),
+      }),
+    )
+    .max(100),
+  tMinC: z.number().min(-20).max(40).nullable(),
+  tHotC: z.number().min(25).max(100).nullable(),
+  dcRun: Run.nullable(),
+  acRun: Run.nullable(),
+  dropTargetDcPct: z.number().positive().max(10).nullable(),
+  dropTargetAcPct: z.number().positive().max(10).nullable(),
+  overrides: z.array(OverrideSchema).max(100),
+});
+export type Electrical = z.infer<typeof ElectricalSchema>;
+export type Override = z.infer<typeof OverrideSchema>;
+export const emptyElectrical = (): Electrical => ({
+  inverterIds: [],
+  batteryId: null,
+  strings: [],
+  tMinC: null,
+  tHotC: null,
+  dcRun: null,
+  acRun: null,
+  dropTargetDcPct: null,
+  dropTargetAcPct: null,
+  overrides: [],
+});
+
 export const ContentSchema = z.object({
   roofPlanes: z.array(PlaneSchema).max(40),
   obstructions: z.array(ObstructionSchema).max(200),
   panelModelId: z.string().uuid().nullable(),
   panels: z.array(PlacedSchema).max(2000),
   gapM: z.number().min(0).max(0.5),
+  electrical: ElectricalSchema.default(emptyElectrical),
 });
 export type Content = z.infer<typeof ContentSchema>;
 export type Plane = z.infer<typeof PlaneSchema>;
@@ -45,6 +93,7 @@ export const emptyContent = (gapM: number): Content => ({
   panelModelId: null,
   panels: [],
   gapM,
+  electrical: emptyElectrical(),
 });
 
 /** Reads stored content, falling back to empty for anything unreadable. */
@@ -61,6 +110,45 @@ export interface PanelProduct {
   watts: number;
   widthM: number;
   heightM: number;
+  /** Full datasheet values (always present for saved models). */
+  specs: PanelSpecs;
+}
+
+export const InverterSpecsSchema = z
+  .object({
+    type: z.enum(['grid_tied', 'hybrid']),
+    ac_kw: z.number().min(0.5).max(250),
+    phases: z.union([z.literal(1), z.literal(3)]),
+    ac_voltage_v: z.number().min(100).max(1000),
+    max_dc_v: z.number().positive().max(1500),
+    mppt_count: z.number().int().min(1).max(20),
+    mppt_low_v: z.number().positive(),
+    mppt_high_v: z.number().positive(),
+    max_isc_per_mppt_a: z.number().positive(),
+    strings_per_mppt: z.number().int().min(1).max(10),
+  })
+  .refine((s) => s.mppt_low_v < s.mppt_high_v && s.mppt_high_v <= s.max_dc_v);
+export type InverterSpecs = z.infer<typeof InverterSpecsSchema>;
+export const BatterySpecsSchema = z.object({
+  usable_kwh: z.number().min(0.5).max(1000),
+  nominal_v: z.number().min(12).max(1500),
+  max_discharge_kw: z.number().positive(),
+});
+export type BatterySpecs = z.infer<typeof BatterySpecsSchema>;
+
+export interface EquipmentItem<S> {
+  id: string;
+  companyId: string | null;
+  brand: string;
+  model: string;
+  specs: S;
+}
+export type InverterProduct = EquipmentItem<InverterSpecs>;
+export type BatteryProduct = EquipmentItem<BatterySpecs>;
+export interface Equipment {
+  panels: PanelProduct[];
+  inverters: InverterProduct[];
+  batteries: BatteryProduct[];
 }
 
 export const PanelSpecsSchema = z.object({

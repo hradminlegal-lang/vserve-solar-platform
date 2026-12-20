@@ -2,11 +2,19 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getAccountService } from '../auth';
 import { getCompanyService } from '../companies';
 import { getLeadService } from '../crm';
-import { type Content, ContentSchema, PanelSpecsSchema } from './content';
+import {
+  BatterySpecsSchema,
+  type Content,
+  ContentSchema,
+  InverterSpecsSchema,
+  PanelSpecsSchema,
+} from './content';
+import { checkElectrical, resolveElectrical } from './electrical';
 import { buildEnergyReport, type EnergyReport, type ER, getEnergyProvider } from './energy';
-import { type Design, getStudioService, type StudioService } from './service';
+import { type Design, getStudioService, type SavedElectrical, type StudioService } from './service';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -63,11 +71,63 @@ export async function saveDesignVersionAction(
     panels.length,
     kwp,
     energy?.ok ? energy.value : null,
+    await savedElectrical(svc, design, saved),
   );
   if (!res.ok) return res;
   revalidatePath(`/w/${slug}/designs/${designId}`);
   revalidatePath(`/w/${slug}/leads/${design.leadId}`);
   return { ok: true, version: res.value, energy: energy?.ok ? energy.value : null };
+}
+
+/** Electrical checks worked out on the server, with the equipment specs as they are today. */
+async function savedElectrical(
+  svc: StudioService,
+  design: Design,
+  content: Content,
+): Promise<SavedElectrical | null> {
+  const eq = await svc.equipment(design.companyId);
+  const r = resolveElectrical(content, eq);
+  if (!r) return null;
+  const check = checkElectrical(content, eq)!;
+  const keys = new Set(check.warnings.map((w) => w.key));
+  const me = await getAccountService()?.getAccount();
+  const who = (me?.fullName || me?.email || 'Team member').slice(0, 120);
+  return {
+    inverters: r.inverters.map((i) => ({
+      product_id: i.id,
+      brand: i.brand,
+      model: i.model,
+      specs: i.specs,
+    })),
+    battery: r.battery
+      ? {
+          product_id: r.battery.id,
+          brand: r.battery.brand,
+          model: r.battery.model,
+          specs: r.battery.specs,
+        }
+      : null,
+    strings: content.electrical.strings,
+    warnings: check.warnings,
+    // Only overrides for warnings that are still there; new ones are signed with the user's name.
+    overrides: content.electrical.overrides
+      .filter((o) => keys.has(o.key))
+      .map((o) => (o.by ? o : { ...o, by: who, at: new Date().toISOString() })),
+  };
+}
+
+/** "Ready for quote": the database checks every warning of the saved version has an override. */
+export async function markReadyAction(
+  slug: string,
+  designId: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const svc = getStudioService();
+  if (!svc || !UUID.test(designId)) return { ok: false, message: 'Not available.' };
+  const res = await svc.markReady(designId);
+  if (!res.ok) return res;
+  revalidatePath(`/w/${slug}/designs/${designId}`);
+  revalidatePath(`/w/${slug}/designs`);
+  return { ok: true };
 }
 
 /** Server-side energy and shading for a layout. */
@@ -168,6 +228,69 @@ export async function addPanelAction(_p: PanelFormState, form: FormData): Promis
     return { status: 'error', errors, values, message: 'Check the fields marked below.' };
   const res = await svc.addPanel(
     company.id,
+    brand.slice(0, 80),
+    model.slice(0, 120),
+    parsed.data!,
+    url || null,
+  );
+  if (!res.ok) return { status: 'error', values, message: res.message };
+  revalidatePath(`/w/${company.slug}/designs`, 'layout');
+  return { status: 'done', message: `${brand} ${model} added.`, id: res.value };
+}
+
+export type EquipmentFormState = PanelFormState;
+
+/** Adds a company inverter or battery. Every datasheet value is required. */
+export async function addEquipmentAction(
+  _p: EquipmentFormState,
+  form: FormData,
+): Promise<EquipmentFormState> {
+  const company = await getCompanyService()?.bySlug(String(form.get('slug') ?? ''));
+  const svc = getStudioService();
+  if (!company || !svc) return { status: 'error', message: 'Not available.' };
+  const category = form.get('category') === 'battery' ? 'battery' : 'inverter';
+  const num = (k: string) => {
+    const v = String(form.get(k) ?? '').trim();
+    return v === '' ? undefined : Number(v);
+  };
+  const brand = String(form.get('brand') ?? '').trim();
+  const model = String(form.get('model') ?? '').trim();
+  const url = String(form.get('datasheetUrl') ?? '').trim();
+  const values: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (typeof v === 'string') values[k] = v;
+  const errors: Record<string, string> = {};
+  if (!brand) errors.brand = 'Enter the brand.';
+  if (!model) errors.model = 'Enter the model.';
+  if (url && !/^https:\/\/\S+$/.test(url)) errors.datasheetUrl = 'Use an https:// link.';
+  const parsed =
+    category === 'inverter'
+      ? InverterSpecsSchema.safeParse({
+          type: form.get('type') === 'hybrid' ? 'hybrid' : 'grid_tied',
+          ac_kw: num('acKw'),
+          phases: num('phases'),
+          ac_voltage_v: num('acV'),
+          max_dc_v: num('maxDcV'),
+          mppt_count: num('mpptCount'),
+          mppt_low_v: num('mpptLowV'),
+          mppt_high_v: num('mpptHighV'),
+          max_isc_per_mppt_a: num('maxIsc'),
+          strings_per_mppt: num('stringsPerMppt'),
+        })
+      : BatterySpecsSchema.safeParse({
+          usable_kwh: num('usableKwh'),
+          nominal_v: num('nominalV'),
+          max_discharge_kw: num('maxDischargeKw'),
+        });
+  if (!parsed.success)
+    errors.specs =
+      category === 'inverter'
+        ? 'Fill every datasheet value. The MPPT range must sit inside the max DC voltage.'
+        : 'Fill every datasheet value.';
+  if (Object.keys(errors).length)
+    return { status: 'error', errors, values, message: 'Check the fields marked below.' };
+  const res = await svc.addEquipment(
+    company.id,
+    category,
     brand.slice(0, 80),
     model.slice(0, 120),
     parsed.data!,
