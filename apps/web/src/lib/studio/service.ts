@@ -59,6 +59,21 @@ export interface SavedElectrical {
 
 export type NewBomRule = Omit<BomRule, 'id'>;
 
+/** A saved version as the report shows it. */
+export interface VersionDetail {
+  version: number;
+  createdAt: string;
+  content: Content;
+  inverters: SavedElectrical['inverters'];
+  battery: SavedElectrical['battery'];
+  strings: SavedElectrical['strings'];
+  warnings: SavedElectrical['warnings'];
+  overrides: SavedElectrical['overrides'];
+  bom: BomLine[];
+  energy: EnergyReport | null;
+  signedOff: { at: string; prcNo: string } | null;
+}
+
 export type DR<T = void> = { ok: true; value: T } | { ok: false; message: string };
 
 export interface StudioService {
@@ -77,6 +92,8 @@ export interface StudioService {
   ): Promise<DR<number>>;
   markReady(designId: string): Promise<DR>;
   bomRules(companyId: string): Promise<BomRule[]>;
+  version(designId: string, version: number): Promise<VersionDetail | null>;
+  signOff(designId: string, licenceId: string): Promise<DR<number>>;
   addBomRule(companyId: string, rule: NewBomRule): Promise<DR<string>>;
   deleteBomRule(companyId: string, id: string): Promise<DR>;
   equipment(companyId: string): Promise<Equipment>;
@@ -127,7 +144,13 @@ const msg = (m: string | undefined) =>
               ? 'Save a version with panels and an inverter first.'
               : m === 'design is signed off'
                 ? 'This design is signed off.'
-                : 'Could not save the design.';
+                : m?.startsWith('only a PRC REE')
+                  ? 'Only a PRC Registered Electrical Engineer on the team can sign off, with their own licence.'
+                  : m?.startsWith('licence has no valid')
+                    ? 'Your licence has expired or has no expiry date. Update it in Company settings.'
+                    : m?.startsWith('mark the design ready')
+                      ? 'Mark the design ready for quote first.'
+                      : 'Could not save the design.';
 
 class SupabaseStudioService implements StudioService {
   private client: Promise<SupabaseClient> | null = null;
@@ -305,6 +328,44 @@ class SupabaseStudioService implements StudioService {
       };
     return { ok: true, value: data.id as string };
   }
+  async version(designId: string, version: number): Promise<VersionDetail | null> {
+    const { data: v } = await (await this.db())
+      .from('design_versions')
+      .select('*')
+      .eq('design_id', designId)
+      .eq('version', version)
+      .maybeSingle();
+    if (!v) return null;
+    const gapM = Number(v.settings?.gapM ?? DEFAULT_SETTINGS.gapM);
+    return {
+      version: v.version,
+      createdAt: v.created_at,
+      content: readContent(
+        {
+          roofPlanes: v.roof_planes,
+          obstructions: v.obstructions,
+          panelModelId: v.panel_model_id,
+          panels: v.panels,
+          gapM,
+        },
+        gapM,
+      ),
+      inverters: v.inverters ?? [],
+      battery: v.battery ?? null,
+      strings: v.strings ?? [],
+      warnings: v.warnings ?? [],
+      overrides: v.overrides ?? [],
+      bom: v.bom ?? [],
+      energy: readEnergy(v.energy, v.shading),
+      signedOff: v.signed_off_at ? { at: v.signed_off_at, prcNo: v.prc_no } : null,
+    };
+  }
+  async signOff(designId: string, licenceId: string): Promise<DR<number>> {
+    const { data, error } = await (
+      await this.db()
+    ).rpc('sign_off_design', { p_design: designId, p_licence: licenceId });
+    return error ? { ok: false, message: msg(error.message) } : { ok: true, value: data as number };
+  }
   async bomRules(companyId: string): Promise<BomRule[]> {
     const { data } = await (await this.db())
       .from('bom_rules')
@@ -409,6 +470,7 @@ interface FakeDesign extends Omit<Design, 'versions' | 'latestEnergy'> {
     content: Content;
     energy: EnergyReport | null;
     electrical: SavedElectrical | null;
+    signedOff: { at: string; prcNo: string } | null;
   })[];
 }
 interface Store {
@@ -499,7 +561,15 @@ class FakeStudioService implements StudioService {
       ...d,
       versions: [...d.versions]
         .reverse()
-        .map(({ content: _c, energy: _e, electrical: _x, ...v }) => (void _c, void _e, void _x, v)),
+        .map(
+          ({ content: _c, energy: _e, electrical: _x, signedOff: _s, ...v }) => (
+            void _c,
+            void _e,
+            void _x,
+            void _s,
+            v
+          ),
+        ),
       latestEnergy: d.versions.at(-1)?.energy ?? null,
     };
   }
@@ -537,6 +607,7 @@ class FakeStudioService implements StudioService {
       content,
       energy,
       electrical,
+      signedOff: null,
     });
     return { ok: true, value: d.currentVersion };
   }
@@ -615,6 +686,53 @@ class FakeStudioService implements StudioService {
       item: { id, companyId, brand, model, specs } as Equipment['inverters'][number],
     });
     return { ok: true, value: id };
+  }
+  async version(designId: string, version: number): Promise<VersionDetail | null> {
+    const d = fakeStudio.designs.get(designId);
+    if (!d || !(await this.role(d.companyId))) return null;
+    const v = d.versions.find((x) => x.version === version);
+    if (!v) return null;
+    return {
+      version: v.version,
+      createdAt: v.createdAt,
+      content: v.content,
+      inverters: v.electrical?.inverters ?? [],
+      battery: v.electrical?.battery ?? null,
+      strings: v.electrical?.strings ?? [],
+      warnings: v.electrical?.warnings ?? [],
+      overrides: v.electrical?.overrides ?? [],
+      bom: v.electrical?.bom ?? [],
+      energy: v.energy,
+      signedOff: v.signedOff,
+    };
+  }
+  async signOff(designId: string, licenceId: string): Promise<DR<number>> {
+    const d = fakeStudio.designs.get(designId);
+    if (!d || !(await this.role(d.companyId)))
+      return { ok: false, message: 'That design no longer exists.' };
+    const uid = await this.auth.currentUserId();
+    const me = fakeCompanies.members.find(
+      (m) => m.companyId === d.companyId && m.profileId === uid,
+    );
+    const l = (fakeCompanies.licences.get(d.companyId) ?? []).find((x) => x.id === licenceId);
+    if (!me || !l || l.memberId !== me.id || l.licenceType !== 'PRC REE')
+      return {
+        ok: false,
+        message:
+          'Only a PRC Registered Electrical Engineer on the team can sign off, with their own licence.',
+      };
+    const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+    if (!l.expiry || l.expiry < today)
+      return {
+        ok: false,
+        message: 'Your licence has expired or has no expiry date. Update it in Company settings.',
+      };
+    if (d.status !== 'ready')
+      return { ok: false, message: 'Mark the design ready for quote first.' };
+    const v = d.versions.at(-1)!;
+    v.signedOff = { at: new Date().toISOString(), prcNo: l.licenceNo };
+    d.status = 'signed_off';
+    return { ok: true, value: v.version };
   }
   async bomRules(companyId: string): Promise<BomRule[]> {
     return (await this.role(companyId)) ? (fakeStudio.bomRules.get(companyId) ?? []) : [];

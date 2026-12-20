@@ -169,7 +169,7 @@ export class SupabaseCompanyService implements CompanyService {
   async licences(companyId: string): Promise<Licence[]> {
     const { data } = await (await this.db())
       .from('company_licences')
-      .select('id, full_name, licence_type, licence_no, expiry')
+      .select('id, full_name, licence_type, licence_no, expiry, member_id')
       .eq('company_id', companyId)
       .order('created_at');
     return (data ?? []).map((r) => ({
@@ -178,6 +178,7 @@ export class SupabaseCompanyService implements CompanyService {
       licenceType: r.licence_type as LicenceType,
       licenceNo: r.licence_no,
       expiry: r.expiry,
+      memberId: r.member_id ?? null,
     }));
   }
 
@@ -188,6 +189,7 @@ export class SupabaseCompanyService implements CompanyService {
       licence_type: l.licenceType,
       licence_no: l.licenceNo,
       expiry: l.expiry,
+      member_id: l.memberId,
     });
     return error ? fail(reasonFrom(error)) : ok(undefined);
   }

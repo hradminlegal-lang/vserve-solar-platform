@@ -115,6 +115,11 @@ export class FakeCompanyService implements CompanyService {
   }
   async addLicence(companyId: string, l: Omit<Licence, 'id'>) {
     if (!(await this.manages(companyId))) return fail('forbidden');
+    if (
+      l.memberId &&
+      !fakeCompanies.members.some((m) => m.id === l.memberId && m.companyId === companyId)
+    )
+      return fail('forbidden');
     fakeCompanies.licences.set(companyId, [
       ...(fakeCompanies.licences.get(companyId) ?? []),
       { ...l, id: randomUUID() },

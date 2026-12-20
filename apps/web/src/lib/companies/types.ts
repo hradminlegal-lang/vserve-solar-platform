@@ -38,6 +38,8 @@ export interface Licence {
   licenceType: LicenceType;
   licenceNo: string;
   expiry: string | null;
+  /** The team member who holds it, when they use the platform (needed to sign off designs). */
+  memberId: string | null;
 }
 
 export interface TeamMember {

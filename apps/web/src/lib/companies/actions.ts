@@ -133,6 +133,7 @@ export async function addLicenceAction(_prev: FormState, form: FormData): Promis
     licenceType: values.licenceType as LicenceType,
     licenceNo: values.licenceNo,
     expiry: values.expiry || null,
+    memberId: str(form, 'memberId') || null,
   });
   if (!res.ok) return { status: 'error', message: FAIL_TEXT[res.reason], values };
   revalidatePath(`/w/${str(form, 'slug')}/settings`);

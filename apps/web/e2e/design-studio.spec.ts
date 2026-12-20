@@ -405,3 +405,100 @@ test('parts list: company rules, roof type, hand edits, saved with the version',
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
 });
+
+test('sign-off: PRC REE with own licence, report, signed version stays locked', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'Computer view.');
+  const slug = await designForNewLead(page);
+  const designUrl = page.url();
+
+  // The owner is also the company's electrical engineer.
+  await page.goto(`/w/${slug}/settings`);
+  await page.getByLabel('Name on the licence').fill('Ana Reyes');
+  await page.getByLabel('Licence', { exact: true }).selectOption('PRC REE');
+  await page.getByLabel('Licence number').fill('REE-12345');
+  await page.getByLabel('Team member who holds it').selectOption({ index: 1 });
+  await page.getByLabel('Valid until (optional)').fill('2030-12-31');
+  await page.getByRole('button', { name: 'Add licensed person' }).click();
+  await expect(page.getByText(/team member:/)).toBeVisible();
+
+  await page.goto(`/w/${slug}/designs/panels`);
+  const f = page.getByRole('form', { name: 'New inverter' });
+  await f.getByLabel('Brand').fill('Test');
+  await f.getByLabel('Model').fill('TI-5');
+  for (const [l, v] of [
+    ['Rated AC power (kW)', '5'],
+    ['AC voltage (V)', '230'],
+    ['Max DC input voltage (V)', '600'],
+    ['Number of MPPTs', '2'],
+    ['MPPT range, low (V)', '90'],
+    ['MPPT range, high (V)', '550'],
+    ['Max short-circuit current per MPPT (A)', '20'],
+    ['String inputs per MPPT', '1'],
+  ] as const)
+    await f.getByLabel(l, { exact: true }).fill(v);
+  await f.getByRole('button', { name: 'Add inverter' }).click();
+  await expect(page.getByText('Test TI-5 added.')).toBeVisible();
+
+  await page.goto(designUrl);
+  await page.getByLabel('Panel model').selectOption({ label: 'Test TP-600 (600 W)' });
+  await page.getByRole('button', { name: 'Add plane' }).click();
+  await page.getByRole('button', { name: 'Fill all planes' }).click();
+  await page.getByLabel('Add an inverter').selectOption({ label: 'Test TI-5 (5 kW, grid-tied)' });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  for (const [l, v] of [
+    ['Lowest air temperature (°C)', '18'],
+    ['Hottest cell temperature (°C)', '70'],
+    ['DC cable length (m)', '20'],
+    ['DC cable size (mm²)', '4'],
+    ['AC cable length (m)', '15'],
+    ['AC cable size (mm²)', '6'],
+    ['DC drop target (%)', '2'],
+    ['AC drop target (%)', '2'],
+  ] as const)
+    await page.getByLabel(l).fill(v);
+  await page.getByRole('button', { name: 'Suggest strings' }).click();
+  await expect(page.getByTestId('open-warnings')).toHaveText('(0 open, 0 in all)');
+  await page.getByRole('button', { name: 'Save and mark ready' }).click();
+  await expect(page.getByTestId('design-status')).toHaveText('Ready for quote');
+
+  await page.reload();
+  const signing = page.getByRole('region', { name: 'Engineer sign-off' });
+  await expect(signing).toContainText('Signing as Ana Reyes, PRC REE No. REE-12345.');
+  await expect(signing.getByRole('button', { name: 'Sign off' })).toBeDisabled();
+  await signing.getByLabel('I reviewed the saved version and its report.').check();
+  await signing.getByRole('button', { name: 'Sign off' }).click();
+  await expect(page.getByTestId('design-status')).toHaveText('Signed off');
+  await page.reload();
+  await expect(page.getByText('Version 1 is signed off')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Version 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Solar design report' })).toBeVisible();
+  await expect(page.getByTestId('report-signoff')).toContainText(
+    'Signed off by Ana Reyes, PRC REE No. REE-12345',
+  );
+  await expect(page.getByRole('img', { name: /^Layout plan/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Single-line diagram/ })).toBeVisible();
+  await expect(
+    page.getByText(
+      'Design estimate. Final design verified on site and signed by a licensed engineer.',
+    ),
+  ).toBeVisible();
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+
+  // Saving again starts a new draft; version 1 stays signed.
+  await page.goto(designUrl);
+  await page.getByRole('button', { name: 'Save version' }).click();
+  await expect(page.getByText('Saved as version 2.')).toBeVisible();
+  await expect(page.getByTestId('design-status')).toHaveText('Draft');
+  await page.goto(`${designUrl}/report?v=1`);
+  await expect(page.getByTestId('report-signoff')).toContainText('Signed off by Ana Reyes');
+  await page.goto(`${designUrl}/report?v=2`);
+  await expect(page.getByTestId('report-signoff')).toHaveText('Not signed off yet.');
+});

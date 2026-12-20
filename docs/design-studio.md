@@ -30,7 +30,7 @@ All external calls happen in server functions with caching per location and quot
    - Layout plan (top view with dimensions and panel numbering) as PDF/PNG.
    - Single-line diagram generated from the electrical model (SVG → PDF).
    - Design report: site, roof planes, layout, shading, monthly production, strings, BOM, assumptions and data sources.
-   - Engineer review: a licensed engineer on the company account signs off (name, PRC number, date). Sign-off locks the design version.
+   - Engineer review: a PRC Registered Electrical Engineer on the company account signs off with their own licence (name, PRC number, date). Sign-off locks the design version. PDFs are printed from the report page for now (`docs/decisions.md`, 2026-12-21).
 9. **Send to quote maker**, and optionally **request parts prices** from distributors with the BOM (`docs/supplier-rfq.md`); awarded supplier prices can replace list costs in the quote.
 
 ## Versioning

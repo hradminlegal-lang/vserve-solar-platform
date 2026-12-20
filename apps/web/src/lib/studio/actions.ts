@@ -302,3 +302,19 @@ export async function addEquipmentAction(
   revalidatePath(`/w/${company.slug}/designs`, 'layout');
   return { status: 'done', message: `${brand} ${model} added.`, id: res.value };
 }
+
+/** Engineer sign-off with the signer's own PRC REE licence; the database checks everything. */
+export async function signOffAction(
+  slug: string,
+  designId: string,
+  licenceId: string,
+): Promise<{ ok: true; version: number } | { ok: false; message: string }> {
+  const svc = getStudioService();
+  if (!svc || !UUID.test(designId) || !UUID.test(licenceId))
+    return { ok: false, message: 'Not available.' };
+  const res = await svc.signOff(designId, licenceId);
+  if (!res.ok) return res;
+  revalidatePath(`/w/${slug}/designs/${designId}`);
+  revalidatePath(`/w/${slug}/designs`);
+  return { ok: true, version: res.value };
+}

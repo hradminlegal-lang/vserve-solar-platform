@@ -19,10 +19,12 @@ import {
   markReadyAction,
   runEnergyAction,
   saveDesignVersionAction,
+  signOffAction,
 } from '@/lib/studio/actions';
 import { Autosaver, type SaveState } from '@/lib/studio/autosave';
 import type { Content, Equipment, Obstruction, Plane } from '@/lib/studio/content';
 import type { EnergyReport } from '@/lib/studio/energy';
+import type { Signer } from '@/lib/studio/signers';
 import { ElectricalPanel } from './electrical-panel';
 import { PartsPanel } from './parts-panel';
 import { BUCKET_CLASS, EnergyPanel, lossBucket } from './energy-panel';
@@ -120,6 +122,8 @@ export function StudioApp({
   versions,
   equipment,
   bomRules,
+  signers,
+  signedOff,
   status: initialStatus,
   settings,
   canEdit,
@@ -132,6 +136,8 @@ export function StudioApp({
   versions: { version: number; createdAt: string; panelCount: number; kwp: number }[];
   equipment: Equipment;
   bomRules: BomRule[];
+  signers: Signer[];
+  signedOff: { version: number; at: string; prcNo: string; name: string | null } | null;
   status: 'draft' | 'ready' | 'signed_off';
   settings: Settings;
   canEdit: boolean;
@@ -184,6 +190,20 @@ export function StudioApp({
   const products = equipment.panels;
   const product = products.find((p) => p.id === content.panelModelId) ?? null;
   const [status, setStatus] = useState(initialStatus);
+  const [signLicence, setSignLicence] = useState(signers[0]?.licenceId ?? '');
+  const [signConfirm, setSignConfirm] = useState(false);
+  const signOff = async () => {
+    setMessage(null);
+    const r = await signOffAction(slug, designId, signLicence).catch(() => ({
+      ok: false as const,
+      message: 'No connection.',
+    }));
+    if (r.ok) {
+      setStatus('signed_off');
+      setMessage(`Saved: version ${r.version} is signed off.`);
+      setSignConfirm(false);
+    } else setMessage(r.message);
+  };
   const spec: PanelSpec | null = product
     ? { widthM: product.widthM, heightM: product.heightM, watts: product.watts }
     : null;
@@ -619,6 +639,51 @@ export function StudioApp({
           </div>
         ) : null}
       </header>
+      {status === 'signed_off' && signedOff ? (
+        <WarningBanner tone="good" title={`Version ${signedOff.version} is signed off`}>
+          By {signedOff.name ?? 'a licensed engineer'}, PRC REE No. {signedOff.prcNo}, on{' '}
+          {new Date(signedOff.at).toLocaleString('en-PH', {
+            timeZone: 'Asia/Manila',
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })}
+          . Saving changes starts a new draft version; the signed one stays as it is.
+        </WarningBanner>
+      ) : null}
+      {status === 'ready' && signers.length && canEdit ? (
+        <section
+          aria-label="Engineer sign-off"
+          className="flex flex-wrap items-end gap-3 rounded-[10px] border border-line p-3"
+        >
+          {signers.length > 1 ? (
+            <Select
+              label="Sign with licence"
+              value={signLicence}
+              onChange={(e) => setSignLicence(e.target.value)}
+              options={signers.map((s) => ({
+                value: s.licenceId,
+                label: `${s.fullName}, PRC REE No. ${s.licenceNo}`,
+              }))}
+            />
+          ) : (
+            <p className="text-sm">
+              Signing as {signers[0]!.fullName}, PRC REE No. {signers[0]!.licenceNo}.
+            </p>
+          )}
+          <label className="flex min-h-12 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={signConfirm}
+              onChange={(e) => setSignConfirm(e.target.checked)}
+            />
+            I reviewed the saved version and its report.
+          </label>
+          <Button onClick={signOff} disabled={!signConfirm || !signLicence}>
+            Sign off
+          </Button>
+        </section>
+      ) : null}
       {!wide ? (
         <WarningBanner title="View only on phones">
           Open the studio on a computer to change the design.
@@ -1008,7 +1073,13 @@ export function StudioApp({
               <ul>
                 {versions.map((v) => (
                   <li key={v.version}>
-                    Version {v.version}: {v.panelCount} panels, {v.kwp.toFixed(2)} kWp ·{' '}
+                    <Link
+                      href={`/w/${slug}/designs/${designId}/report?v=${v.version}`}
+                      className="inline-flex min-h-12 items-center underline underline-offset-4"
+                    >
+                      Version {v.version}
+                    </Link>
+                    : {v.panelCount} panels, {v.kwp.toFixed(2)} kWp ·{' '}
                     {new Date(v.createdAt).toLocaleString('en-PH', {
                       timeZone: 'Asia/Manila',
                       dateStyle: 'medium',
