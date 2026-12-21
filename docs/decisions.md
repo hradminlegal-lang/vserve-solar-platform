@@ -2,6 +2,16 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-24 — Parts price requests and notifications (prompt 14)
+
+- **Notifications (owner, 2026-12-21): email only for now, SMS later.** Every notice goes to one outbox table (`notifications`). Email is sent by the `send-notifications` Edge Function through Resend once the `EMAIL_API_KEY`, `EMAIL_FROM` and `SITE_URL` secrets are set; pg_cron calls it every minute with a random key kept in Supabase Vault. SMS copies are queued only when the `notify.sms.enabled` setting is turned on, and are sent once an SMS provider adapter is added (`smsProviderFor` in `supabase/functions/_shared/notify.ts`) with its secrets. Until then nothing is lost: rows wait in the queue.
+- **Who can be a supplier:** any company can turn on "Selling parts" (distributors, or installers that also sell) and set regions (the 18 PH regions), authorised brands and a quote contact. Buyers see suppliers that are verified, serve the delivery region and list an asked brand as "suggested"; they can still pick any active supplier.
+- **Roles:** buyers are owner, admin and engineer (docs/supplier-rfq.md); on the supplier side owner, admin and sales answer requests and dispatch orders. Recording a payment is owner or admin.
+- Requests go to 2–8 suppliers with a deadline 2 hours to 14 days away (default 48 hours); unanswered suppliers get a reminder 12 hours before and expire after. Suppliers can change prices until the deadline, except while a stock hold is active. Stock holds are per quote line, last 72 hours and lapse on their own.
+- **Award:** one supplier per line, split allowed; one purchase order per supplier, numbered `PO-YYYY-NNNN` per buyer, totals computed in the database (round(qty × unit price) per line, plus that supplier's delivery fee). Alternatives must be accepted line by line. An alternative marked as changing electrical specs on a signed design is blocked until a newer design version is signed.
+- Purchase orders are printable pages (print or save as PDF), not stored PDF files. Delivery needs a photo and the receiver's name; panels, inverters and batteries need one serial per unit, saved against the project (lead) for the homeowner system record later. Payment stays offline (bank transfer or terms), recorded by the buyer.
+- Supplier metrics shown to buyers: average response time, share of quotes won, on-time delivery.
+
 ## 2026-12-23 — Technician marketplace (panel cleaning and service)
 
 - Built inside this platform from `docs/maintenance-spec.md`. **Technicians can be individuals or companies** (a company applies through its owner or admin; its owner, admin and installers act for it). VServe staff approve or reject with a reason; 3 strikes or an expired licence suspend.

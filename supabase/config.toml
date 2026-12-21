@@ -349,3 +349,6 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # PayMongo sends no Supabase JWT; the function checks the Paymongo-Signature header instead.
 [functions.paymongo-webhook]
 verify_jwt = false
+
+[functions.send-notifications]
+verify_jwt = false

@@ -114,6 +114,13 @@ export default async function SettingsPage({
           className="inline-flex min-h-12 items-center underline underline-offset-4"
         >
           Quote settings
+        </Link>{' '}
+        ·{' '}
+        <Link
+          href={`/w/${slug}/settings/supplier`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Selling parts
         </Link>
       </nav>
       {sp.welcome ? (
