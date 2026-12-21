@@ -709,3 +709,11 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.company_reviews(text) from public;
 grant execute on function public.company_reviews(text) to anon, authenticated;
+
+-- Computed columns so the app can read a profile's pin (lat:profile_lat, lng:profile_lng).
+create or replace function public.profile_lat(p public.customer_profiles) returns double precision
+language sql stable set search_path = '' as $$ select extensions.st_y(p.location::extensions.geometry) $$;
+create or replace function public.profile_lng(p public.customer_profiles) returns double precision
+language sql stable set search_path = '' as $$ select extensions.st_x(p.location::extensions.geometry) $$;
+revoke execute on function public.profile_lat(public.customer_profiles), public.profile_lng(public.customer_profiles) from public, anon;
+grant execute on function public.profile_lat(public.customer_profiles), public.profile_lng(public.customer_profiles) to authenticated;
