@@ -2,6 +2,15 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-23 — Technician marketplace (panel cleaning and service)
+
+- Built inside this platform from `docs/maintenance-spec.md`. **Technicians can be individuals or companies** (a company applies through its owner or admin; its owner, admin and installers act for it). VServe staff approve or reject with a reason; 3 strikes or an expired licence suspend.
+- **Prices:** cleaning uses the spec's tiers (stored in `service_prices` with a version; the booking keeps the price it was made at). Inspection, diagnostics and cleaning above 10 kWp are **quote requests**: VServe sets the price and technician share by hand, then the customer pays.
+- **Payment:** PayMongo Checkout through the `create-checkout` Edge Function; a booking is paid only when the `paymongo-webhook` function verifies the signature and records the event (duplicates ignored; a second or late payment creates a refund to send). 60 minutes to pay. Until the keys are set, "Pay online" says payment is not switched on.
+- **Refunds:** full refund if the customer cancels before a technician accepts, or if no technician accepts in 24 hours. After acceptance, a cancel request goes to VServe as a dispute and VServe decides. Refunds and technician payouts are listed for VServe to send by hand in the PayMongo dashboard and by bank or e-wallet; API refunds and payout tracking come later.
+- **Job flow:** first technician to accept gets it (within 20 km, widening to 40 km after 12 hours). Exact address and phone show only after acceptance. At least 2 before photos to start, 2 after photos and the full checklist to finish; the customer approves, or it is approved automatically after 48 hours. One free date change. Problems (no-show, unsafe roof, system bigger than booked, unable to do the work, other issue) go to VServe as disputes.
+- Timers (payment expiry, radius, no-technician refund, auto-approval, licence expiry) run every 5 minutes with `pg_cron`. Not built yet: the 15-minute missed-webhook check against PayMongo, notifications (in-app only for now), reviews of technicians.
+
 ## 2026-12-22 — Quote maker and proposals (prompt 13)
 
 - **Costs come from each company.** A company's price list fills in as people type costs in quotes (keyed by catalogue product, parts rule or item name), and later quotes reuse them. Lines with no cost block sending. Customers never see costs or margin: the proposal is a separate snapshot built from chosen fields only, and a test checks the page for leaks.
