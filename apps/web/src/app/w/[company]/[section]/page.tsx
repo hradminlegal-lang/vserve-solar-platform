@@ -13,6 +13,7 @@ type Placeholder = Exclude<
   | 'designs'
   | 'quotes'
   | 'parts'
+  | 'requests'
 >;
 const PROMPT: Record<Placeholder, string> = {
   store: 'Storefronts and listings are built in prompt 17.',

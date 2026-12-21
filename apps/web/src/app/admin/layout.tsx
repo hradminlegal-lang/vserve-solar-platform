@@ -28,6 +28,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             >
               Services
             </Link>
+            <Link
+              href="/admin/marketplace"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Marketplace
+            </Link>
           </nav>
         </div>
       </header>

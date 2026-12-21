@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LevelBadge } from '@/components/verification/level-badge';
 import { TYPE_LABELS } from '@/lib/companies/rules';
+import { getRequestService } from '@/lib/requests/service';
 import { getVerificationService } from '@/lib/verification';
 
 const LICENCE_TEXT: Record<string, string> = {
@@ -27,6 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CompanyPage({ params }: Props) {
   const c = await getVerificationService()?.publicCompany((await params).slug);
   if (!c) notFound();
+  const reviews = (await getRequestService()?.publicReviews(c.slug)) ?? { items: [], removed: 0 };
+  const avg = reviews.items.length
+    ? reviews.items.reduce((a, r) => a + r.rating, 0) / reviews.items.length
+    : null;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <div className="flex items-center gap-3">
@@ -77,12 +82,52 @@ export default async function CompanyPage({ params }: Props) {
 
       <section aria-labelledby="work-h" className="flex flex-col gap-2">
         <h2 id="work-h" className="font-bold">
-          Completed work
+          Customer reviews
         </h2>
-        <EmptyState
-          title="Portfolio coming soon"
-          body="Photos of completed jobs and reviews from customers appear here from phase 3."
-        />
+        {reviews.items.length === 0 ? (
+          <EmptyState
+            title="No reviews yet"
+            body="Only customers of completed jobs booked through VServe Solar can review, two weeks after their system is commissioned."
+          />
+        ) : (
+          <>
+            <p className="font-bold">
+              ★ {avg!.toFixed(1)} from {reviews.items.length}{' '}
+              {reviews.items.length === 1 ? 'review' : 'reviews'}
+            </p>
+            <ul className="flex flex-col gap-2">
+              {reviews.items.map((r, i) => (
+                <li key={i}>
+                  <Card className="flex flex-col gap-1">
+                    <p className="font-bold">
+                      {'★'.repeat(r.rating)}
+                      <span className="sr-only">{r.rating} of 5 stars</span> · {r.reviewer}
+                      {r.systemKwp ? ` · ${r.systemKwp} kWp` : ''}
+                    </p>
+                    <p>{r.body}</p>
+                    <p className="text-xs text-muted">
+                      {new Date(r.createdAt).toLocaleDateString('en-PH', {
+                        timeZone: 'Asia/Manila',
+                        dateStyle: 'medium',
+                      })}
+                    </p>
+                    {r.reply ? (
+                      <p className="rounded-lg bg-bg p-2 text-sm">
+                        Reply from {c.name}: {r.reply}
+                      </p>
+                    ) : null}
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {reviews.removed ? (
+          <p className="text-xs text-muted">
+            {reviews.removed} {reviews.removed === 1 ? 'review was' : 'reviews were'} removed for
+            breaking review rules.
+          </p>
+        ) : null}
       </section>
 
       <Link

@@ -2,6 +2,16 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-25 — Proposal requests, lead credits and reviews (prompt 15)
+
+- **Who gets requests (owner, 2026-12-21):** installer and EPC companies at **Basic level and up** whose service area covers the address, or whose cities list includes the customer's city; not paused, under their monthly limit, and not the customer's own company. Up to 3 per request.
+- **Ranking (owner): a fixed, published order:** verification level (Pro, Verified, Basic), then Bayesian rating (prior 4.0, weight 5), then median response time, then distance. Seller identity is never an input. The reasons are stored on each invite and shown to the company.
+- **Complete profile (owner):** address and map pin, roof type, average monthly kWh, goal, budget, name and mobile number, and the **satellite roof check**. Until prompt 06 (roof check) is built, no real customer can send a request; test mode has a stand-in roof check.
+- **Lead credits (owner):** VServe adds credits by hand (admin page); every company gets **5 free credits once** when it first reaches Basic (`marketplace.starter_credits`). Accepting a request costs 1 credit; credits never go below zero, and one invite is charged at most once.
+- **Lead cards** show barangay, city, usage, roof check, goal, budget, timeline and financing interest; never name, phone, email or street. Accepting creates a CRM lead (source `marketplace`) with the contact details and a profile share. Companies have 24 hours; on decline or expiry the slot goes to the next company once.
+- **Comparison (C3):** each company's latest proposal, scored with the same quote checker as everyone (`quoteScore`): price per kWp with the battery taken out, production claim against the typical yield, sizing against the customer's use, and the 12 items in writing. The customer accepts while signed in (no link or PIN); the other companies are told.
+- **Reviews (owner): a job is completed when the company moves the lead to Commissioned (or later).** Reviews open 14 days later and close after 180, once per job. Contact details or links, bad language, copied text and accounts under 7 days old are held for VServe to check; everything else is published. Companies reply once. Ratings count published reviews only; public pages show first name and initial, and how many reviews were removed. Review photos and the Claude flag suggestion are not built yet.
+
 ## 2026-12-24 — Parts price requests and notifications (prompt 14)
 
 - **Notifications (owner, 2026-12-21): email only for now, SMS later.** Every notice goes to one outbox table (`notifications`). Email is sent by the `send-notifications` Edge Function through Resend once the `EMAIL_API_KEY`, `EMAIL_FROM` and `SITE_URL` secrets are set; pg_cron calls it every minute with a random key kept in Supabase Vault. SMS copies are queued only when the `notify.sms.enabled` setting is turned on, and are sent once an SMS provider adapter is added (`smsProviderFor` in `supabase/functions/_shared/notify.ts`) with its secrets. Until then nothing is lost: rows wait in the queue.

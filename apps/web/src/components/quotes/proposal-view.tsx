@@ -4,6 +4,7 @@ import { financialModel, loanCompare } from '@vserve/calc';
 import { Button, Input } from '@vserve/ui';
 import { useEffect, useRef, useState } from 'react';
 import { acceptProposalAction, trackProposalAction } from '@/lib/quotes/actions';
+import { acceptRequestProposalAction } from '@/lib/requests/actions';
 import { dateManila, peso } from '@/lib/quotes/format';
 import type { LenderOfferRow } from '@/lib/quotes/lenders';
 import type { ProposalSnapshot } from '@/lib/quotes/snapshot';
@@ -19,9 +20,10 @@ const LEVEL: Record<string, string> = {
 };
 
 /** Records opening, the sections read and time on the page (for the company's follow-up). */
-function useTracking(token: string) {
+function useTracking(token: string | null) {
   const seen = useRef(new Set<string>());
   useEffect(() => {
+    if (!token) return;
     void trackProposalAction(token, 'opened');
     const start = Date.now();
     const io = new IntersectionObserver(
@@ -114,8 +116,11 @@ export function ProposalView({
   expiresAt,
   accepted,
   offers,
+  requestProposalId,
 }: {
-  token: string;
+  token: string | null;
+  /** Set for a signed-in customer's own request: accepting needs no link or PIN. */
+  requestProposalId?: string;
   snapshot: ProposalSnapshot;
   status: 'sent' | 'accepted' | 'withdrawn' | 'expired';
   expiresAt: string;
@@ -172,7 +177,11 @@ export function ProposalView({
   const accept = async () => {
     setBusy(true);
     setMsg(null);
-    const r = await acceptProposalAction(token, pos, name, terms).catch(() => ({
+    const r = await (
+      requestProposalId
+        ? acceptRequestProposalAction(requestProposalId, pos, name, terms)
+        : acceptProposalAction(token ?? '', pos, name, terms)
+    ).catch(() => ({
       ok: false as const,
       message: 'No connection.',
     }));
