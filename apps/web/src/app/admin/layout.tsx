@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { requireSignedIn } from '@/lib/companies/guard';
@@ -14,6 +15,20 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <header className="sticky top-0 z-20 bg-navy text-navy-ink">
         <div className="flex min-h-14 items-center gap-4 px-4">
           <span className="font-display text-base font-extrabold">VServe admin</span>
+          <nav aria-label="Admin" className="flex gap-3 text-sm">
+            <Link
+              href="/admin/verifications"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Verifications
+            </Link>
+            <Link
+              href="/admin/services"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Services
+            </Link>
+          </nav>
         </div>
       </header>
       <main id="main" className="mx-auto max-w-5xl px-4 py-4">

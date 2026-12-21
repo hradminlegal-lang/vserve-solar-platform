@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { panelFit } from '../src/design';
 import {
+  azimuthFromEave,
   cellAt,
   distance,
   edgeSetbacks,
@@ -255,5 +256,42 @@ describe('local metres from latitude and longitude', () => {
     const back = toLatLng(o, toLocal(o, p));
     expect(back.lat).toBeCloseTo(p.lat, 9);
     expect(back.lng).toBeCloseTo(p.lng, 9);
+  });
+});
+
+describe('edge cases', () => {
+  it('finds the azimuth a plane faces from its eave', () => {
+    expect(azimuthFromEave({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 5 })).toBeCloseTo(180, 9);
+    expect(azimuthFromEave({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: -5 })).toBeCloseTo(0, 9);
+  });
+
+  it('insets an outline with a point in the middle of a straight edge', () => {
+    const r = insetPolygon(
+      [
+        { x: 0, y: 0 },
+        { x: 5, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      [1, 1, 1, 1, 1],
+    );
+    expect(r).not.toBeNull();
+    expect(polygonArea(r!)).toBeCloseTo(64, 6);
+  });
+
+  it('gives the same setbacks whichever way the outline is drawn', () => {
+    const p = rectPlane(10, 6, 0.5, 20);
+    p.setbacks = { edgeM: 0.3, ridgeM: 0.9 };
+    const reversed = { ...p, polygon: [...p.polygon].reverse() };
+    expect([...edgeSetbacks(reversed)].sort()).toEqual([...edgeSetbacks(p)].sort());
+    expect(edgeSetbacks(reversed)).toContain(0.9);
+  });
+
+  it('fills landscape only when the plane is set to landscape', () => {
+    const p = { ...rectPlane(10, 6, 0.3), orientation: 'landscape' as const };
+    const r = fillPlane(p, { widthM: 1.1, heightM: 2.3, watts: 600 }, [], 0.02);
+    expect(r.orientation).toBe('landscape');
+    expect(r.count).toBeGreaterThan(0);
   });
 });

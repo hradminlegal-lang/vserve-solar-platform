@@ -181,6 +181,17 @@ describe('shadingAnalysis', () => {
   });
   const base = { latDeg: MANILA.lat, lngDeg: MANILA.lng, tzHours: 8, planes: [plane] };
 
+  it('reports a plane with no panels as no loss', () => {
+    const r = shadingAnalysis({
+      ...base,
+      planes: [plane, { ...plane, id: 'p2' }],
+      obstructions: [],
+      panels: [panel(0, 2)],
+      profiles: { p1: flatProfile(0.6) },
+    });
+    expect(r.planes[1]).toEqual({ planeId: 'p2', lossPct: 0, monthlyLossPct: Array(12).fill(0) });
+  });
+
   it('is zero with no obstructions', () => {
     const r = shadingAnalysis({
       ...base,
