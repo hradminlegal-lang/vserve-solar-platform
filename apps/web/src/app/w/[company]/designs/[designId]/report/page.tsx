@@ -81,6 +81,12 @@ export default async function ReportPage({
           ← Back to the studio
         </Link>
         <PrintButton />
+        <Link
+          href={`/w/${slug}/parts/new?design=${design.id}&v=${v.version}`}
+          className="inline-flex min-h-12 items-center text-sm underline underline-offset-4"
+        >
+          Ask suppliers for prices
+        </Link>
         <a
           className="inline-flex min-h-12 items-center text-sm underline underline-offset-4"
           href={svgUrl(plan)}
