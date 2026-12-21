@@ -1,6 +1,7 @@
 /** Workspace sections, shared by server pages and the client navigation. */
 export const WORKSPACE_SECTIONS = [
   'pipeline',
+  'requests',
   'leads',
   'designs',
   'quotes',
@@ -15,6 +16,7 @@ export type WorkspaceSection = (typeof WORKSPACE_SECTIONS)[number];
 
 const LABELS: Record<WorkspaceSection, string> = {
   pipeline: 'Pipeline',
+  requests: 'Requests',
   leads: 'Leads',
   designs: 'Designs',
   quotes: 'Quotes',

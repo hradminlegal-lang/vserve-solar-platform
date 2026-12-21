@@ -527,7 +527,7 @@ class SupabaseProposalPublic implements ProposalPublicService {
 interface FakeQuote extends Omit<Quote, 'proposal'> {
   createdBy: string | null;
 }
-interface FakeProposal {
+export interface FakeProposal {
   id: string;
   quoteId: string;
   companyId: string;
@@ -893,42 +893,54 @@ class FakeProposalPublic implements ProposalPublicService {
     ua: string | null,
   ): Promise<QR> {
     const p = this.find(token);
-    const fail = (k: string) => ({ ok: false as const, message: ACCEPT_MSG[k]! });
-    if (!p) return fail('proposal not found');
-    if (!this.pinOk(p, pin)) return fail('wrong PIN');
-    if (p.status === 'accepted') return fail('already accepted');
-    if (p.status !== 'sent') return fail('this proposal was replaced');
-    if (Date.parse(p.expiresAt) < Date.now()) return fail('proposal expired');
-    if (!terms) return fail('accept the terms');
-    if (name.trim().length < 3) return fail('type your full name');
-    const opt = p.snapshot.options.find((o) => o.position === option);
-    if (!opt) return fail('choose a package');
-    p.accepted = {
-      option,
-      optionName: opt.name,
-      name: name.trim(),
-      at: new Date().toISOString(),
-      ip,
-      ua,
-      hash: p.snapshotHash,
-    };
-    p.status = 'accepted';
-    const q = fakeQuotes.quotes.get(p.quoteId);
-    if (q) q.status = 'accepted';
-    p.contract = { id: randomUUID(), status: 'awaiting_signature', signedFileId: null };
-    fakeAdvance(p.leadId, 'won', 'Proposal accepted');
-    fakeNote(p.leadId, `Proposal accepted by ${name.trim()}: ${opt.name}`);
-    const tasks = fakeDetail.tasks.get(p.leadId) ?? [];
-    tasks.push({
-      id: randomUUID(),
-      title: 'Proposal accepted: send the contract for signature',
-      dueAt: new Date(Date.now() + 86_400_000).toISOString(),
-      assignedTo: fakeLeads.get(p.leadId)?.assignedTo ?? p.createdBy,
-      doneAt: null,
-    });
-    fakeDetail.tasks.set(p.leadId, tasks);
-    return { ok: true, value: undefined };
+    if (!p) return { ok: false, message: ACCEPT_MSG['proposal not found']! };
+    if (!this.pinOk(p, pin)) return { ok: false, message: ACCEPT_MSG['wrong PIN']! };
+    return fakeAcceptProposal(p, option, name, terms, ip, ua);
   }
+}
+
+/** The fake of accept_proposal_core: shared by the link and the signed-in customer (prompt 15). */
+export function fakeAcceptProposal(
+  p: FakeProposal,
+  option: number,
+  name: string,
+  terms: boolean,
+  ip: string | null,
+  ua: string | null,
+): QR {
+  const fail = (k: string) => ({ ok: false as const, message: ACCEPT_MSG[k]! });
+  if (p.status === 'accepted') return fail('already accepted');
+  if (p.status !== 'sent') return fail('this proposal was replaced');
+  if (Date.parse(p.expiresAt) < Date.now()) return fail('proposal expired');
+  if (!terms) return fail('accept the terms');
+  if (name.trim().length < 3) return fail('type your full name');
+  const opt = p.snapshot.options.find((o) => o.position === option);
+  if (!opt) return fail('choose a package');
+  p.accepted = {
+    option,
+    optionName: opt.name,
+    name: name.trim(),
+    at: new Date().toISOString(),
+    ip,
+    ua,
+    hash: p.snapshotHash,
+  };
+  p.status = 'accepted';
+  const q = fakeQuotes.quotes.get(p.quoteId);
+  if (q) q.status = 'accepted';
+  p.contract = { id: randomUUID(), status: 'awaiting_signature', signedFileId: null };
+  fakeAdvance(p.leadId, 'won', 'Proposal accepted');
+  fakeNote(p.leadId, `Proposal accepted by ${name.trim()}: ${opt.name}`);
+  const tasks = fakeDetail.tasks.get(p.leadId) ?? [];
+  tasks.push({
+    id: randomUUID(),
+    title: 'Proposal accepted: send the contract for signature',
+    dueAt: new Date(Date.now() + 86_400_000).toISOString(),
+    assignedTo: fakeLeads.get(p.leadId)?.assignedTo ?? p.createdBy,
+    doneAt: null,
+  });
+  fakeDetail.tasks.set(p.leadId, tasks);
+  return { ok: true, value: undefined };
 }
 
 export function getQuoteService(): QuoteService | null {
