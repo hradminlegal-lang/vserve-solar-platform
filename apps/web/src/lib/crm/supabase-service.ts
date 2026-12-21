@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { LOAN_PENDING_MESSAGE } from '../financing/fake-store';
 import { createSupabaseServerClient } from '../supabase/server';
 import type { AttrLead } from './attribution';
 import type { DashMove } from './dashboard';
@@ -22,6 +23,7 @@ export function crmMessage(
   if (m.startsWith('only owner, admin or sales'))
     return 'Only the owner, an admin or sales can move leads.';
   if (m === 'lead not found') return 'That lead no longer exists.';
+  if (m.startsWith('a loan application is still pending')) return LOAN_PENDING_MESSAGE;
   if (m === 'assignee is not on this company team') return 'Choose someone on your team.';
   if (m === 'campaign is not in this company') return 'Choose one of your campaigns.';
   if (e?.code === '42501') return 'Only the owner, an admin or sales can do that.';

@@ -129,3 +129,27 @@ export function affordability(i: AffordabilityInput): AffordabilityResult {
     notes: ['lender_decides'],
   };
 }
+
+export interface LoanEligibilityInput {
+  principalPhp: number;
+  minLoanPhp: number;
+  maxLoanPhp: number;
+  /** Borrower types the lender accepts; empty means any. */
+  borrowerTypes: string[];
+  /** The customer's type of work, when they gave it. */
+  borrowerType?: string | null;
+}
+export type IneligibleReason =
+  | { code: 'min_loan'; amountPhp: number }
+  | { code: 'max_loan'; amountPhp: number }
+  | { code: 'borrower_type' };
+
+/** Why an offer does not apply (empty when it does). The lender still decides. */
+export function loanEligibility(i: LoanEligibilityInput): IneligibleReason[] {
+  const out: IneligibleReason[] = [];
+  if (i.principalPhp < i.minLoanPhp) out.push({ code: 'min_loan', amountPhp: i.minLoanPhp });
+  if (i.principalPhp > i.maxLoanPhp) out.push({ code: 'max_loan', amountPhp: i.maxLoanPhp });
+  if (i.borrowerType && i.borrowerTypes.length && !i.borrowerTypes.includes(i.borrowerType))
+    out.push({ code: 'borrower_type' });
+  return out;
+}

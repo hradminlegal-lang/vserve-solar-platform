@@ -13,6 +13,8 @@ import type { LeadEvent } from '@/lib/crm/detail-types';
 import { completeTaskAction } from '@/lib/crm/lead-actions';
 import { fillTemplate } from '@/lib/crm/lead-form';
 import { band, BAND_LABELS, loadScoreSettings, scoreChecks } from '@/lib/crm/score';
+import { getFinanceService } from '@/lib/financing/service';
+import { LOAN_STATUS, PENDING } from '@/lib/financing/types';
 import { getOnboardingService } from '@/lib/onboarding';
 import { getSurveyService } from '@/lib/survey/service';
 import { createDesignAction } from '@/lib/studio/actions';
@@ -95,12 +97,13 @@ export default async function LeadPage({
     loadScoreSettings(),
     getCrmService()!.settings(company.id),
   ]);
-  const [link, survey, designs, quotes, signedVersions] = await Promise.all([
+  const [link, survey, designs, quotes, signedVersions, loans] = await Promise.all([
     getOnboardingService()!.latest(id),
     getSurveyService()!.get(id),
     getStudioService()!.designsForLead(id),
     getQuoteService()!.forLead(id),
     getQuoteService()!.signedVersions(id),
+    getFinanceService()?.leadLoans(id) ?? Promise.resolve([]),
   ]);
   const canDesign = ['owner', 'admin', 'sales', 'engineer'].includes(company.myRole);
   const surveyStarted =
@@ -321,6 +324,32 @@ export default async function LeadPage({
           </a>
         ) : null}
       </Card>
+
+      {loans.length ? (
+        <Card as="section" className="flex flex-col gap-2" aria-labelledby="loans-h">
+          <h2 id="loans-h" className="text-lg font-bold">
+            Financing
+          </h2>
+          <ul className="flex flex-col gap-1">
+            {loans.map((l) => (
+              <li key={l.id}>
+                {l.lender}, {l.productName}:{' '}
+                <span className="font-bold">{LOAN_STATUS[l.status]}</span>{' '}
+                <span className="text-sm text-muted">since {when(l.statusChangedAt)}</span>
+                {PENDING.includes(l.status) && l.proceedWithoutLoan ? (
+                  <span className="text-sm"> · the customer chose to go ahead without waiting</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {loans.some((l) => PENDING.includes(l.status) && !l.proceedWithoutLoan) ? (
+            <p className="text-sm text-muted">
+              The lead cannot move to Contract while a loan is pending, unless the customer chooses
+              to go ahead. The customer’s income and debts are not shared with you.
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card as="section" className="flex flex-col gap-2" aria-labelledby="quotes-h">
         <h2 id="quotes-h" className="text-lg font-bold">

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { FakeAccountService } from '../auth/fake-service';
 import { fakeCompanies } from '../companies/fake-service';
 import type { MemberRole } from '../companies/rules';
+import { LOAN_PENDING_MESSAGE, loanBlocksContract } from '../financing/fake-store';
 import {
   DEFAULT_SLA_HOURS,
   DEFAULT_WORKING_HOURS,
@@ -98,6 +99,8 @@ export class FakeCrmService implements CrmService {
       return { ok: false, message: 'Only the owner, an admin or sales can move leads.' };
     if (stage === 'lost' && !lostReason)
       return { ok: false, message: 'Choose why the lead was lost.' };
+    if (stage === 'contract' && l.stage !== 'contract' && loanBlocksContract(leadId))
+      return { ok: false, message: LOAN_PENDING_MESSAGE };
     if (stage !== l.stage) {
       const ev = fakeDetail.events.get(leadId) ?? [];
       ev.unshift({
