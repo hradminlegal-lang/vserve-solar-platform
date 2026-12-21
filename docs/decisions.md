@@ -2,6 +2,19 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-22 — Quote maker and proposals (prompt 13)
+
+- **Costs come from each company.** A company's price list fills in as people type costs in quotes (keyed by catalogue product, parts rule or item name), and later quotes reuse them. Lines with no cost block sending. Customers never see costs or margin: the proposal is a separate snapshot built from chosen fields only, and a test checks the page for leaks.
+- **Pricing:** price = cost ÷ (1 − margin) per line (margin capped at 95%, company default from company details), discount before VAT with a reason, 12% VAT when the company is VAT-registered, price per kWp flagged against the configured range. All in integer centavos (`quoteTotals`, checked against `quoteMargin`). Milestone amounts add up to the total exactly.
+- Quotes start only from a **signed-off design version**; up to 3 options, each from a signed version. Standard lines added when missing: labour and installation, permits, net-metering processing, delivery. Quick "Preliminary" quotes from a calculator estimate are not built yet.
+- Payment milestones start from the example in `docs/quotes-proposals.md` (30% contract, 60% delivery, 10% commissioning); each company edits its own. Validity at most 30 days.
+- **Proposal link:** 24 random bytes, only its SHA-256 stored; optional 4–6 digit PIN (10 wrong tries lock it for an hour), kept in an http-only cookie, not the address. A newer version withdraws the older link. Expired or withdrawn proposals cannot be accepted.
+- **Acceptance** stores the name, time, IP, user agent and the snapshot hash; the lead moves to Won, a contract record is created with the company's contract terms, and the salesperson gets a task. Sending moves the lead to Proposal sent. Notifications are in-app tasks and timeline notes until an email/SMS provider is chosen.
+- **Contract:** until an e-signature provider is chosen, the company uploads the signed contract to the lead's files and attaches it.
+- **PDF:** the proposal prints cleanly from the browser ("Print or save as PDF"), including on phones. No PDF library added.
+- Savings use the platform settings (rate, export credit, degradation, escalation, discount rate) and the quote's own upkeep and inverter-replacement figures; when those are blank the proposal says they are not included. The escalation slider changes only the page.
+- Financing shows current `lender_products` rows with their checked-on dates; there are none yet.
+
 ## 2026-12-21 — Technician (maintenance) marketplace goes inside this platform
 
 - Owner's choice: the maintenance marketplace from the `vserve-solar-starter` kit (cleaning, inspection and inverter diagnostics bookings by verified technicians) will be built as a module of this platform instead of a separate app. It reuses sign-in, company verification, licences and, later, PayMongo payments.

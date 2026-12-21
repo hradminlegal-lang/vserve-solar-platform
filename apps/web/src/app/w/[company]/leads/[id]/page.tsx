@@ -17,6 +17,9 @@ import { getOnboardingService } from '@/lib/onboarding';
 import { getSurveyService } from '@/lib/survey/service';
 import { createDesignAction } from '@/lib/studio/actions';
 import { getStudioService } from '@/lib/studio/service';
+import { createQuoteAction } from '@/lib/quotes/actions';
+import { peso, STATUS_LABEL } from '@/lib/quotes/format';
+import { getQuoteService } from '@/lib/quotes/service';
 import { ITEMS as SURVEY_ITEMS } from '@/lib/survey/checklist';
 import { LOST_LABELS, SOURCE_LABELS, stageLabel } from '@/lib/crm/stages';
 
@@ -92,10 +95,12 @@ export default async function LeadPage({
     loadScoreSettings(),
     getCrmService()!.settings(company.id),
   ]);
-  const [link, survey, designs] = await Promise.all([
+  const [link, survey, designs, quotes, signedVersions] = await Promise.all([
     getOnboardingService()!.latest(id),
     getSurveyService()!.get(id),
     getStudioService()!.designsForLead(id),
+    getQuoteService()!.forLead(id),
+    getQuoteService()!.signedVersions(id),
   ]);
   const canDesign = ['owner', 'admin', 'sales', 'engineer'].includes(company.myRole);
   const surveyStarted =
@@ -314,6 +319,63 @@ export default async function LeadPage({
           >
             {surveyStarted ? 'Open site survey' : 'Start site survey'}
           </a>
+        ) : null}
+      </Card>
+
+      <Card as="section" className="flex flex-col gap-2" aria-labelledby="quotes-h">
+        <h2 id="quotes-h" className="text-lg font-bold">
+          Quotes
+        </h2>
+        {quotes.length ? (
+          <ul className="flex flex-col gap-1">
+            {quotes.map((q) => (
+              <li key={q.id}>
+                <Link
+                  href={`/w/${slug}/quotes/${q.id}`}
+                  className="font-bold underline underline-offset-4"
+                >
+                  Quote version {q.version}
+                </Link>{' '}
+                <span className="text-sm text-muted">
+                  {STATUS_LABEL[q.status]}
+                  {q.options ? ` · from ${peso(q.totalCentavos)}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">No quotes yet.</p>
+        )}
+        {editor ? (
+          signedVersions.length ? (
+            <form action={createQuoteAction} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="slug" value={slug} />
+              <input type="hidden" name="leadId" value={id} />
+              <label className="flex flex-col gap-1 text-sm">
+                Signed-off design
+                <select
+                  name="version"
+                  className="min-h-12 rounded-lg border border-line bg-bg px-3 text-base"
+                >
+                  {signedVersions.map((v) => (
+                    <option key={`${v.designId}|${v.version}`} value={`${v.designId}|${v.version}`}>
+                      {v.designName}, version {v.version} ({v.kwp.toFixed(2)} kWp)
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="min-h-12 rounded-[10px] border border-line bg-surface px-4 font-bold"
+              >
+                New quote
+              </button>
+            </form>
+          ) : (
+            <p className="text-sm text-muted">
+              Quotes start from a design an engineer has signed off.
+            </p>
+          )
         ) : null}
       </Card>
 

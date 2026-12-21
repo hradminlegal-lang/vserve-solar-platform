@@ -14,3 +14,4 @@ export * from './roof';
 export * from './shading';
 export * from './electrical-design';
 export * from './bom';
+export * from './quote-totals';

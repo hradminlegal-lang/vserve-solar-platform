@@ -143,6 +143,7 @@ export interface PanelProduct {
   heightM: number;
   /** Full datasheet values (always present for saved models). */
   specs: PanelSpecs;
+  datasheetUrl?: string | null;
 }
 
 export const InverterSpecsSchema = z
@@ -173,6 +174,7 @@ export interface EquipmentItem<S> {
   brand: string;
   model: string;
   specs: S;
+  datasheetUrl?: string | null;
 }
 export type InverterProduct = EquipmentItem<InverterSpecs>;
 export type BatteryProduct = EquipmentItem<BatterySpecs>;

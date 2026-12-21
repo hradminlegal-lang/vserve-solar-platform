@@ -107,6 +107,13 @@ export default async function SettingsPage({
           className="inline-flex min-h-12 items-center underline underline-offset-4"
         >
           Parts rules
+        </Link>{' '}
+        ·{' '}
+        <Link
+          href={`/w/${slug}/settings/quotes`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Quote settings
         </Link>
       </nav>
       {sp.welcome ? (

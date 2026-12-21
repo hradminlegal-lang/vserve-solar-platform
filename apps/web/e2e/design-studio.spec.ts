@@ -1,68 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { designForNewLead } from './helpers/studio';
 
 /** Design studio part 1 without the map (prompt 10). In-memory services (AUTH_DRIVER=fake). */
-
-async function designForNewLead(page: Page, opts: { pin?: boolean } = {}): Promise<string> {
-  const slug = `ds-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  await page.goto(`/sign-in?next=${encodeURIComponent('/w/new')}`);
-  await page.getByLabel('Email').fill(`${slug}@owner.test`);
-  await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('Code from the email').fill('123456');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByLabel(/I agree/).check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Registered business name').fill(`Design ${slug} Inc.`);
-  await page.getByLabel('Web address').fill(slug);
-  await page.getByRole('button', { name: 'Create company' }).click();
-  await page.waitForURL(new RegExp(`/w/${slug}/settings`));
-
-  // A panel model with complete datasheet values.
-  await page.goto(`/w/${slug}/designs/panels`);
-  const f = page.getByRole('form', { name: 'New panel model' });
-  await f.getByLabel('Brand').fill('Test');
-  await f.getByLabel('Model').fill('TP-600');
-  await f.getByLabel('Power (Pmax) (W)').fill('600');
-  await f.getByRole('button', { name: 'Add panel model' }).click();
-  await expect(f.getByText(/Fill every datasheet value/)).toBeVisible();
-  const values: [string, string][] = [
-    ['Width (mm)', '1134'],
-    ['Length (mm)', '2382'],
-    ['Voc (V)', '52.6'],
-    ['Isc (A)', '14.6'],
-    ['Vmp (V)', '44.2'],
-    ['Imp (A)', '13.6'],
-    ['Temp. coefficient of Pmax (%/°C)', '-0.29'],
-    ['Temp. coefficient of Voc (%/°C)', '-0.25'],
-    ['Max system voltage (V)', '1500'],
-    ['Max series fuse (A)', '25'],
-  ];
-  await f.getByLabel('Power (Pmax) (W)').fill('600');
-  for (const [l, v] of values) await f.getByLabel(l, { exact: true }).fill(v);
-  await f.getByRole('button', { name: 'Add panel model' }).click();
-  await expect(page.getByText('Test TP-600 added.')).toBeVisible();
-
-  await page.goto(`/w/${slug}/leads/new`);
-  await page.getByLabel('Customer name').fill('Rosa Santos');
-  await page.getByLabel('Mobile number').fill('0917 555 1234');
-  await page.getByRole('button', { name: 'Add lead' }).click();
-  await page.getByRole('link', { name: 'Rosa Santos' }).click();
-  await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/);
-  if (opts.pin) {
-    const leadUrl = page.url();
-    await page.getByRole('link', { name: 'Edit details' }).click();
-    await page.getByLabel('Latitude').fill('14.27');
-    await page.getByLabel('Longitude').fill('121.07');
-    await page.getByLabel(/^Monthly use/).fill('400');
-    await page.getByLabel(/^Daytime use/).fill('40');
-    await page.getByRole('button', { name: 'Save lead' }).click();
-    await expect(page.getByText('Lead saved.')).toBeVisible();
-    await page.goto(leadUrl);
-  }
-  await page.getByRole('button', { name: 'New design' }).click();
-  await page.waitForURL(/\/designs\/[0-9a-f-]{36}$/);
-  return slug;
-}
 
 const totals = (page: Page) => page.getByTestId('totals');
 

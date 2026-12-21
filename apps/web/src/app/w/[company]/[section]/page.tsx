@@ -4,10 +4,9 @@ import { sectionLabel, WORKSPACE_SECTIONS, type WorkspaceSection } from '@/lib/w
 
 type Placeholder = Exclude<
   WorkspaceSection,
-  'pipeline' | 'team' | 'settings' | 'leads' | 'reports' | 'campaigns' | 'designs'
+  'pipeline' | 'team' | 'settings' | 'leads' | 'reports' | 'campaigns' | 'designs' | 'quotes'
 >;
 const PROMPT: Record<Placeholder, string> = {
-  quotes: 'The quote maker and proposals are built in prompt 13.',
   store: 'Storefronts and listings are built in prompt 17.',
 };
 
