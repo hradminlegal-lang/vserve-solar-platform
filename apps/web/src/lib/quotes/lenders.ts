@@ -1,7 +1,7 @@
-import { accountDriver } from '../auth';
-import { createSupabaseServerClient } from '../supabase/server';
+import { getFinanceService } from '../financing/service';
 
 export interface LenderOfferRow {
+  id: string;
   lender: string;
   productName: string;
   annualRatePct: number;
@@ -14,27 +14,21 @@ export interface LenderOfferRow {
   checkedOn: string;
 }
 
-/** Current lender offers (the database shows only active ones checked in the last 60 days). */
+/** Current lender offers: active and checked in the last 60 days (docs/financing.md). */
 export async function currentLenderOffers(): Promise<LenderOfferRow[]> {
-  if (accountDriver() !== 'supabase') return [];
-  const db = await createSupabaseServerClient();
-  const { data } = await db
-    .from('lender_products')
-    .select(
-      'lender, product_name, annual_rate_pct, term_years_options, min_loan_centavos, max_loan_centavos, min_down_pct, fees_pct, source_url, checked_on, active',
-    )
-    .eq('active', true)
-    .limit(50);
-  return (data ?? []).map((r) => ({
-    lender: r.lender,
-    productName: r.product_name,
-    annualRatePct: Number(r.annual_rate_pct),
-    termYears: r.term_years_options,
-    minLoanCentavos: Number(r.min_loan_centavos),
-    maxLoanCentavos: Number(r.max_loan_centavos),
-    minDownPct: Number(r.min_down_pct),
-    feesPct: Number(r.fees_pct),
-    sourceUrl: r.source_url,
-    checkedOn: r.checked_on,
+  const svc = getFinanceService();
+  if (!svc) return [];
+  return (await svc.products()).map((p) => ({
+    id: p.id,
+    lender: p.lender,
+    productName: p.productName,
+    annualRatePct: p.annualRatePct,
+    termYears: p.termYears,
+    minLoanCentavos: p.minLoanCentavos,
+    maxLoanCentavos: p.maxLoanCentavos,
+    minDownPct: p.minDownPct,
+    feesPct: p.feesPct,
+    sourceUrl: p.sourceUrl,
+    checkedOn: p.checkedOn,
   }));
 }

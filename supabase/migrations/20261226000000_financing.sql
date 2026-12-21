@@ -7,8 +7,8 @@
 --   - financial fields are wiped 6 months after an application closes.
 
 insert into public.settings (key, value, description) values
-  ('finance.retention_months', '6', 'Months to keep income, debts and membership numbers after a loan application closes.'),
-  ('finance.stale_days', '60', 'Lender products not checked for this many days are hidden from customers.')
+  ('loans.retention_months', '6', 'Months to keep income, debts and membership numbers after a loan application closes.'),
+  ('loans.stale_days', '60', 'Lender products not checked for this many days are hidden from customers.')
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------- lender products
@@ -29,12 +29,12 @@ alter table public.lender_products
 create or replace function public.lender_product_visible(p public.lender_products) returns boolean
 language sql stable set search_path = '' as $$
   select p.active and p.checked_on >= current_date
-    - coalesce((select (value #>> '{}')::integer from public.settings where key = 'finance.stale_days'), 60);
+    - coalesce((select (value #>> '{}')::integer from public.settings where key = 'loans.stale_days'), 60);
 $$;
 drop policy lender_products_public on public.lender_products;
 create policy lender_products_public on public.lender_products for select to anon, authenticated
   using (active and checked_on >= current_date
-    - coalesce((select (value #>> '{}')::integer from public.settings where key = 'finance.stale_days'), 60));
+    - coalesce((select (value #>> '{}')::integer from public.settings where key = 'loans.stale_days'), 60));
 
 create or replace function public.admin_save_lender_product(p_id uuid, p jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -449,7 +449,7 @@ grant execute on function public.admin_set_loan_status(uuid, text, text) to auth
 create or replace function public.finance_tick() returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_months integer := coalesce((select (value #>> '{}')::integer from public.settings where key = 'finance.retention_months'), 6);
+  v_months integer := coalesce((select (value #>> '{}')::integer from public.settings where key = 'loans.retention_months'), 6);
   n integer;
 begin
   update public.loan_applications set income_range_enc = null, income_enc = null, debts_enc = null, membership_enc = null,

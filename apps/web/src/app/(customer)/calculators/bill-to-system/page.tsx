@@ -136,6 +136,13 @@ export default async function BillToSystemPage({
           >
             savings calculator
           </Link>
+          , see{' '}
+          <Link
+            className="font-bold underline underline-offset-4"
+            href={`/financing?price=${Math.round((r.priceLow + r.priceHigh) / 2)}&savings=${Math.round(r.savingsPhp)}`}
+          >
+            how you can pay for it
+          </Link>
           , or ask verified companies for quotes.
         </p>
       }

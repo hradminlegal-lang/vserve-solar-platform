@@ -2,6 +2,16 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-26 — Financing (prompt 16)
+
+- **Owner's choices (2026-12-22):** VServe gets no referral fees from lenders today (the page says so; a product's fee note is shown if one is added). VServe staff send applications to lenders by hand: the application lands in the admin queue, staff open the lender package and set the status. Income, debts, income range and membership numbers are wiped 6 months after an application closes (`loans.retention_months`).
+- Lender products are kept by VServe admins (`admin_save_lender_product`), each with an https source link and a checked-on date that cannot be in the future. Customers see a product only while it is switched on and was checked in the last 60 days (`loans.stale_days`, enforced by row-level security and again in the app). "Checked today, no change" re-dates a product. Every change is audited.
+- `/financing` (screen C4) runs `loanCompare` over the visible products, one card per product at the term with the best monthly cash flow, sorted by cash flow; ineligible offers are shown with their reason (`loanEligibility` in `@vserve/calc`: minimum loan, maximum loan, type of work). Every rate shows its checked-on date and source. "Can I afford it?" runs `affordability` on the server with the 35% guide at the best eligible offer's rate and term; nothing typed there is stored.
+- Applications (`submit_loan_application`): sign-in, the privacy notice, and an explicit consent naming the lender and the fields shared. The database works out the down payment, loan and monthly payment; for a proposal the price comes from the proposal, not the form. Statuses: submitted (with VServe) → sent → contacted → approved / declined / withdrawn; declines and closes need a note; the customer is emailed at each step.
+- Encryption: the four financial fields are `pgp_sym_encrypt`ed with a random key in Supabase Vault (`finance_key`; plain-Postgres test runs keep it in a locked table). The encrypted columns are not granted to any API role, so they are read only through `my_loan_applications` (the customer) and `admin_loan_package` (admins, logged to `audit_log`). Companies see only the loan status on their lead (`lead_financing`).
+- A lead cannot move to Contract while a loan on it is pending, unless the customer chooses "Go ahead without waiting" (trigger `loan_contract_gate`).
+- Not built: lender APIs and a lender portal (out of scope), document uploads (the checklist records what the customer has ready).
+
 ## 2026-12-25 — Proposal requests, lead credits and reviews (prompt 15)
 
 - **Who gets requests (owner, 2026-12-21):** installer and EPC companies at **Basic level and up** whose service area covers the address, or whose cities list includes the customer's city; not paused, under their monthly limit, and not the customer's own company. Up to 3 per request.

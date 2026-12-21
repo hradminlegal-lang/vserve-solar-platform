@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <header className="sticky top-0 z-20 bg-navy text-navy-ink">
         <div className="flex min-h-14 items-center gap-4 px-4">
           <span className="font-display text-base font-extrabold">VServe admin</span>
-          <nav aria-label="Admin" className="flex gap-3 text-sm">
+          <nav aria-label="Admin" className="flex flex-wrap gap-x-3 text-sm">
             <Link
               href="/admin/verifications"
               className="inline-flex min-h-12 items-center underline underline-offset-4"
@@ -33,6 +33,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               className="inline-flex min-h-12 items-center underline underline-offset-4"
             >
               Marketplace
+            </Link>
+            <Link
+              href="/admin/financing"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Financing
             </Link>
           </nav>
         </div>

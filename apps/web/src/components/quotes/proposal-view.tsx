@@ -507,6 +507,16 @@ export function ProposalView({
             decides.
           </p>
         ) : null}
+        <a
+          href={`/financing?${new URLSearchParams({
+            price: String(Math.round(o.totalCentavos / 100)),
+            savings: String(Math.round((model?.year1SavingsPhp ?? 0) / 12)),
+            ...(requestProposalId ? { proposal: requestProposalId, option: String(pos) } : {}),
+          }).toString()}`}
+          className="inline-flex min-h-12 w-fit items-center font-bold underline underline-offset-4"
+        >
+          How can I pay for this?
+        </a>
       </section>
 
       <section data-section="company" aria-labelledby="co" className="flex flex-col gap-1">
