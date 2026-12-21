@@ -60,9 +60,7 @@ test.describe('company workspace shell', () => {
   });
 
   test('placeholder sections say which prompt builds them', async ({ page }) => {
-    await page.goto('/w/demo/quotes');
-    await expect(
-      page.getByText('The quote maker and proposals are built in prompt 13.'),
-    ).toBeVisible();
+    await page.goto('/w/demo/store');
+    await expect(page.getByText('Storefronts and listings are built in prompt 17.')).toBeVisible();
   });
 });

@@ -1,7 +1,7 @@
 -- Prompt 13: quotes, proposals, tracking, acceptance; tenancy and token rules.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'owner@a.test'),
@@ -86,6 +86,11 @@ select is((select token_hash <> (select v from t where k = 'token') from public.
 select is((select stage::text from public.leads where id = '11111111-0000-0000-0000-000000000001'), 'proposal_sent', 'the lead moves to Proposal sent');
 select is(pg_temp.err_as('10000000-0000-0000-0000-000000000003', $q$update public.quote_options set total_centavos = 1$q$), 'ok', 'an update to a sent quote…');
 select is((select total_centavos::text from public.quote_options), '30000000', '…changes nothing');
+insert into t select 'v2', pg_temp.val_as('10000000-0000-0000-0000-000000000003', $q$select public.revise_quote('dddddddd-0000-0000-0000-000000000001')$q$);
+select is((select q.version || '/' || q.status || '/' || (select count(*) from public.quote_options o where o.quote_id = q.id)
+  from public.quotes q where q.id = (select v from t where k = 'v2')::uuid), '2/draft/1', 'a new version is a draft copy with its options');
+select is(pg_temp.err_as('10000000-0000-0000-0000-000000000003', $q$select public.revise_quote('dddddddd-0000-0000-0000-000000000001')$q$),
+  'a draft version already exists', 'only one draft at a time');
 
 -- Customer side
 select is(pg_temp.val_as(null, $q$select public.get_proposal('nope') ->> 'state'$q$), 'not_found', 'a wrong token finds nothing');

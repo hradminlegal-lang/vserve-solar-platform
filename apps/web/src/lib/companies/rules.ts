@@ -83,6 +83,10 @@ const RESERVED = new Set([
   'static',
   'help',
   'about',
+  'p',
+  'book',
+  'technicians',
+  'jobs',
 ]);
 export function isReservedSlug(slug: string): boolean {
   return RESERVED.has(slug) || slug.startsWith('vserve-');

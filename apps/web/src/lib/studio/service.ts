@@ -280,7 +280,7 @@ class SupabaseStudioService implements StudioService {
   async equipment(companyId: string): Promise<Equipment> {
     const { data } = await (await this.db())
       .from('products')
-      .select('id, company_id, category, brand, model, specs')
+      .select('id, company_id, category, brand, model, specs, datasheet_url')
       .order('brand')
       .order('model');
     const rows = (data ?? []).filter((p) => p.company_id === null || p.company_id === companyId);
@@ -289,6 +289,7 @@ class SupabaseStudioService implements StudioService {
       companyId: p.company_id as string | null,
       brand: p.brand as string,
       model: p.model as string,
+      datasheetUrl: (p.datasheet_url as string | null) ?? null,
     });
     return {
       panels: rows
