@@ -163,7 +163,7 @@ test('price request: VServe prices it, customer cancels before paying', async ({
   const url = page.url();
   await page.goto('/admin/services');
   const form = page.getByRole('form', {
-    name: `Set price: General inspection, ${kwp} kWp, Cabuyao`,
+    name: `Set price: General inspection, ${Number(kwp)} kWp, Cabuyao`,
   });
   await form.getByLabel('Customer pays').fill('2500');
   await form.getByLabel('Technician gets').fill('3000');
