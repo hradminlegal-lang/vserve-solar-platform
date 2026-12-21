@@ -170,6 +170,21 @@ describe('electricalDesign', () => {
     ).toBeCloseTo(5000 / (Math.sqrt(3) * 400), 6);
   });
 
+  it('keeps one DC drop warning with the worst string group', () => {
+    const r = electricalDesign(
+      base({
+        dcRun: { lengthM: 120, areaMm2: 2.5 },
+        strings: [
+          { inverter: 0, mppt: 0, panelsInSeries: 5, parallel: 1 },
+          { inverter: 0, mppt: 1, panelsInSeries: 5, parallel: 2 },
+        ],
+      }),
+    );
+    const drops = r.warnings.filter((x) => x.code === 'dc_drop');
+    expect(drops).toHaveLength(1);
+    expect(drops[0]!.data.worstPct).toBe(Math.max(...r.mppts.map((m) => m.dcDropPct ?? 0)));
+  });
+
   it('asks for missing site inputs instead of guessing', () => {
     expect(codes(base({ tMinC: null, tHotC: null }))).toContain('missing_temperatures');
     expect(codes(base({ dcRun: null }))).toContain('missing_dc_run');
