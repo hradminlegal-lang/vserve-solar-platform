@@ -178,6 +178,7 @@ export async function handoverAction(_: FormState, f: FormData): Promise<FormSta
     ].map((w) => ({ label: w.label, value: w.value ?? 'Not stated in the quote' })),
     monitoring: str(f, 'monitoring').slice(0, 2000),
     maintenance: str(f, 'maintenance').slice(0, 2000),
+    serviceContact: str(f, 'serviceContact').slice(0, 200),
   };
   const r = await svc.handover(p.id, version?.version ?? null, pack);
   return finish(r, f, 'Handed over. The customer can open the pack.');

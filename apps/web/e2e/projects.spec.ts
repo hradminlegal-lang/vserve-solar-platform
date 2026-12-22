@@ -37,7 +37,7 @@ test('a referred job: accepted, installed, permitted, paid, handed over, rewarde
     info.project.name === 'mobile',
     'The studio is a computer screen; the customer uses a phone here.',
   );
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const phone = { viewport: { width: 360, height: 780 } };
 
   // Ana becomes an ambassador and gets a code.
@@ -230,4 +230,65 @@ test('a referred job: accepted, installed, permitted, paid, handed over, rewarde
 
   // Someone else cannot open any of it.
   expect((await ana.goto(mine))!.status()).toBe(404);
+
+  // Rosa's system record (prompt 19) is made at handover.
+  await rosa.goto('/me/system');
+  await axe(rosa);
+  const system = (await rosa.getByRole('link', { name: /kWp$/ }).getAttribute('href'))!;
+  await rosa.goto(system, { waitUntil: 'networkidle' });
+  await rosa.getByRole('button', { name: 'It is correct' }).click();
+  await expect(rosa.getByText('Please check your record')).toHaveCount(0);
+  await expect(rosa.getByText('SN-1', { exact: true })).toBeVisible();
+  await expect(rosa.getByText(/\(your installer\): until you remove it$/)).toBeVisible();
+  await axe(rosa);
+  expect(
+    await rosa.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+
+  // A fault goes to the original installer first.
+  await rosa.goto(`${system}/service`, { waitUntil: 'networkidle' });
+  await rosa.getByLabel('What do you need?').selectOption('damage');
+  await rosa.getByLabel('Tell us more').fill('One panel cracked after the storm.');
+  await rosa.getByLabel('Photo (optional)').setInputFiles(png);
+  await rosa.getByRole('button', { name: 'Continue' }).click();
+  await rosa.waitForURL(/\/service-requests\//);
+  const request = new URL(rosa.url()).pathname;
+  await expect(rosa.getByText(/VServe does not promise warranty cover/)).toBeVisible();
+  await rosa.getByRole('button', { name: /^Send to Design/ }).click();
+  await expect(rosa.getByText(/^Tick the box/)).toBeVisible();
+  await rosa.getByLabel(/^Let Design .* read my system record/).check();
+  await axe(rosa);
+  await rosa.getByRole('button', { name: /^Send to Design/ }).click();
+  await expect(rosa.getByText(/has until .* to answer$/)).toBeVisible();
+
+  await page.goto(`/w/${slug}/service`);
+  await axe(page);
+  await expect(page.getByText('Needs your answer')).toBeVisible();
+  await page.goto(request, { waitUntil: 'networkidle' });
+  await expect(page.getByText(/Rosa Santos · /)).toBeVisible();
+  await page.getByLabel('Message to the customer').fill('We can come on Friday morning.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await page.getByLabel('What you found and did').fill('Replaced the cracked panel.');
+  await page.getByLabel(/^Parts replaced/).fill('SN-8, Test TP-600, SN-77');
+  await page.getByLabel('Is it fixed?').selectOption('yes');
+  await page.getByRole('button', { name: 'Save work' }).click();
+  await expect(page.getByText('An old serial number is not on this system.')).toBeVisible();
+  await page.getByLabel(/^Parts replaced/).fill('SN-1, Test TP-600, SN-77');
+  await axe(page);
+  await page.getByRole('button', { name: 'Save work' }).click();
+  await expect(page.getByText('Done, waiting for the owner to check')).toBeVisible();
+  await rosa.goto(request, { waitUntil: 'networkidle' });
+  await rosa.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(rosa.getByText('Closed', { exact: true })).toBeVisible();
+  await rosa.goto(system, { waitUntil: 'networkidle' });
+  await expect(rosa.getByText(/SN-1, replaced .* by SN-77$/)).toBeVisible();
+
+  // Removing the installer works at once.
+  const shared = system.replace('/me/system/', '/systems/');
+  expect((await page.goto(shared))!.status()).toBe(200);
+  await axe(page);
+  await rosa.getByRole('button', { name: /^Remove access of Design/ }).click();
+  await expect(rosa.getByText('Only you.')).toBeVisible();
+  expect((await page.goto(shared))!.status()).toBe(404);
+  expect((await page.goto(request))!.status()).toBe(404);
 });

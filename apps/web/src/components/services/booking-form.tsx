@@ -1,6 +1,6 @@
 'use client';
 
-import { Input, NumberInput, Select } from '@vserve/ui';
+import { Checkbox, Input, NumberInput, Select } from '@vserve/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { TextArea } from '@/components/crm/lead/text-area';
 import { bookAction } from '@/lib/services/actions';
@@ -13,14 +13,21 @@ export function BookingForm({
   phone,
   minDate,
   maxDate,
+  request,
 }: {
   service: Service;
   phone: string;
   minDate: string;
   maxDate: string;
+  /** Set when the booking answers a service request from a system record. */
+  request?: { id: string; kwp: string; address: string; city: string; notes: string };
 }) {
   return (
-    <ActionForm action={bookAction} label="Book a service">
+    <ActionForm
+      action={bookAction}
+      hidden={request ? { ticket: request.id } : {}}
+      label="Book a service"
+    >
       {(v) => (
         <>
           <Select
@@ -38,7 +45,7 @@ export function BookingForm({
             step="any"
             min="0.1"
             help="On your inverter label or your installer's papers. The price depends on it."
-            defaultValue={v.kwp}
+            defaultValue={v.kwp ?? request?.kwp}
             required
           />
           <Input
@@ -46,7 +53,7 @@ export function BookingForm({
             name="address"
             label="Street address"
             autoComplete="street-address"
-            defaultValue={v.address}
+            defaultValue={v.address ?? request?.address}
             required
           />
           <Input
@@ -60,7 +67,7 @@ export function BookingForm({
             name="city"
             label="City or town"
             autoComplete="address-level2"
-            defaultValue={v.city}
+            defaultValue={v.city ?? request?.city}
             required
           />
           <Input
@@ -118,8 +125,15 @@ export function BookingForm({
             name="notes"
             label="Notes for the technician (optional)"
             maxLength={1000}
-            defaultValue={v.notes}
+            defaultValue={v.notes ?? request?.notes}
           />
+          {request ? (
+            <Checkbox
+              name="share"
+              label="Let the technician who accepts read my system record until the job is finished"
+              defaultChecked
+            />
+          ) : null}
           <SubmitButton fullWidth>Continue</SubmitButton>
         </>
       )}

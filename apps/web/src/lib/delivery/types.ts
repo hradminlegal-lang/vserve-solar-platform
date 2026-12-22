@@ -71,6 +71,8 @@ export interface PackInput {
   warranties: { label: string; value: string }[];
   monitoring: string;
   maintenance: string;
+  /** Who the customer calls for service later. */
+  serviceContact?: string;
 }
 export interface Pack extends PackInput {
   commissioning: Commissioning;

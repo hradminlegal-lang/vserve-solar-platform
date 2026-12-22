@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getAccountService } from '../auth';
 import { normalizePhMobile } from '../auth/validation';
+import { getSystemService } from '../systems/service';
 import { getMarketService } from './service';
 import {
   BookingInputSchema,
@@ -101,6 +102,16 @@ export async function bookAction(_: FormState, f: FormData): Promise<FormState> 
   }
   const res = await svc.createBooking(parsed.data);
   if (!res.ok) return err(res.message, values);
+  const ticket = str(f, 'ticket');
+  if (ticket) {
+    const linked = await getSystemService()?.linkBooking(
+      ticket,
+      res.value,
+      f.get('share') === 'on',
+    );
+    if (linked && !linked.ok)
+      return err(`Booked, but not linked to your request: ${linked.message}`);
+  }
   redirect(`/me/bookings/${res.value}`);
 }
 

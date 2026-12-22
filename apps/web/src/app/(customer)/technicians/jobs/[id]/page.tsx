@@ -21,6 +21,7 @@ import { SubmitButton } from '@/components/submit-button';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { checklistAction, photoAction } from '@/lib/services/actions';
 import { WINDOW_TEXT, manilaDate } from '@/lib/services/format';
+import { getSystemService } from '@/lib/systems/service';
 import { getMarketService } from '@/lib/services/service';
 import { CHECKLIST, SERVICE_LABEL, STATUS_TEXT } from '@/lib/services/types';
 
@@ -54,6 +55,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   if (!svc) return <ErrorState body="Jobs are not switched on yet." />;
   const b = await svc.booking(id);
   if (!b || b.role !== 'technician') notFound();
+  const request = await getSystemService()?.ticketForBooking(id);
   const urls = await svc.signedUrls(b.photos.map((p) => p.path));
   const before = b.photos.filter((p) => p.kind === 'before').length;
   const after = b.photos.filter((p) => p.kind === 'after').length;
@@ -72,6 +74,14 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         {STATUS_TEXT[s]}
       </p>
 
+      {request ? (
+        <Link
+          href={`/service-requests/${request}`}
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          Service request: problem, system record, and where you write the work
+        </Link>
+      ) : null}
       <Card className="flex flex-col gap-2">
         <KeyValue
           items={[
