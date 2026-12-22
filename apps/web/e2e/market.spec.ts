@@ -67,14 +67,15 @@ async function verifiedSeller(
   }
   await expect(approve).toHaveCount(0);
   await admin.reload({ waitUntil: 'networkidle' });
-  await admin.getByLabel('Level').selectOption('verified');
-  await admin.getByLabel('Reason (shown to the company)').fill('Documents checked');
-  await admin.getByRole('button', { name: 'Save level' }).click();
-  // Read it back from the server: the message can be missed when the page was just loaded.
+  // A click on a page that just loaded can be lost, so save and read it back until it holds.
   await expect(async () => {
-    await admin.reload();
+    await admin.getByLabel('Level').selectOption('verified');
+    await admin.getByLabel('Reason (shown to the company)').fill('Documents checked');
+    await admin.getByRole('button', { name: 'Save level' }).click();
+    await admin.waitForTimeout(300);
+    await admin.reload({ waitUntil: 'networkidle' });
     await expect(admin.getByLabel('Level')).toHaveValue('verified', { timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout: 20_000 });
 
   // A panel model with complete datasheet values (the design studio's catalogue).
   await page.goto(`/w/${slug}/designs/panels`);
