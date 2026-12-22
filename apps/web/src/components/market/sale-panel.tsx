@@ -118,6 +118,9 @@ export async function SalePanel({
           {s.payout.commissionCentavos
             ? ` (${formatCentavos(s.payout.grossCentavos, true)} less ${formatCentavos(s.payout.commissionCentavos, true)} commission)`
             : ''}
+          {s.payout.referralCentavos
+            ? ` (${formatCentavos(s.payout.grossCentavos, true)} less the ${formatCentavos(s.payout.referralCentavos, true)} referral reward)`
+            : ''}
           {s.payout.reference ? ` · reference ${s.payout.reference}` : ''}
         </p>
       ) : s.state === 'released' ? (

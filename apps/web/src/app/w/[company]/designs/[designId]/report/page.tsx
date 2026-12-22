@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PrintButton } from '@/components/studio/print-button';
 import { requireCompany } from '@/lib/companies/guard';
 import { getLeadService } from '@/lib/crm';
-import { layoutPlan, singleLineDiagram } from '@/lib/studio/drawings';
+import { layoutPlan, versionDiagram } from '@/lib/studio/drawings';
 import { warningText } from '@/lib/studio/electrical';
 import { getStudioService } from '@/lib/studio/service';
 import type { ElectricalWarning } from '@vserve/calc';
@@ -54,20 +54,7 @@ export default async function ReportPage({
   const panelCount = v.content.panels.length;
   const kwp = panel ? (panelCount * panel.watts) / 1000 : 0;
   const plan = layoutPlan(v.content, spec);
-  const fuseA = Number(v.bom.find((l) => l.key === 'fuse')?.item.match(/(\d+) A/)?.[1]) || null;
-  const sld = v.inverters.length
-    ? singleLineDiagram({
-        panelLabel: panel ? `${panel.brand} ${panel.model}` : 'Panel',
-        inverters: v.inverters.map((i) => ({
-          label: `${i.brand} ${i.model}`,
-          acKw: i.specs.ac_kw,
-          type: i.specs.type,
-        })),
-        // Fuses are needed from 3 parallel strings (stringFuse); the rating is on the parts list.
-        strings: v.strings.map((s) => ({ ...s, fuseA: s.parallel >= 3 ? fuseA : null })),
-        battery: v.battery ? { label: `${v.battery.brand} ${v.battery.model}` } : null,
-      })
-    : null;
+  const sld = versionDiagram(v, panel);
   const signer = v.signedOff ? licences.find((l) => l.licenceNo === v.signedOff!.prcNo) : null;
   const e = v.energy;
 

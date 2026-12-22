@@ -10,9 +10,9 @@ import { FakeAccountService } from '../auth/fake-service';
 import { fakeCompanies } from '../companies/fake-service';
 import { fakeParts } from '../parts/service';
 import { fakeQuotes } from '../quotes/service';
-import { fakeRequests } from '../requests/service';
+import { fakeSettleReferral } from '../referrals/fake';
 import { createSupabaseServerClient } from '../supabase/server';
-import { fakeOrders, type OR } from './orders';
+import { fakeCustomerOf, fakeOrders, type OR } from './orders';
 import { fakeShop } from './service';
 
 export type SaleKind = 'order' | 'po' | 'milestone';
@@ -48,6 +48,7 @@ export interface SaleStatus {
   payout: {
     grossCentavos: number;
     commissionCentavos: number;
+    referralCentavos: number;
     amountCentavos: number;
     status: 'pending' | 'paid';
     reference: string | null;
@@ -71,6 +72,7 @@ export interface SalesQueue {
     sellerName: string;
     grossCentavos: number;
     commissionCentavos: number;
+    referralCentavos: number;
     amountCentavos: number;
     createdAt: string;
   }[];
@@ -382,10 +384,7 @@ class FakeSales implements SaleService {
     const m = fakeOrders.milestones.get(id);
     if (!m) return null;
     const p = [...fakeQuotes.proposals.values()].find((x) => x.contract?.id === m.contractId);
-    const customer = [...fakeRequests.invites.values()]
-      .filter((v) => v.leadId === p?.leadId)
-      .map((v) => fakeRequests.requests.get(v.requestId)?.ownerId)
-      .find(Boolean);
+    const customer = fakeCustomerOf(p?.leadId);
     return {
       sellerId: m.companyId,
       buyerId: customer ?? null,
@@ -417,12 +416,15 @@ class FakeSales implements SaleService {
         createdAt: now,
       };
     if (keep > 0 && fakeShop.vserveCompanyId !== i.sellerId) {
+      const m = kind === 'milestone' ? fakeOrders.milestones.get(id) : undefined;
+      const referral = m ? fakeSettleReferral(m.contractId, id, refund, keep) : 0;
       const commission = i.commission ? Math.round(Math.max(i.items - refund, 0) * 0.05) : 0;
       s.payout = {
         id: randomUUID(),
         grossCentavos: keep,
         commissionCentavos: commission,
-        amountCentavos: keep - commission,
+        referralCentavos: referral,
+        amountCentavos: keep - commission - referral,
         status: 'pending',
         reference: null,
         createdAt: now,

@@ -2,6 +2,7 @@
  * Drawings for the design report (docs/design-studio.md step 8): a single-line diagram and a
  * layout plan, as plain SVG strings (no I/O, no randomness: the same design gives the same file).
  */
+import type { VersionDetail } from './service';
 import { panelCorners, type PanelSpec, type Pt } from '@vserve/calc';
 import type { Content } from './content';
 
@@ -206,4 +207,24 @@ export function layoutPlan(c: Content, panel: PanelSpec | null): string {
     `<g transform="translate(20 ${H - 20})">${line(0, 0, 5 * S, 0)}${line(0, -5, 0, 5)}${line(5 * S, -5, 5 * S, 5)}<text x="${(5 * S) / 2}" y="-6" text-anchor="middle" font-size="11">5 m</text></g>`,
   );
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" ${FONT} role="img" aria-label="Layout plan">${out.join('')}</svg>`;
+}
+
+/** The single-line diagram of a saved version. Fuses are needed from 3 parallel strings (stringFuse). */
+export function versionDiagram(
+  v: Pick<VersionDetail, 'inverters' | 'battery' | 'strings' | 'bom'>,
+  panel: { brand: string; model: string } | null,
+): string | null {
+  if (!v.inverters.length) return null;
+  const fuseA = Number(v.bom.find((l) => l.key === 'fuse')?.item.match(/(\d+) A/)?.[1]) || null;
+  return singleLineDiagram({
+    panelLabel: panel ? `${panel.brand} ${panel.model}` : 'Panel',
+    inverters: v.inverters.map((i) => ({
+      label: `${i.brand} ${i.model}`,
+      acKw: i.specs.ac_kw,
+      type: i.specs.type,
+    })),
+    // The rating is on the parts list.
+    strings: v.strings.map((s) => ({ ...s, fuseA: s.parallel >= 3 ? fuseA : null })),
+    battery: v.battery ? { label: `${v.battery.brand} ${v.battery.model}` } : null,
+  });
 }

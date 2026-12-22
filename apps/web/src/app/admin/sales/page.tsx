@@ -88,7 +88,8 @@ export default async function SalesAdminPage() {
                 {p.sellerName}: {php(p.amountCentavos)}
               </p>
               <p className="text-sm text-muted">
-                {p.label} · {php(p.grossCentavos)} less {php(p.commissionCentavos)} commission ·
+                {p.label} · {php(p.grossCentavos)} less {php(p.commissionCentavos)} commission
+                {p.referralCentavos ? ` and ${php(p.referralCentavos)} referral reward` : ''} ·
                 released {day(p.createdAt)}
               </p>
               <ActionForm

@@ -2,6 +2,15 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-30 — Project delivery, permits, handover and referrals (prompt 18)
+
+- **Owner's choices (2026-12-23):** referral rewards are paid by **installers who join the programme**, taken from their last stage payment; the draft rates stay (1.5% for a referrer's 1st and 2nd finished install in a calendar year, 2% for the 3rd to 5th, 3% from the 6th; battery excluded); codes go to **customers with a finished installation and ambassadors VServe approves**; no perk for the friend for now. Full rules in `docs/referrals.md`.
+- Projects (`projects`): created by the database when a proposal is accepted. Install checklist with photos (`delivery.checklist` setting), serial numbers (confirmed parts deliveries for the lead show by themselves), commissioning tests signed by a PRC REE or RME on the company's licence list, then handover. Order is enforced: checklist, tests, handover.
+- Permits (`project_permits`): electrical permit, CFEI, utility application, two-way meter, first net-metered bill. Each step belongs to the company or the customer, with number, document and reminder date. Filing a step sets the reminder from `delivery.permits` (3, 7, 10, 10 and 30 working days; weekends skipped, holidays not). `projects_tick` reminds at 08:10 Manila on the date and every 7 days after.
+- Customers see stage, checklist, shared photos, permits and test results at `/me/projects/[id]`. Team notes, and photos the company hides, are never sent to them.
+- Handover pack: a frozen copy (equipment, serials, as-built layout, single-line diagram, tests, warranties from the accepted quote, monitoring, maintenance), printed to PDF from the browser. The page tells staff never to write passwords in it.
+- Not built: the draft's maintenance-booking reward (this version pays for installations only), inspector or utility accounts, automatic utility status.
+
 ## 2026-12-29 — Equipment marketplace, part 3: shipping, release, disputes, refunds and Odoo (prompt 17)
 
 - **Owner's choices (2026-12-22):** a project stage is released when the customer confirms, or 7 days after the installer marks it done with no dispute (same as shop orders); buyer or seller can cancel a paid shop order before it ships, with an automatic full refund; after a partial refund the 5% commission is taken on what the seller keeps; "Sold by VServe" orders become **draft quotations** in Odoo.

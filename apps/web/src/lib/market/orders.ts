@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountDriver } from '../auth';
 import { FakeAccountService, fakeState } from '../auth/fake-service';
 import { fakeCompanies } from '../companies/fake-service';
+import { fakeLinks } from '../onboarding/fake-service';
 import { fakeParts } from '../parts/service';
 import { fakeQuotes } from '../quotes/service';
 import { fakeRequests } from '../requests/service';
@@ -359,6 +360,18 @@ const unitPrice = (price: number, tiers: Tier[], qty: number, business: boolean)
   (business ? [...tiers].reverse().find((t) => t.minQty <= qty)?.priceCentavos : undefined) ??
   price;
 
+/** The fake customer of a lead: from their onboarding link, or from their proposal request. */
+export function fakeCustomerOf(leadId: string | undefined): string | null {
+  return (
+    fakeLinks.filter((l) => l.leadId === leadId && l.usedBy).at(-1)?.usedBy ??
+    [...fakeRequests.invites.values()]
+      .filter((v) => v.leadId === leadId)
+      .map((v) => fakeRequests.requests.get(v.requestId)?.ownerId)
+      .find(Boolean) ??
+    null
+  );
+}
+
 class FakeOrders implements OrderService {
   private auth = new FakeAccountService();
   private market = getMarketService()!;
@@ -585,11 +598,7 @@ class FakeOrders implements OrderService {
   private contract(contractId: string) {
     const p = [...fakeQuotes.proposals.values()].find((x) => x.contract?.id === contractId);
     if (!p?.accepted) return null;
-    const customer =
-      [...fakeRequests.invites.values()]
-        .filter((v) => v.leadId === p.leadId)
-        .map((v) => fakeRequests.requests.get(v.requestId)?.ownerId)
-        .find(Boolean) ?? null;
+    const customer = fakeCustomerOf(p.leadId);
     const option = p.snapshot.options.find((o) => o.position === p.accepted!.option);
     return { p, customer, milestones: option?.milestones ?? [] };
   }

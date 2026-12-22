@@ -30,6 +30,7 @@ VServe Solar Platform is a multi-company Philippine solar marketplace. Customers
 | Financing                            | `docs/financing.md`                                                    |
 | Marketplace, payments                | `docs/marketplace.md`                                                  |
 | Verification, reviews, ranking       | `docs/trust.md`                                                        |
+| Referral codes and rewards           | `docs/referrals.md`                                                    |
 | Third-party services                 | `docs/integrations.md`                                                 |
 | Changes to the plan                  | `docs/decisions.md`                                                    |
 | Look and components                  | `docs/design-system.md`                                                |
