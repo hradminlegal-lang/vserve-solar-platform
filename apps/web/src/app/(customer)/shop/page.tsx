@@ -1,6 +1,8 @@
 import { Card, Chip, EmptyState, ErrorState, formatCentavos, Input, Select } from '@vserve/ui';
 import Link from 'next/link';
+import { DemoBanner, DemoChip } from '@/components/demo-banner';
 import { CATEGORIES, type Category } from '@/lib/catalog/specs';
+import { isDemo } from '@/lib/demo';
 import { rankMarket, unitPrice, WHY_THIS_ORDER } from '@/lib/market/rank';
 import { getMarketService } from '@/lib/market/service';
 import { SORTS, type SortKey } from '@/lib/market/types';
@@ -39,6 +41,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           Cart
         </Link>
       </div>
+      {all.some((l) => isDemo(l.seller.slug)) ? <DemoBanner what="Products" /> : null}
       <form method="get" className="flex flex-col gap-3" aria-label="Search the shop">
         <Input name="q" label="Search brand or model" defaultValue={q} autoComplete="off" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -114,6 +117,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
                         {l.brand} {l.model}
                       </Link>
                       {l.soldByVserve ? <Chip tone="sun">Sold by VServe</Chip> : null}
+                      {isDemo(l.seller.slug) ? <DemoChip /> : null}
                     </div>
                     <p className="text-sm text-muted">
                       {CATEGORIES[l.category]}

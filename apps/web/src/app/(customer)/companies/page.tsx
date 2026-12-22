@@ -1,6 +1,8 @@
 import { Card, EmptyState } from '@vserve/ui';
 import Link from 'next/link';
+import { DemoBanner, DemoChip } from '@/components/demo-banner';
 import { LevelBadge } from '@/components/verification/level-badge';
+import { isDemo } from '@/lib/demo';
 import { getVerificationService } from '@/lib/verification';
 
 /** The list changes whenever VServe approves a company. */
@@ -25,6 +27,7 @@ export default async function CompaniesPage() {
         </Link>
         .
       </p>
+      {list.some((c) => isDemo(c.slug)) ? <DemoBanner what="Companies" /> : null}
       {list.length === 0 ? (
         <EmptyState
           title="No companies listed yet"
@@ -41,7 +44,7 @@ export default async function CompaniesPage() {
                 >
                   {c.name}
                 </Link>
-                <LevelBadge level={c.level} />
+                {isDemo(c.slug) ? <DemoChip /> : <LevelBadge level={c.level} />}
                 <p className="text-sm text-muted">
                   {c.cities.slice(0, 5).join(', ') || 'Service area not listed'}
                 </p>

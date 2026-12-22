@@ -49,7 +49,13 @@ export function slugify(name: string): string {
 }
 
 export function isValidSlug(slug: string): boolean {
-  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length >= 3 && slug.length <= 60;
+  return (
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) &&
+    slug.length >= 3 &&
+    slug.length <= 60 &&
+    // Kept for the sample companies (supabase/demo).
+    !slug.startsWith('demo-')
+  );
 }
 
 /** Slugs that would clash with app routes or look official. */

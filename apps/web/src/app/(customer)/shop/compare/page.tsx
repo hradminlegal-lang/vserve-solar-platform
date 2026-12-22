@@ -1,3 +1,4 @@
+import { isDemo } from '@/lib/demo';
 import { EmptyState, ErrorState, formatCentavos } from '@vserve/ui';
 import Link from 'next/link';
 import { CATEGORIES } from '@/lib/catalog/specs';
@@ -96,7 +97,8 @@ export default async function ComparePage({
     },
     {
       label: 'Seller',
-      cell: (l) => `${l.seller.name}${l.soldByVserve ? ' (Sold by VServe)' : ''}`,
+      cell: (l) =>
+        `${l.seller.name}${l.soldByVserve ? ' (Sold by VServe)' : ''}${isDemo(l.seller.slug) ? ' (Demo)' : ''}`,
     },
   ];
 
