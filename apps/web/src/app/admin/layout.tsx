@@ -47,6 +47,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               Referrals
             </Link>
             <Link
+              href="/admin/serials"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Serial checks
+            </Link>
+            <Link
               href="/admin/financing"
               className="inline-flex min-h-12 items-center underline underline-offset-4"
             >

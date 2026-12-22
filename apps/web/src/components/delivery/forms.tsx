@@ -17,7 +17,15 @@ import { ActionForm } from '../services/action-form';
 import { SubmitButton } from '../submit-button';
 
 /** A file field that shrinks photos before sending; the host refuses requests over 4.5 MB. */
-function FileField({ name, label, accept }: { name: string; label: string; accept: string }) {
+export function FileField({
+  name,
+  label,
+  accept,
+}: {
+  name: string;
+  label: string;
+  accept: string;
+}) {
   const [state, setState] = useState<'idle' | 'busy' | 'big'>('idle');
   async function pick(e: ChangeEvent<HTMLInputElement>) {
     const input = e.target;
@@ -362,6 +370,12 @@ export function HandoverForm({
             minLength={10}
             maxLength={2000}
             defaultValue={v.maintenance}
+          />
+          <Input
+            name="serviceContact"
+            label="Service contact for the customer (phone or email, optional)"
+            maxLength={200}
+            defaultValue={v.serviceContact}
           />
           <p className="text-sm text-muted">
             The pack is final after this. Permits can still be updated.

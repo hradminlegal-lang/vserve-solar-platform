@@ -2,6 +2,17 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-31 — Homeowner system record and service requests (prompt 19)
+
+- **Owner's choices (2026-12-23):** warranty years count from the day the system passed its tests; repairs by the original installer are paid to the installer directly, VServe records the work and takes no fee; a repeated serial goes to VServe staff first and the homeowner hears after the review; the owner can remove any company's access at any time, the original installer included.
+- Record (`system_records`): made by the database at handover, or when the customer first signs in. It keeps its own copy of the handover pack, assets and document list, so nothing disappears when the installer's project does. Files the installer adds or shares after handover (CFEI, first bill) reach it too, and stay even if later hidden. Outside systems are added by the owner and marked "Owner-entered".
+- Warranties: years from the accepted quote, only for panels, inverters and workmanship (the quote has no battery field). Anything missing says "Not on file". Always shown with "VServe does not promise warranty cover".
+- Sharing (`record_shares`): original installer by default without an end; other companies for 7 days to 1 year. Checked on every read, files included, so revoking works at once (a file link already open keeps working for up to 10 minutes). Contracts, receipts and payments are never shared. **VServe staff cannot open records**; they see only the serial numbers to check.
+- Serial checks (`serial_flags`): 4 to 60 letters and numbers with at least one number; the same serial on two systems is flagged. Staff clear it, or confirm it with a note that is sent to the homeowner (`/admin/serials`).
+- Service requests (`service_tickets`): to the original installer (48 hours, `service.response_hours`), or to verified technicians through the normal booking and payment. When the installer does not answer, the owner is told and chooses, because a technician booking costs money. The technician who accepts can read the record until the job is finished, if the owner agreed. Work and new serials change the record only when the owner approves.
+- Export: one printable page (PDF from the browser) and a ZIP with every document, the equipment list and production, written by a small ZIP writer (no new dependency). A file that cannot be read is listed in `MISSING-FILES.txt`. The warranty claim packet works the same way.
+- Not built: inverter cloud connections (out of scope), scanning serial labels with the camera (typed for now), optimiser and battery warranty years from the quote.
+
 ## 2026-12-30 — Project delivery, permits, handover and referrals (prompt 18)
 
 - **Owner's choices (2026-12-23):** referral rewards are paid by **installers who join the programme**, taken from their last stage payment; the draft rates stay (1.5% for a referrer's 1st and 2nd finished install in a calendar year, 2% for the 3rd to 5th, 3% from the 6th; battery excluded); codes go to **customers with a finished installation and ambassadors VServe approves**; no perk for the friend for now. Full rules in `docs/referrals.md`.

@@ -42,6 +42,11 @@ export default async function MyProjectPage({ params }: { params: Promise<{ id: 
           Open your handover pack
         </Link>
       ) : null}
+      {p.handedOverAt ? (
+        <Link href="/me/system" className={`${link} font-bold`}>
+          Open your system record: warranties, papers and service
+        </Link>
+      ) : null}
       {yours.length ? (
         <p className="font-bold">
           {yours.length === 1 ? 'One step is' : `${yours.length} steps are`} waiting for you:{' '}
