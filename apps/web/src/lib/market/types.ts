@@ -36,6 +36,9 @@ export interface MarketListing {
   /** Display only ("Sold by VServe"); never passed to ranking. */
   soldByVserve: boolean;
   updatedAt: string;
+  /** Flat delivery fee per order from this seller (the highest of the seller's items in a cart). */
+  deliveryFeeCentavos: number;
+  pickupOk: boolean;
 }
 
 /** A company's own listing in the workspace store (active or paused). */
@@ -54,6 +57,8 @@ export interface MyListing {
   returnsPolicy: string;
   active: boolean;
   updatedAt: string;
+  deliveryFeeCentavos: number;
+  pickupOk: boolean;
 }
 
 export interface CatalogProduct {
@@ -94,6 +99,8 @@ export const ListingInputSchema = z
       .min(20, 'Write your returns policy (at least 20 characters).')
       .max(2000),
     active: z.boolean(),
+    deliveryFeeCentavos: z.number().int().min(0).max(10_000_000),
+    pickupOk: z.boolean(),
   })
   .superRefine((v, ctx) => {
     let prev: { minQty: number; priceCentavos: number } | null = null;

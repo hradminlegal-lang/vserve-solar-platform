@@ -48,7 +48,15 @@ export default async function StorePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-extrabold">Store</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-2xl font-extrabold">Store</h1>
+        <Link
+          href={`/w/${slug}/store/orders`}
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          Shop orders
+        </Link>
+      </div>
       {saved ? <WarningBanner tone="good" title="Listing saved." /> : null}
       {!sellerOk ? (
         <WarningBanner tone="warn" title="Only Verified companies can sell in the marketplace">

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chargeCheckoutBody,
   checkoutBody,
   handleWebhook,
   hmacHex,
+  paidFromSession,
   parsePaidEvent,
+  reconcile,
   verifySignature,
 } from '@fn/_shared/paymongo';
 
@@ -44,6 +47,7 @@ describe('PayMongo webhook', () => {
       livemode: false,
       sessionId: 'cs_1',
       bookingId: BOOKING,
+      chargeId: '',
       paymentId: 'pay_1',
       amountCentavos: 150000,
     });
@@ -102,5 +106,155 @@ describe('PayMongo webhook', () => {
     });
     expect(b.data.attributes.reference_number).toBe(BOOKING);
     expect(b.data.attributes.metadata).toEqual({ booking_id: BOOKING });
+  });
+});
+
+// ---------------------------------------------------------------- prompt 17: charges and reconciliation
+const CHARGE = '22222222-2222-4222-8222-222222222222';
+const chargeEvent = (id = 'evt_c1', paymentId = 'pay_c1') => ({
+  data: {
+    id,
+    type: 'event',
+    attributes: {
+      type: 'checkout_session.payment.paid',
+      livemode: false,
+      data: {
+        id: 'cs_c1',
+        type: 'checkout_session',
+        attributes: {
+          reference_number: CHARGE,
+          metadata: { charge_id: CHARGE },
+          payments: [{ id: paymentId, attributes: { amount: 450000, status: 'paid' } }],
+        },
+      },
+    },
+  },
+});
+const session = (status: string) => ({
+  data: {
+    id: 'cs_c1',
+    attributes: { payments: [{ id: 'pay_c1', attributes: { amount: 450000, status } }] },
+  },
+});
+
+/** Stands in for record_charge_payment: event ids and payment ids are each counted once. */
+function ledger() {
+  const events = new Set<string>();
+  const payments = new Set<string>();
+  const paid: string[] = [];
+  return {
+    paid,
+    record(eventId: string | null, chargeId: string, paymentId: string) {
+      if (eventId) {
+        if (events.has(eventId)) return 'duplicate' as const;
+        events.add(eventId);
+      }
+      if (payments.has(paymentId)) return 'duplicate' as const;
+      payments.add(paymentId);
+      paid.push(chargeId);
+      return 'recorded' as const;
+    },
+  };
+}
+
+describe('charges (shop orders, purchase orders, milestones)', () => {
+  it('reads the charge id, never treating it as a booking', () => {
+    expect(parsePaidEvent(chargeEvent())!.paid).toMatchObject({
+      chargeId: CHARGE,
+      bookingId: '',
+      paymentId: 'pay_c1',
+      amountCentavos: 450000,
+    });
+  });
+
+  it('webhook: a bad signature is refused and nothing is recorded', async () => {
+    const l = ledger();
+    const deps = {
+      secret: SECRET,
+      record: async (e: { eventId: string; chargeId: string; paymentId: string }) =>
+        l.record(e.eventId, e.chargeId, e.paymentId),
+      log: () => {},
+    };
+    const forged = await signed(chargeEvent(), false, 'attacker');
+    expect(await handleWebhook(forged.raw, forged.header, deps)).toEqual({
+      status: 401,
+      body: 'bad signature',
+    });
+    const tampered = await signed(chargeEvent());
+    expect(
+      (await handleWebhook(tampered.raw.replace('450000', '1'), tampered.header, deps)).status,
+    ).toBe(401);
+    expect(l.paid).toEqual([]);
+  });
+
+  it('webhook: a duplicate delivery is recorded once', async () => {
+    const l = ledger();
+    const deps = {
+      secret: SECRET,
+      record: async (e: { eventId: string; chargeId: string; paymentId: string }) =>
+        l.record(e.eventId, e.chargeId, e.paymentId),
+      log: () => {},
+    };
+    const t = await signed(chargeEvent());
+    expect(await handleWebhook(t.raw, t.header, deps)).toEqual({ status: 200, body: 'recorded' });
+    expect(await handleWebhook(t.raw, t.header, deps)).toEqual({ status: 200, body: 'duplicate' });
+    // PayMongo sometimes resends the same payment under a new event id.
+    const again = await signed(chargeEvent('evt_c2'));
+    expect(await handleWebhook(again.raw, again.header, deps)).toEqual({
+      status: 200,
+      body: 'duplicate',
+    });
+    expect(l.paid).toEqual([CHARGE]);
+  });
+
+  it('missed webhook: reconciliation finds the payment; the late webhook then does nothing', async () => {
+    const l = ledger();
+    const r = await reconcile({
+      unsettled: async () => [
+        { id: CHARGE, session_id: 'cs_c1' },
+        { id: 'still-unpaid', session_id: 'cs_unpaid' },
+        { id: 'no-answer', session_id: 'cs_down' },
+      ],
+      fetchSession: async (id) =>
+        id === 'cs_c1' ? session('paid') : id === 'cs_unpaid' ? session('pending') : null,
+      record: async (chargeId, paymentId) => l.record(null, chargeId, paymentId),
+      log: () => {},
+    });
+    expect(r).toEqual({ checked: 3, recorded: 1 });
+    expect(l.paid).toEqual([CHARGE]);
+    const late = await signed(chargeEvent());
+    const deps = {
+      secret: SECRET,
+      record: async (e: { eventId: string; chargeId: string; paymentId: string }) =>
+        l.record(e.eventId, e.chargeId, e.paymentId),
+      log: () => {},
+    };
+    expect(await handleWebhook(late.raw, late.header, deps)).toEqual({
+      status: 200,
+      body: 'duplicate',
+    });
+    expect(l.paid).toEqual([CHARGE]);
+  });
+
+  it('reads only paid payments from a fetched session', () => {
+    expect(paidFromSession(session('paid'))).toEqual({
+      paymentId: 'pay_c1',
+      amountCentavos: 450000,
+    });
+    expect(paidFromSession(session('pending'))).toBeNull();
+    expect(paidFromSession({})).toBeNull();
+  });
+
+  it('builds a charge checkout with the charge as reference and metadata', () => {
+    const b = chargeCheckoutBody({
+      chargeId: CHARGE,
+      description: 'Equipment order',
+      amountCentavos: 450000,
+      successUrl: 'https://x/ok',
+      cancelUrl: 'https://x/no',
+    });
+    expect(b.data.attributes.reference_number).toBe(CHARGE);
+    expect(b.data.attributes.metadata).toEqual({ charge_id: CHARGE });
+    expect(b.data.attributes.line_items[0]!.amount).toBe(450000);
   });
 });

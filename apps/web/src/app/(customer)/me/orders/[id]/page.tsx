@@ -1,0 +1,38 @@
+import { ErrorState } from '@vserve/ui';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { OrderView } from '@/components/market/order-view';
+import { requireSignedIn } from '@/lib/companies/guard';
+import { getOrderService } from '@/lib/market/orders';
+
+export const metadata = { title: 'Order', robots: { index: false } };
+export const dynamic = 'force-dynamic';
+
+export default async function MyOrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { account } = await requireSignedIn(`/me/orders/${id}`);
+  const svc = getOrderService();
+  if (!svc) return <ErrorState body="The marketplace is not switched on yet." />;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const [o] = await svc.orders({ orderId: id });
+  if (!o || o.buyerId !== account.id) notFound();
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-4">
+      <Link
+        href="/me/orders"
+        className="inline-flex min-h-12 items-center text-sm underline underline-offset-4"
+      >
+        ← My orders
+      </Link>
+      <OrderView o={o} as="buyer" />
+      {o.status === 'pending_payment' ? (
+        <Link
+          href={`/checkout/${o.chargeId}`}
+          className="inline-flex min-h-12 w-fit items-center font-bold underline underline-offset-4"
+        >
+          Pay now
+        </Link>
+      ) : null}
+    </div>
+  );
+}

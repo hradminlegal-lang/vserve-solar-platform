@@ -206,4 +206,19 @@ test('two suppliers quote, the buyer splits the order, holds stock and records d
   await buyer.getByRole('button', { name: 'Record payment' }).click();
   await expect(buyer.getByText('Payment reference: BPI 2026-12-28 ref 8841')).toBeVisible();
   await axe(buyer);
+
+  // Prompt 17: the other order is paid online through VServe (test mode stands in for PayMongo).
+  await buyer.goto(rfqUrl);
+  await buyer.goto(
+    (await buyer
+      .getByRole('link', { name: new RegExp(`· Alpha Parts ${t} Corp.`) })
+      .getAttribute('href'))!,
+  );
+  await buyer.getByRole('button', { name: /^Pay ₱3,322\.50 online$/ }).click();
+  await buyer.waitForURL(/\/checkout\//);
+  await expect(buyer.getByRole('heading', { name: 'Pay ₱3,322.50' })).toBeVisible();
+  await axe(buyer);
+  await buyer.getByRole('button', { name: 'Pay (test)' }).click();
+  await buyer.waitForURL(/\/parts\/po\/.*paid=1/);
+  await expect(buyer.getByText(/paid online, held by VServe until delivery/)).toBeVisible();
 });

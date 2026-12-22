@@ -1,4 +1,7 @@
-import { Card, Chip, ErrorState, formatCentavos, KeyValue } from '@vserve/ui';
+import { Card, Chip, ErrorState, formatCentavos, Input, KeyValue } from '@vserve/ui';
+import { ActionForm } from '@/components/services/action-form';
+import { SubmitButton } from '@/components/submit-button';
+import { addToCartAction } from '@/lib/market/order-actions';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LevelBadge } from '@/components/verification/level-badge';
@@ -97,7 +100,27 @@ export default async function ListingPage({ params }: { params: Promise<{ listin
             </table>
           </div>
         ) : null}
-        <p className="text-sm text-muted">Buying online opens soon. Contact the seller to order.</p>
+        <p className="text-sm">
+          Delivery:{' '}
+          {l.deliveryFeeCentavos ? `${formatCentavos(l.deliveryFeeCentavos)} per order` : 'free'}
+          {l.pickupOk ? '. Free pickup from the seller.' : '.'}
+        </p>
+        {l.stock > 0 ? (
+          <ActionForm
+            action={addToCartAction}
+            hidden={{ listingId: l.listingId }}
+            label="Add to cart"
+          >
+            <Input name="qty" label="Quantity" inputMode="numeric" defaultValue="1" required />
+            <SubmitButton fullWidth>Add to cart</SubmitButton>
+          </ActionForm>
+        ) : (
+          <p className="font-bold">Out of stock.</p>
+        )}
+        <p className="text-xs text-muted">
+          Quantity prices apply when you buy for your company. VServe holds your payment and pays
+          the seller after delivery.
+        </p>
       </Card>
 
       <Card as="section" aria-labelledby="spec-h" className="flex flex-col gap-2">

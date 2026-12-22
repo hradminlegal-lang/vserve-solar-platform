@@ -1,6 +1,7 @@
 // paymongo-webhook: PayMongo calls this when a checkout session is paid. No JWT (PayMongo does not
 // send one): deploy with verify_jwt = false. The Paymongo-Signature header is checked with the
-// webhook secret (PAYMONGO_WEBHOOK_SECRET); record_payment stores the event id and ignores repeats.
+// webhook secret (PAYMONGO_WEBHOOK_SECRET); record_payment (bookings) and record_charge_payment (shop
+// orders, purchase orders, milestones) store the event and payment ids and ignore repeats.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { handleWebhook } from '../_shared/paymongo.ts';
 
@@ -19,6 +20,17 @@ Deno.serve(async (req) => {
     const r = await handleWebhook(raw, req.headers.get('paymongo-signature'), {
       secret: Deno.env.get('PAYMONGO_WEBHOOK_SECRET') ?? null,
       async record(e) {
+        if (e.chargeId) {
+          const { data, error } = await db.rpc('record_charge_payment', {
+            p_event: e.eventId,
+            p_charge: e.chargeId,
+            p_amount: e.amountCentavos,
+            p_payment: e.paymentId,
+            p_source: 'webhook',
+          });
+          if (error) throw new Error(`record_charge_payment ${error.code}`);
+          return data;
+        }
         const { data, error } = await db.rpc('record_payment', {
           p_event: e.eventId,
           p_booking: e.bookingId,

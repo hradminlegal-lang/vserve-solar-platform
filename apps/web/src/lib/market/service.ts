@@ -72,6 +72,8 @@ const listingJson = (i: ListingInput) => ({
   ships_from: i.shipsFrom,
   returns_policy: i.returnsPolicy,
   active: i.active,
+  delivery_fee_centavos: i.deliveryFeeCentavos,
+  pickup_ok: i.pickupOk,
 });
 
 class SupabaseMarket implements MarketService {
@@ -115,6 +117,8 @@ class SupabaseMarket implements MarketService {
         },
         soldByVserve: Boolean(r.sold_by_vserve),
         updatedAt: r.updated_at as string,
+        deliveryFeeCentavos: Number(r.delivery_fee_centavos ?? 0),
+        pickupOk: Boolean(r.pickup_ok),
       }),
     );
   }
@@ -145,6 +149,8 @@ class SupabaseMarket implements MarketService {
         returnsPolicy: r.returns_policy as string,
         active: Boolean(r.active),
         updatedAt: r.updated_at as string,
+        deliveryFeeCentavos: Number(r.delivery_fee_centavos ?? 0),
+        pickupOk: Boolean(r.pickup_ok),
       };
     });
   }
@@ -321,6 +327,8 @@ class FakeMarket implements MarketService {
         },
         soldByVserve: fakeShop.vserveCompanyId === c.id,
         updatedAt: l.updatedAt,
+        deliveryFeeCentavos: l.deliveryFeeCentavos,
+        pickupOk: l.pickupOk,
       });
     }
     return out;
@@ -345,6 +353,8 @@ class FakeMarket implements MarketService {
           returnsPolicy: l.returnsPolicy,
           active: l.active,
           updatedAt: l.updatedAt,
+          deliveryFeeCentavos: l.deliveryFeeCentavos,
+          pickupOk: l.pickupOk,
           category: p.category,
           brand: p.brand,
           model: p.model,

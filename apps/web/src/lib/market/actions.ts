@@ -53,7 +53,10 @@ export async function saveListingAction(_: FormState, f: FormData): Promise<Form
   if (!company) return err('Company not found.', values);
   const price = centavos(str(f, 'price'));
   const tiers = parseTiers(str(f, 'tiers'));
+  const fee = centavos(str(f, 'deliveryFee')) ?? 0;
   if (price === null || Number.isNaN(price)) return err('Enter the price in pesos.', values);
+  if (Number.isNaN(fee))
+    return err('Enter the delivery fee in pesos (0 for free delivery).', values);
   if (!tiers) return err('Write each quantity price on its own line, like “10: 9,500”.', values);
   const warranty = str(f, 'warranty');
   const parsed = ListingInputSchema.safeParse({
@@ -66,11 +69,14 @@ export async function saveListingAction(_: FormState, f: FormData): Promise<Form
     shipsFrom: str(f, 'shipsFrom'),
     returnsPolicy: str(f, 'returnsPolicy'),
     active: f.get('active') === 'on',
+    deliveryFeeCentavos: fee,
+    pickupOk: f.get('pickup') === 'on',
   });
   if (!parsed.success) {
     const i = parsed.error.issues[0];
     const field = String(i?.path[0] ?? '');
     const text: Record<string, string> = {
+      deliveryFeeCentavos: 'The delivery fee is ₱0 to ₱100,000.',
       stock: 'Stock is a whole number, 0 or more.',
       leadTimeDays: 'Lead time is 0 to 180 days.',
       warrantyYears: 'Warranty is 0 to 40 years.',

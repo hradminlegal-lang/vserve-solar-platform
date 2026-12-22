@@ -9,6 +9,7 @@ import { SubmitButton } from '@/components/submit-button';
 import { DEMO_SLUG, requireCompany } from '@/lib/companies/guard';
 import { deliveryAction, dispatchAction, markPaidAction } from '@/lib/parts/actions';
 import { getPartsService } from '@/lib/parts/service';
+import { payPurchaseOrderAction } from '@/lib/market/order-actions';
 import { PO_STATUS_TEXT } from '@/lib/parts/types';
 import { dateManila, peso } from '@/lib/quotes/format';
 
@@ -65,7 +66,11 @@ export default async function PoPage({
         <p>For: {po.rfqTitle}</p>
         <p role="status" className="font-bold print:hidden">
           {PO_STATUS_TEXT[po.status]}
-          {po.paymentStatus === 'paid' ? ' · paid' : ' · payment arranged directly (offline)'}
+          {po.paymentStatus === 'paid'
+            ? po.paymentNote === 'Paid online through VServe'
+              ? ' · paid online, held by VServe until delivery'
+              : ' · paid'
+            : ' · payment arranged directly (offline)'}
         </p>
       </header>
 
@@ -198,8 +203,19 @@ export default async function PoPage({
       {canPay ? (
         <Card className="flex flex-col gap-2 print:hidden">
           <h2 className="font-bold">Payment</h2>
+          <p className="text-sm">
+            Pay online through VServe: VServe holds the payment and pays the supplier, less a 5%
+            commission, after you confirm delivery.
+          </p>
+          <ActionForm
+            action={payPurchaseOrderAction}
+            hidden={{ poId: po.id, back: `/w/${slug}/parts/po/${po.id}` }}
+            label="Pay online"
+          >
+            <SubmitButton>Pay {peso(po.totalCentavos, true)} online</SubmitButton>
+          </ActionForm>
           <p className="text-sm text-muted">
-            Pay the supplier by bank transfer or your agreed terms, then record it here.
+            Or pay the supplier by bank transfer or your agreed terms, then record it here.
           </p>
           <ActionForm
             action={markPaidAction}
