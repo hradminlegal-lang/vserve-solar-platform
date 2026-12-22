@@ -18,6 +18,7 @@ import { fillTemplate } from '@/lib/crm/lead-form';
 import { band, BAND_LABELS, loadScoreSettings, scoreChecks } from '@/lib/crm/score';
 import { getFinanceService } from '@/lib/financing/service';
 import { requestMilestoneAction } from '@/lib/market/order-actions';
+import { getDeliveryService } from '@/lib/delivery/service';
 import { getOrderService } from '@/lib/market/orders';
 import { LOAN_STATUS, PENDING } from '@/lib/financing/types';
 import { getOnboardingService } from '@/lib/onboarding';
@@ -122,6 +123,7 @@ export default async function LeadPage({
   ]);
   const orderSvc = getOrderService();
   const contractId = (await orderSvc?.contractForLead(id)) ?? null;
+  const projectId = contractId ? await getDeliveryService()?.forContract(contractId) : null;
   const plan = contractId && orderSvc ? await orderSvc.projectPayments(contractId) : [];
   const canDesign = ['owner', 'admin', 'sales', 'engineer'].includes(company.myRole);
   const surveyStarted =
@@ -348,6 +350,14 @@ export default async function LeadPage({
           <h2 id="pay-h" className="text-lg font-bold">
             Project payments
           </h2>
+          {projectId ? (
+            <Link
+              href={`/w/${slug}/projects/${projectId}`}
+              className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+            >
+              Open the project
+            </Link>
+          ) : null}
           <p className="text-sm text-muted">
             Ask the customer to pay a milestone online. VServe holds it and pays you when the
             customer confirms the stage is done, or 7 days after you mark it done if nobody reports

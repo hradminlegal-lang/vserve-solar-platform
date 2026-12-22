@@ -55,6 +55,7 @@ export function isValidSlug(slug: string): boolean {
 /** Slugs that would clash with app routes or look official. */
 // Also every top-level page, because company landing pages live at /{slug}/get-solar.
 const RESERVED = new Set([
+  'r',
   'new',
   'demo',
   'admin',

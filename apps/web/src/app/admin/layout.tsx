@@ -41,6 +41,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               Orders and payouts
             </Link>
             <Link
+              href="/admin/referrals"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Referrals
+            </Link>
+            <Link
               href="/admin/financing"
               className="inline-flex min-h-12 items-center underline underline-offset-4"
             >

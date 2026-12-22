@@ -1,9 +1,11 @@
 import { Card, Chip, EmptyState, ErrorState, formatCentavos, WarningBanner } from '@vserve/ui';
+import Link from 'next/link';
 import { ActionForm } from '@/components/services/action-form';
 import { SubmitButton } from '@/components/submit-button';
 import { SalePanel } from '@/components/market/sale-panel';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { payMilestoneAction } from '@/lib/market/order-actions';
+import { getDeliveryService } from '@/lib/delivery/service';
 import { getOrderService, type MilestoneRow } from '@/lib/market/orders';
 
 export const metadata = { title: 'My projects', robots: { index: false } };
@@ -32,6 +34,10 @@ export default async function MyProjectsPage({
   if (!svc) return <ErrorState body="Payments are not switched on yet." />;
   const projects = await svc.myProjects();
   const plans = await Promise.all(projects.map((p) => svc.projectPayments(p.contractId)));
+  const delivery = getDeliveryService();
+  const ids = await Promise.all(
+    projects.map((p) => delivery?.forContract(p.contractId) ?? Promise.resolve(null)),
+  );
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <h1 className="font-display text-2xl font-extrabold">My projects</h1>
@@ -57,6 +63,14 @@ export default async function MyProjectsPage({
             <h2 className="text-lg font-bold">
               {p.companyName}: {p.optionName}
             </h2>
+            {ids[i] ? (
+              <Link
+                href={`/me/projects/${ids[i]}`}
+                className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+              >
+                Installation, permits and documents
+              </Link>
+            ) : null}
             <ul className="flex flex-col gap-2">
               {plans[i]!.map((m) => (
                 <li key={m.pos} className="flex flex-col gap-1 border-t border-line pt-2">

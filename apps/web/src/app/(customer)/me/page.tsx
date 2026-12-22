@@ -129,6 +129,12 @@ export default async function MePage() {
           My projects and payments
         </Link>
         <Link
+          href="/me/referrals"
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          Refer a friend
+        </Link>
+        <Link
           href="/me/orders"
           className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
         >

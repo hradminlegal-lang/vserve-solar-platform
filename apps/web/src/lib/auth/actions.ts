@@ -3,6 +3,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAccountService } from './index';
+import { claimReferralCookie } from '../referrals/claim';
 import { PENDING, pendingEmail } from './pending';
 import {
   normalizeCode,
@@ -45,6 +46,7 @@ export async function verifyCodeAction(form: FormData) {
   if (!res.ok) back({ step: 'code', error: res.reason === 'rate_limited' ? 'rate' : 'code', next });
   (await cookies()).delete({ name: PENDING, path: '/sign-in' });
   const account = await svc.getAccount();
+  await claimReferralCookie();
   if (!account?.privacyConsentAt) {
     redirect(`/sign-in/consent?${new URLSearchParams({ next }).toString()}`);
   }

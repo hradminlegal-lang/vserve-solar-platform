@@ -2,6 +2,9 @@ import { Card, WarningBanner } from '@vserve/ui';
 import Link from 'next/link';
 import { DetailsForm } from '@/components/company/details-form';
 import { LicenceForm } from '@/components/company/licence-form';
+import { ActionForm } from '@/components/services/action-form';
+import { companyReferralsAction } from '@/lib/referrals/actions';
+import { getReferralService } from '@/lib/referrals/service';
 import { SubmitButton } from '@/components/submit-button';
 import { removeLicenceAction } from '@/lib/companies/actions';
 import { requireCompany } from '@/lib/companies/guard';
@@ -57,6 +60,11 @@ export default async function SettingsPage({
     verification?.documents(company.id) ?? [],
     verification?.notices(company.id) ?? [],
     svc.team(company.id),
+  ]);
+  const referrals = getReferralService();
+  const [referralsOn, rates] = await Promise.all([
+    referrals?.companyEnabled(company.id) ?? false,
+    referrals?.rates() ?? null,
   ]);
   const memberName = new Map(team.map((m) => [m.memberId, m.fullName || m.email || 'Team member']));
   const submitted = new Set(documents.filter((d) => d.status !== 'rejected').map((d) => d.docType));
@@ -257,6 +265,35 @@ export default async function SettingsPage({
           />
         ) : null}
       </Card>
+
+      {rates ? (
+        <Card as="section" aria-labelledby="ref-h" className="flex flex-col gap-2">
+          <h2 id="ref-h" className="text-lg font-bold">
+            Referral programme
+          </h2>
+          <p>
+            {referralsOn ? 'You are in the programme.' : 'You are not in the programme.'} When a
+            referred customer’s job is finished and fully paid through VServe, the referrer’s reward
+            is taken from your last stage payment: {rates.tier1}% of the price without the battery,
+            or {rates.tier2}% to {rates.tier3}% for people who refer often.
+          </p>
+          <p className="text-sm text-muted">
+            It applies to proposals accepted after you join, and never to customers you already had.
+            Leaving does not change jobs already accepted.
+          </p>
+          {canEdit ? (
+            <ActionForm
+              action={companyReferralsAction}
+              hidden={{ companyId: company.id, slug, on: referralsOn ? 'no' : 'yes' }}
+              label="Referral programme"
+            >
+              <SubmitButton variant="secondary">
+                {referralsOn ? 'Leave the programme' : 'Join the programme'}
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
+        </Card>
+      ) : null}
     </div>
   );
 }
