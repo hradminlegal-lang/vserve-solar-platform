@@ -78,9 +78,11 @@ export default async function CompanyPage({ params }: Props) {
             ))}
           </ul>
         )}
-        <p className="text-sm text-muted">
-          VServe checked the licence numbers. Names are not shown here.
-        </p>
+        {c.licences.length ? (
+          <p className="text-sm text-muted">
+            VServe checked the licence numbers. Names are not shown here.
+          </p>
+        ) : null}
       </Card>
 
       <section aria-labelledby="work-h" className="flex flex-col gap-2">

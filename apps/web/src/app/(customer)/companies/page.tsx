@@ -17,17 +17,18 @@ export const metadata = {
 
 export default async function CompaniesPage() {
   const list = (await getVerificationService()?.publicCompanies()) ?? [];
+  const hasDemo = list.some((c) => isDemo(c.slug));
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-display text-2xl font-extrabold">Solar companies</h1>
       <p className="text-muted">
-        Every company here showed VServe its documents.{' '}
+        Every company here{hasDemo ? ', except the demo ones,' : ''} showed VServe its documents.{' '}
         <Link href="/trust/levels" className="underline underline-offset-4">
           What the levels mean
         </Link>
         .
       </p>
-      {list.some((c) => isDemo(c.slug)) ? <DemoBanner what="Companies" /> : null}
+      {hasDemo ? <DemoBanner what="Companies" /> : null}
       {list.length === 0 ? (
         <EmptyState
           title="No companies listed yet"

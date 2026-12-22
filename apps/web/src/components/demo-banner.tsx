@@ -4,7 +4,7 @@ import { Chip, WarningBanner } from '@vserve/ui';
 export function DemoBanner({ what }: { what: string }) {
   return (
     <WarningBanner tone="warn" title="Demo data">
-      <p>{what} marked “Demo” are samples. They are not real offers and cannot be ordered.</p>
+      <p>{what} marked “Demo” are samples. They are not real, and nothing here can be ordered.</p>
     </WarningBanner>
   );
 }
