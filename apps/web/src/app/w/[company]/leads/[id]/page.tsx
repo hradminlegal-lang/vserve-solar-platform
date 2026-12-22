@@ -1,3 +1,4 @@
+import { SalePanel } from '@/components/market/sale-panel';
 import { ActionForm } from '@/components/services/action-form';
 import { SubmitButton } from '@/components/submit-button';
 import { Card, Chip, EmptyState, formatCentavos, KeyValue, WarningBanner } from '@vserve/ui';
@@ -48,6 +49,8 @@ const MILESTONE_TEXT = {
   confirmed: 'confirmed by the customer',
   released: 'paid out to you',
   cancelled: 'cancelled',
+  disputed: 'in dispute',
+  refunded: 'refunded',
 } as const;
 const CHANNEL: Record<string, string> = {
   sms: 'SMS',
@@ -347,7 +350,8 @@ export default async function LeadPage({
           </h2>
           <p className="text-sm text-muted">
             Ask the customer to pay a milestone online. VServe holds it and pays you when the
-            customer confirms the stage is done. No commission on project payments.
+            customer confirms the stage is done, or 7 days after you mark it done if nobody reports
+            a problem. No commission on project payments.
           </p>
           <ul className="flex flex-col gap-2">
             {plan.map((m) => (
@@ -367,6 +371,16 @@ export default async function LeadPage({
                   >
                     <SubmitButton variant="secondary">Ask for payment</SubmitButton>
                   </ActionForm>
+                ) : null}
+                {m.milestoneId ? (
+                  <div className="w-full">
+                    <SalePanel
+                      kind="milestone"
+                      id={m.milestoneId}
+                      back={`/w/${slug}/leads/${id}`}
+                      title={`${m.label}: payment`}
+                    />
+                  </div>
                 ) : null}
               </li>
             ))}

@@ -4,6 +4,7 @@ import { ListingForm } from '@/components/market/listing-form';
 import { ShopProductForm } from '@/components/market/shop-product-form';
 import { DEMO_SLUG, requireCompany } from '@/lib/companies/guard';
 import { CATEGORIES, designReady, isDesignCategory } from '@/lib/catalog/specs';
+import { getSaleService } from '@/lib/market/sales';
 import { getMarketService } from '@/lib/market/service';
 
 export const metadata = { title: 'Store', robots: { index: false } };
@@ -46,6 +47,7 @@ export default async function StorePage({
       label: `${CATEGORIES[p.category]}: ${p.brand} ${p.model}${p.companyId ? ' (your product)' : ''}`,
     }));
 
+  const pct = await getSaleService()?.commissionPct();
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -108,6 +110,13 @@ export default async function StorePage({
             <h2 id="new-h" className="text-lg font-bold">
               List a product
             </h2>
+            {pct ? (
+              <p className="text-sm">
+                VServe holds each payment and pays you when the buyer confirms delivery, or 7 days
+                after you record delivery. It keeps {pct}% of the item total (not of the delivery
+                fee).
+              </p>
+            ) : null}
             <p className="text-sm text-muted">
               Panels, inverters and batteries come from the catalogue with complete datasheet
               values, so buyers can use them in designs. Add your own models under{' '}

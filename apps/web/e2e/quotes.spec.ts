@@ -95,6 +95,12 @@ test('quote from a signed design, send with a PIN, customer accepts, lead is won
   await page.goto(leadUrl);
   await expect(page.getByText('Proposal accepted: send the contract for signature')).toBeVisible();
   await expect(page.getByText(/Proposal accepted by Rosa Santos/)).toBeVisible();
+
+  // Prompt 17: the payment plan on the lead; paying online needs the customer's own account.
+  const plan = page.getByRole('region', { name: 'Project payments' });
+  await expect(plan.getByText(/not asked yet/)).toHaveCount(3);
+  await plan.getByRole('button', { name: 'Ask for payment' }).first().click();
+  await expect(plan.getByText(/no VServe account linked to this project/)).toBeVisible();
 });
 
 test('quote settings: milestones must add up to 100%', async ({ page }, info) => {

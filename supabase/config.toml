@@ -355,3 +355,6 @@ verify_jwt = false
 
 [functions.reconcile-payments]
 verify_jwt = false
+
+[functions.odoo-sync]
+verify_jwt = false

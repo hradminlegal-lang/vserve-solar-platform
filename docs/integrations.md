@@ -15,5 +15,5 @@ All third-party calls run server-side behind an interface (`packages/integration
 | SMS provider (PH sender ID) | Reminders; phone sign-in later (email sign-in for now) | later | Sender name registration |
 | Email (Resend or similar) | Proposals, notifications | 1 | SPF/DKIM per domain |
 | E-signature provider | Contracts | 3 | Choose one with valid electronic signatures under the PH E-Commerce Act; legal review |
-| Odoo | VServe's own listings, stock and orders | 4 | XML-RPC/JSON-RPC user with limited rights; retry queue |
+| Odoo | VServe's own listings, stock and orders | 4 | JSON-2 API (Odoo 19+) or JSON-RPC, user with limited rights; retry queue (`odoo-sync`) |
 | Google Open Buildings | Footprints where Solar API has none | 2 | Pre-load PH service-area tiles into PostGIS; footprint only |

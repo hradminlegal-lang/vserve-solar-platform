@@ -1,6 +1,6 @@
 # Holding and releasing marketplace payments with PayMongo
 
-Status: **note for the owner, waiting for OK** (prompt 17). Nothing here is built yet.
+Status: **option A approved by the owner on 2026-12-22 and built** (prompt 17, parts 2 and 3). The questions for PayMongo and counsel are still open.
 
 `docs/marketplace.md` asks for: payment held, released to the seller after delivery confirmation or 7 days without a dispute, commission deducted at release, refunds via API, project milestones on the same rails, "confirm with PayMongo and counsel how to structure this".
 
