@@ -1,3 +1,5 @@
+import { ActionForm } from '@/components/services/action-form';
+import { SubmitButton } from '@/components/submit-button';
 import { Card, Chip, EmptyState, formatCentavos, KeyValue, WarningBanner } from '@vserve/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,6 +16,8 @@ import { completeTaskAction } from '@/lib/crm/lead-actions';
 import { fillTemplate } from '@/lib/crm/lead-form';
 import { band, BAND_LABELS, loadScoreSettings, scoreChecks } from '@/lib/crm/score';
 import { getFinanceService } from '@/lib/financing/service';
+import { requestMilestoneAction } from '@/lib/market/order-actions';
+import { getOrderService } from '@/lib/market/orders';
 import { LOAN_STATUS, PENDING } from '@/lib/financing/types';
 import { getOnboardingService } from '@/lib/onboarding';
 import { getSurveyService } from '@/lib/survey/service';
@@ -37,6 +41,14 @@ const dash = (v: string | number | null | undefined) =>
   v === null || v === undefined || v === '' ? '—' : String(v);
 const money = (c: number | null) => (c === null ? '—' : formatCentavos(c));
 const BAND_TONE = { hot: 'good', warm: 'sun', cold: 'neutral' } as const;
+const MILESTONE_TEXT = {
+  not_requested: 'not asked yet',
+  requested: 'asked, not paid',
+  paid: 'paid, held by VServe',
+  confirmed: 'confirmed by the customer',
+  released: 'paid out to you',
+  cancelled: 'cancelled',
+} as const;
 const CHANNEL: Record<string, string> = {
   sms: 'SMS',
   email: 'Email',
@@ -105,6 +117,9 @@ export default async function LeadPage({
     getQuoteService()!.signedVersions(id),
     getFinanceService()?.leadLoans(id) ?? Promise.resolve([]),
   ]);
+  const orderSvc = getOrderService();
+  const contractId = (await orderSvc?.contractForLead(id)) ?? null;
+  const plan = contractId && orderSvc ? await orderSvc.projectPayments(contractId) : [];
   const canDesign = ['owner', 'admin', 'sales', 'engineer'].includes(company.myRole);
   const surveyStarted =
     survey && (Object.keys(survey.values).length > 0 || survey.photos.length > 0);
@@ -324,6 +339,40 @@ export default async function LeadPage({
           </a>
         ) : null}
       </Card>
+
+      {contractId && plan.length ? (
+        <Card as="section" className="flex flex-col gap-2" aria-labelledby="pay-h">
+          <h2 id="pay-h" className="text-lg font-bold">
+            Project payments
+          </h2>
+          <p className="text-sm text-muted">
+            Ask the customer to pay a milestone online. VServe holds it and pays you when the
+            customer confirms the stage is done. No commission on project payments.
+          </p>
+          <ul className="flex flex-col gap-2">
+            {plan.map((m) => (
+              <li
+                key={m.pos}
+                className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2"
+              >
+                <span>
+                  {m.label} ({m.pct}%): {formatCentavos(m.amountCentavos)} ·{' '}
+                  <span className="font-bold">{MILESTONE_TEXT[m.status]}</span>
+                </span>
+                {m.status === 'not_requested' ? (
+                  <ActionForm
+                    action={requestMilestoneAction}
+                    hidden={{ contractId, pos: String(m.pos), back: `/w/${slug}/leads/${id}` }}
+                    label={`Ask for the ${m.label} payment`}
+                  >
+                    <SubmitButton variant="secondary">Ask for payment</SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {loans.length ? (
         <Card as="section" className="flex flex-col gap-2" aria-labelledby="loans-h">

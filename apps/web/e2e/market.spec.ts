@@ -96,7 +96,14 @@ async function verifiedSeller(
   return page;
 }
 
-async function list(page: Page, slug: string, product: RegExp, price: string, tiers = '') {
+async function list(
+  page: Page,
+  slug: string,
+  product: RegExp,
+  price: string,
+  tiers = '',
+  deliveryFee = '',
+) {
   await page.goto(`/w/${slug}/store`);
   const f = page.getByRole('form', { name: 'New listing' });
   await f.getByLabel('Product').selectOption({
@@ -112,6 +119,7 @@ async function list(page: Page, slug: string, product: RegExp, price: string, ti
   await f.getByLabel('Items in stock').fill('40');
   await f.getByLabel('Days to ship').fill('3');
   await f.getByLabel('Ships from (city)').fill('Cabuyao, Laguna');
+  if (deliveryFee) await f.getByLabel('Delivery fee per order (₱, 0 if free)').fill(deliveryFee);
   await f
     .getByLabel('Returns policy (shown to buyers)')
     .fill('Returns within 7 days if unopened and undamaged.');
@@ -203,4 +211,77 @@ test('Verified sellers list equipment; buyers search, compare and see "Sold by V
   // The cable is not listed yet, so the shop does not show it.
   await buyer.goto(`/shop?q=${tag}-PV6`);
   await expect(buyer.getByText('No matches')).toBeVisible();
+});
+
+test('A buyer pays for a cart through VServe; the seller sees the paid order', async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const tag = unique('pay');
+  const admin = await (await browser.newContext()).newPage();
+  await signIn(admin, `${unique('staff')}@admin.vserve.test`, '/admin/verifications');
+  const slug = `${tag}-s`;
+  const seller = await verifiedSeller(browser, admin, slug, `Seller ${tag}`, `${tag}-P600`);
+  await list(seller, slug, new RegExp(`${tag}-P600`), '9000', '', '1500');
+
+  // Signed out, "Add to cart" asks the buyer to sign in first.
+  const buyer = await (await browser.newContext()).newPage();
+  await buyer.goto(`/shop?q=${tag}`);
+  await buyer.goto(
+    (await buyer
+      .getByRole('form', { name: 'Results' })
+      .getByRole('listitem')
+      .first()
+      .getByRole('link')
+      .first()
+      .getAttribute('href'))!,
+  );
+  const listingUrl = buyer.url();
+  await expect(buyer.getByText(/Delivery: ₱1,500 per order/)).toBeVisible();
+  await signIn(buyer, `${unique('buyer')}@example.com`, new URL(listingUrl).pathname);
+  await buyer.getByLabel('Quantity').fill('2');
+  await buyer.getByRole('button', { name: 'Add to cart' }).click();
+  await buyer.waitForURL(/\/cart$/);
+  await expect(buyer.getByRole('region', { name: `From Seller ${tag}` })).toContainText('₱18,000');
+  await axe(buyer);
+
+  // A bad phone number first, then a good one.
+  const form = buyer.getByRole('form', { name: 'Checkout' });
+  await form.getByLabel(/Delivery address/).fill('12 Mabini St, Brgy. Pulo, Cabuyao, Laguna');
+  await form.getByLabel('Mobile number').fill('12345');
+  await form.getByRole('button', { name: 'Continue to payment' }).click();
+  await expect(buyer.getByText(/mobile number/i).first()).toBeVisible();
+  await form.getByLabel('Mobile number').fill('0917 123 4567');
+  await form.getByRole('button', { name: 'Continue to payment' }).click();
+  await buyer.waitForURL(/\/checkout\//);
+  await expect(buyer.getByRole('heading', { name: 'Pay ₱19,500.00' })).toBeVisible();
+  await axe(buyer);
+  await buyer.getByRole('button', { name: 'Pay (test)' }).click();
+  await buyer.waitForURL(/\/me\/orders\?paid=1/);
+  await expect(buyer.getByText('Paid, to ship').first()).toBeVisible();
+  await axe(buyer);
+
+  // The seller sees it, with the buyer's delivery details.
+  await seller.goto(`/w/${slug}/store`);
+  await seller.getByRole('link', { name: 'Shop orders' }).click();
+  await seller.waitForURL(/store\/orders$/);
+  await expect(seller.getByText('Paid, to ship').first()).toBeVisible();
+  await seller
+    .getByRole('link', { name: /^VS-\d{6}$/ })
+    .first()
+    .click();
+  await expect(seller.getByText('12 Mabini St, Brgy. Pulo, Cabuyao, Laguna')).toBeVisible();
+  await expect(seller.getByText('₱19,500').first()).toBeVisible();
+  await axe(seller);
+});
+
+test('A customer with no accepted proposal sees an empty project payments page', async ({
+  page,
+}) => {
+  await signIn(page, `${unique('cust')}@example.com`, '/me/projects');
+  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await page.goto('/me');
+  await expect(page.getByRole('link', { name: 'My shop orders' })).toBeVisible();
+  await page.goto('/me/orders');
+  await axe(page);
 });

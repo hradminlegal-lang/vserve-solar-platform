@@ -123,6 +123,18 @@ export default async function MePage() {
       <Card className="flex flex-col gap-1">
         <h2 className="font-bold">Paying for solar</h2>
         <Link
+          href="/me/projects"
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          My projects and payments
+        </Link>
+        <Link
+          href="/me/orders"
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          My shop orders
+        </Link>
+        <Link
           href="/me/loans"
           className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
         >

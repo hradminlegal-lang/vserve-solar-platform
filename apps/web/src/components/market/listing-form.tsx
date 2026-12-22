@@ -82,6 +82,17 @@ export function ListingForm({
             maxLength={120}
             defaultValue={v.shipsFrom ?? l?.shipsFrom}
           />
+          <Input
+            name="deliveryFee"
+            label="Delivery fee per order (₱, 0 if free)"
+            inputMode="decimal"
+            defaultValue={v.deliveryFee ?? (l ? pesos(l.deliveryFeeCentavos) : '0')}
+          />
+          <Checkbox
+            name="pickup"
+            label="Buyers can pick up for free"
+            defaultChecked={v.pickup ? v.pickup === 'on' : (l?.pickupOk ?? false)}
+          />
           <TextArea
             name="returnsPolicy"
             label="Returns policy (shown to buyers)"

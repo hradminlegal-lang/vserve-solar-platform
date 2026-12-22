@@ -52,7 +52,10 @@ export interface PaidEvent {
   eventId: string;
   livemode: boolean;
   sessionId: string;
+  /** A technician booking (prompt 13 marketplace); empty for charges. */
   bookingId: string;
+  /** A charge: shop order, parts purchase order or project milestone (prompt 17); empty for bookings. */
+  chargeId: string;
   paymentId: string;
   amountCentavos: number;
 }
@@ -70,15 +73,17 @@ export function parsePaidEvent(
   const session = obj(attrs.data);
   const sa = obj(session.attributes);
   const meta = obj(sa.metadata);
-  const bookingId =
-    typeof meta.booking_id === 'string'
+  const chargeId = typeof meta.charge_id === 'string' ? meta.charge_id : '';
+  const bookingId = chargeId
+    ? ''
+    : typeof meta.booking_id === 'string'
       ? meta.booking_id
       : typeof sa.reference_number === 'string'
         ? sa.reference_number
         : '';
   const payments = Array.isArray(sa.payments) ? sa.payments.map(obj) : [];
   const paid = payments.find((p) => obj(p.attributes).status === 'paid');
-  if (!paid || typeof session.id !== 'string' || !bookingId)
+  if (!paid || typeof session.id !== 'string' || (!bookingId && !chargeId))
     return { type: attrs.type, livemode, paid: null };
   const amount = Number(obj(paid.attributes).amount);
   return {
@@ -89,6 +94,7 @@ export function parsePaidEvent(
       livemode,
       sessionId: session.id,
       bookingId,
+      chargeId,
       paymentId: String(paid.id ?? ''),
       amountCentavos: Number.isInteger(amount) ? amount : 0,
     },
@@ -122,12 +128,86 @@ export function checkoutBody(i: {
   };
 }
 
+/** Hosted Checkout v2 session for one charge (shop order, purchase order or project milestone). */
+export function chargeCheckoutBody(i: {
+  chargeId: string;
+  description: string;
+  amountCentavos: number;
+  successUrl: string;
+  cancelUrl: string;
+}) {
+  return {
+    data: {
+      attributes: {
+        line_items: [
+          { name: i.description, amount: i.amountCentavos, currency: 'PHP', quantity: 1 },
+        ],
+        payment_method_types: ['qrph', 'gcash', 'paymaya', 'card'],
+        success_url: i.successUrl,
+        cancel_url: i.cancelUrl,
+        reference_number: i.chargeId,
+        send_email_receipt: true,
+        metadata: { charge_id: i.chargeId },
+      },
+    },
+  };
+}
+
+/**
+ * Reconciliation: the paid payment in a checkout session fetched from PayMongo
+ * (GET /v1/checkout_sessions/{id}), or null while it is unpaid.
+ */
+export function paidFromSession(
+  body: unknown,
+): { paymentId: string; amountCentavos: number } | null {
+  const sa = obj(obj(obj(body).data).attributes);
+  const payments = Array.isArray(sa.payments) ? sa.payments.map(obj) : [];
+  const paid = payments.find((p) => obj(p.attributes).status === 'paid');
+  if (!paid || typeof paid.id !== 'string') return null;
+  const amount = Number(obj(paid.attributes).amount);
+  return Number.isInteger(amount) && amount > 0
+    ? { paymentId: paid.id, amountCentavos: amount }
+    : null;
+}
+
+export interface ReconcileDeps {
+  /** Charges with a session that are still pending after 15 minutes, or expired in the last day. */
+  unsettled(): Promise<{ id: string; session_id: string }[]>;
+  /** GET /v1/checkout_sessions/{id}; null when PayMongo did not answer. */
+  fetchSession(sessionId: string): Promise<unknown | null>;
+  record(chargeId: string, paymentId: string, amountCentavos: number): Promise<string>;
+  log(msg: string): void;
+}
+
+/** Finds payments the webhook missed and records them (deduplicated by payment id in the database). */
+export async function reconcile(d: ReconcileDeps): Promise<{ checked: number; recorded: number }> {
+  let checked = 0;
+  let recorded = 0;
+  for (const c of await d.unsettled()) {
+    checked++;
+    const body = await d.fetchSession(c.session_id);
+    const paid = body ? paidFromSession(body) : null;
+    if (!paid) continue;
+    const r = await d.record(c.id, paid.paymentId, paid.amountCentavos);
+    if (r === 'recorded') recorded++;
+    d.log(`reconcile-payments: ${r}`);
+  }
+  return { checked, recorded };
+}
+
 export interface WebhookDeps {
   secret: string | null;
-  /** Calls record_payment; returns what the database did. */
+  /** Calls record_payment or record_charge_payment; returns what the database did. */
   record(
     e: PaidEvent,
-  ): Promise<'recorded' | 'duplicate' | 'refund_due' | 'unknown_booking' | 'amount_mismatch'>;
+  ): Promise<
+    | 'recorded'
+    | 'duplicate'
+    | 'refund_due'
+    | 'unknown_booking'
+    | 'unknown_charge'
+    | 'amount_mismatch'
+  >;
   log(msg: string): void;
 }
 

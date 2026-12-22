@@ -28,6 +28,8 @@ const listing = (id: string, p: Partial<MarketListing> = {}): MarketListing => (
   },
   soldByVserve: false,
   updatedAt: '2026-12-22T00:00:00Z',
+  deliveryFeeCentavos: 0,
+  pickupOk: false,
   ...p,
 });
 

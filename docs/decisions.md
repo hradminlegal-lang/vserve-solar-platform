@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-28 — Equipment marketplace, part 2: cart, checkout and payments (prompt 17)
+
+- **Owner's choices (2026-12-22):** each seller sets a delivery fee per order (`listings.delivery_fee_centavos`) and can offer free pickup (`pickup_ok`); purchase orders paid online carry the same 5% commission as shop orders; project milestone payments carry **no** commission.
+- Cart (`cart_items`, `cart_set`): signed-in buyers only. Checkout (`checkout_cart`) makes one order per seller in one charge. Prices come from the listing at checkout (quantity prices only when buying for a company the buyer belongs to); delivery fee = the highest fee among that seller's items, 0 for pickup. Stock is taken at checkout and put back if the charge is not paid within 60 minutes (`marketplace.payment_minutes`, `charges_tick` cron every 5 minutes). Order numbers `VS-000001`.
+- One payment path for everything (`charges`): shop orders, parts purchase orders (`pay_purchase_order`, owner or admin of the buyer) and project milestones (`request_milestone_payment` by the installer's owner, admin or sales; amounts from the accepted proposal's payment plan; `pay_milestone` by the customer). The PayMongo checkout session carries the charge id.
+- A charge is marked paid only by `record_charge_payment`, called by the signed webhook (event id stored, duplicates ignored) or by the `reconcile-payments` job (every 15 minutes, asks PayMongo about unpaid sessions, so a missed webhook is caught). Each PayMongo payment counts once (`charge_payments`). A payment for the wrong amount, for an expired charge or a second payment for the same charge is recorded and added to `refund_due` for staff; it never marks anything paid.
+- Release to sellers, payouts, disputes, refunds and the Odoo sync come in part 3.
+
 ## 2026-12-27 — Equipment marketplace, part 1: catalogue and listings (prompt 17)
 
 - **Owner's choices (2026-12-22):** payments are held by VServe and paid out to sellers (option A in `docs/paymongo-holds.md`, built so PayMongo Platforms can replace it); commission **5%** of each sale (`marketplace.commission_pct`, deducted at release); sellers must be **Verified or Pro** (`marketplace.seller_min_level`); project milestone payments use the same rails. Legal review of holding sellers' money is still needed before third-party sales go live.

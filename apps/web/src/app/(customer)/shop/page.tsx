@@ -30,7 +30,15 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-2xl font-extrabold">Shop</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="font-display text-2xl font-extrabold">Shop</h1>
+        <Link
+          href="/cart"
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          Cart
+        </Link>
+      </div>
       <form method="get" className="flex flex-col gap-3" aria-label="Search the shop">
         <Input name="q" label="Search brand or model" defaultValue={q} autoComplete="off" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
