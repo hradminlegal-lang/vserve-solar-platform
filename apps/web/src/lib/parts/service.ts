@@ -98,6 +98,7 @@ const MESSAGES: Record<string, string> = {
   'order already dispatched': 'This order was already dispatched.',
   'order already delivered': 'This order was already delivered.',
   'write who received the delivery': 'Write who received the delivery.',
+  'this order is already paid': 'This order is already paid.',
   'add a photo of the delivery': 'Add a photo of the delivery.',
   'write the payment reference': 'Write the payment reference.',
 };
@@ -1231,6 +1232,7 @@ class FakeParts implements PartsService {
     if (r !== 'owner' && r !== 'admin')
       return fail('only the owner or an admin can record payments');
     if (note.trim().length < 3) return fail('write the payment reference');
+    if (p.paymentStatus !== 'offline') return fail('this order is already paid');
     p.paymentStatus = 'paid';
     p.paymentNote = note.trim();
     return ok(undefined);

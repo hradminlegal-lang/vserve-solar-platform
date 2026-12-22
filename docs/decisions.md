@@ -2,6 +2,16 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-29 — Equipment marketplace, part 3: shipping, release, disputes, refunds and Odoo (prompt 17)
+
+- **Owner's choices (2026-12-22):** a project stage is released when the customer confirms, or 7 days after the installer marks it done with no dispute (same as shop orders); buyer or seller can cancel a paid shop order before it ships, with an automatic full refund; after a partial refund the 5% commission is taken on what the seller keeps; "Sold by VServe" orders become **draft quotations** in Odoo.
+- Shipping (`ship_order`): one distinct serial per panel, inverter and battery (`shipments`, `shipment_serials`). The seller then records delivery, which starts the 7 days (`marketplace.release_days`). A purchase order is released when the buyer confirms delivery with the photo and serials, or 7 days after the supplier records delivery.
+- One way out for held money (`settle_sale`): refund part or all, the rest to the seller less commission. Commission is on the item total, never the delivery fee, and never on project stages. VServe's own sales get no payout. `sales_release_tick` runs every 15 minutes.
+- Payouts (`sale_payouts`) are a list for VServe staff on `/admin/sales`: send by bank, write the reference. Only the seller and VServe see the commission.
+- Disputes (`sale_disputes`): either side, with a reason and up to 5 photos, while the money is held. The clock stops; an admin sets the refund and writes why within 7 days (`marketplace.dispute_days`); logged to `audit_log`. A review of that installer waits while a project dispute is open. The page tells staff when a seller has 3 upheld disputes in 12 months.
+- Refunds (`sale_refunds`) go through the PayMongo API in the `reconcile-payments` function. Each is claimed first and never sent twice: if PayMongo's answer is lost, it waits for a person. **QR Ph refunds are a link the buyer must open within 3 days**; it is emailed to the payer only and never stored where the seller can read it. Payments that were late, doubled or the wrong amount now get a refund row by themselves.
+- Odoo (`odoo-sync` function, every 15 minutes): each VServe listing can have an Odoo SKU (internal reference). Paid orders go through a retry queue (`odoo_jobs`: 8 tries, then staff). A retry finds the first quotation by our order number, so there is never a second one. Cancelled orders get a note on the quotation; nothing is confirmed, cancelled or deleted in Odoo. Stock = Odoo's free quantity less units in open shop orders, because draft quotations reserve nothing. Odoo 19+ uses the JSON-2 API; set `ODOO_LOGIN` for older versions (JSON-RPC). Not yet tried against a real Odoo.
+
 ## 2026-12-28 — Equipment marketplace, part 2: cart, checkout and payments (prompt 17)
 
 - **Owner's choices (2026-12-22):** each seller sets a delivery fee per order (`listings.delivery_fee_centavos`) and can offer free pickup (`pickup_ok`); purchase orders paid online carry the same 5% commission as shop orders; project milestone payments carry **no** commission.

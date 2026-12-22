@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { TextArea } from '@/components/crm/lead/text-area';
 import { ActionForm } from '@/components/services/action-form';
+import { SalePanel } from '@/components/market/sale-panel';
 import { PrintButton } from '@/components/studio/print-button';
 import { SubmitButton } from '@/components/submit-button';
 import { DEMO_SLUG, requireCompany } from '@/lib/companies/guard';
 import { deliveryAction, dispatchAction, markPaidAction } from '@/lib/parts/actions';
 import { getPartsService } from '@/lib/parts/service';
+import { getSaleService } from '@/lib/market/sales';
 import { payPurchaseOrderAction } from '@/lib/market/order-actions';
 import { PO_STATUS_TEXT } from '@/lib/parts/types';
 import { dateManila, peso } from '@/lib/quotes/format';
@@ -44,6 +46,7 @@ export default async function PoPage({
     ['issued', 'dispatched'].includes(po.status);
   const canPay =
     po.role === 'buyer' && ['owner', 'admin'].includes(role) && po.paymentStatus === 'offline';
+  const pct = canPay ? await getSaleService()?.commissionPct() : null;
   const serialLines = po.lines.filter((l) => l.needsSerials);
 
   return (
@@ -68,7 +71,7 @@ export default async function PoPage({
           {PO_STATUS_TEXT[po.status]}
           {po.paymentStatus === 'paid'
             ? po.paymentNote === 'Paid online through VServe'
-              ? ' · paid online, held by VServe until delivery'
+              ? ' · paid online through VServe'
               : ' · paid'
             : ' · payment arranged directly (offline)'}
         </p>
@@ -154,6 +157,14 @@ export default async function PoPage({
       ) : null}
       {po.paymentNote ? <p className="text-sm">Payment reference: {po.paymentNote}</p> : null}
 
+      <SalePanel
+        kind="po"
+        id={po.id}
+        back={`/w/${slug}/parts/po/${po.id}`}
+        title="Payment held by VServe"
+        dispatched={po.status === 'dispatched'}
+      />
+
       {canDispatch ? (
         <Card className="flex flex-col gap-2 print:hidden">
           <h2 className="font-bold">Dispatch</h2>
@@ -204,8 +215,8 @@ export default async function PoPage({
         <Card className="flex flex-col gap-2 print:hidden">
           <h2 className="font-bold">Payment</h2>
           <p className="text-sm">
-            Pay online through VServe: VServe holds the payment and pays the supplier, less a 5%
-            commission, after you confirm delivery.
+            Pay online through VServe. VServe holds the payment and pays the supplier when you
+            confirm delivery{pct ? `, less a ${pct}% commission on the items` : ''}.
           </p>
           <ActionForm
             action={payPurchaseOrderAction}

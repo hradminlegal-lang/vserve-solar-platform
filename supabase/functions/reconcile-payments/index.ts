@@ -2,8 +2,10 @@
 // checkout sessions still unpaid in our records, and records any payment the webhook missed.
 // No JWT: deploy with verify_jwt = false. Needs PAYMONGO_SECRET_KEY. Each payment is counted once
 // (record_charge_payment deduplicates by PayMongo payment id), so a late webhook does nothing.
+// It then sends refunds that are waiting and checks the ones PayMongo is still working on.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { PAYMONGO_API, reconcile } from '../_shared/paymongo.ts';
+import { refundApi, type RefundJob, sendRefunds } from '../_shared/refunds.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('method', { status: 405 });
@@ -48,7 +50,28 @@ Deno.serve(async (req) => {
       },
       log: (m) => console.log(m),
     });
-    return new Response(JSON.stringify(r), {
+    const rpc = async <T>(fn: string, args: Record<string, unknown> = {}) => {
+      const { data, error } = await db.rpc(fn, args);
+      if (error) throw new Error(`${fn} ${error.code}`);
+      return data as T;
+    };
+    const refunds = await sendRefunds({
+      api: refundApi(key),
+      claim: async () => (await rpc<RefundJob[] | null>('claim_refunds')) ?? [],
+      inProgress: async () =>
+        (await rpc<{ id: string; provider_refund_id: string }[] | null>('refunds_in_progress')) ??
+        [],
+      finish: (id, status, refundId, error, claimLink) =>
+        rpc('finish_refund', {
+          p_id: id,
+          p_status: status,
+          p_provider_id: refundId,
+          p_error: error,
+          p_claim_link: claimLink ?? null,
+        }),
+      log: (m) => console.log(m),
+    });
+    return new Response(JSON.stringify({ ...r, refunds }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     });

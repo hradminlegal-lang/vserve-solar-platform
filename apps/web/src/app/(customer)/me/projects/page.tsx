@@ -1,6 +1,7 @@
 import { Card, Chip, EmptyState, ErrorState, formatCentavos, WarningBanner } from '@vserve/ui';
 import { ActionForm } from '@/components/services/action-form';
 import { SubmitButton } from '@/components/submit-button';
+import { SalePanel } from '@/components/market/sale-panel';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { payMilestoneAction } from '@/lib/market/order-actions';
 import { getOrderService, type MilestoneRow } from '@/lib/market/orders';
@@ -15,6 +16,8 @@ const STATUS: Record<MilestoneRow['status'], string> = {
   confirmed: 'Confirmed',
   released: 'Paid to the installer',
   cancelled: 'Cancelled',
+  disputed: 'In dispute',
+  refunded: 'Refunded',
 };
 
 /** The customer's installed-system projects and their payment milestones. */
@@ -82,6 +85,14 @@ export default async function MyProjectsPage({
                     >
                       <SubmitButton>Pay {formatCentavos(m.amountCentavos)}</SubmitButton>
                     </ActionForm>
+                  ) : null}
+                  {m.milestoneId ? (
+                    <SalePanel
+                      kind="milestone"
+                      id={m.milestoneId}
+                      back="/me/projects"
+                      title={`${m.label}: payment`}
+                    />
                   ) : null}
                 </li>
               ))}

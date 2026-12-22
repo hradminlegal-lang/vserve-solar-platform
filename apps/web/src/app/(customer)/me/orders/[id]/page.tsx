@@ -2,6 +2,7 @@ import { ErrorState } from '@vserve/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { OrderView } from '@/components/market/order-view';
+import { SalePanel } from '@/components/market/sale-panel';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { getOrderService } from '@/lib/market/orders';
 
@@ -25,6 +26,13 @@ export default async function MyOrderPage({ params }: { params: Promise<{ id: st
         ← My orders
       </Link>
       <OrderView o={o} as="buyer" />
+      <SalePanel
+        kind="order"
+        id={o.id}
+        back={`/me/orders/${o.id}`}
+        title="Delivery and payment"
+        pickup={o.fulfilment === 'pickup'}
+      />
       {o.status === 'pending_payment' ? (
         <Link
           href={`/checkout/${o.chargeId}`}

@@ -15,6 +15,7 @@ const FLAG: Record<string, string> = {
   profanity: 'bad language',
   duplicate_text: 'same text as another review',
   new_account: 'account under 7 days old',
+  open_dispute: 'a dispute on this project is open',
 };
 
 export default async function MarketplaceAdminPage() {

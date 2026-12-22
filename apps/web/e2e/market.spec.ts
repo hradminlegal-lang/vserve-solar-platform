@@ -66,11 +66,15 @@ async function verifiedSeller(
     await approve.first().click();
   }
   await expect(approve).toHaveCount(0);
-  await admin.reload();
+  await admin.reload({ waitUntil: 'networkidle' });
   await admin.getByLabel('Level').selectOption('verified');
   await admin.getByLabel('Reason (shown to the company)').fill('Documents checked');
   await admin.getByRole('button', { name: 'Save level' }).click();
-  await expect(admin.getByText('Level saved. The company has been told.')).toBeVisible();
+  // Read it back from the server: the message can be missed when the page was just loaded.
+  await expect(async () => {
+    await admin.reload();
+    await expect(admin.getByLabel('Level')).toHaveValue('verified', { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
 
   // A panel model with complete datasheet values (the design studio's catalogue).
   await page.goto(`/w/${slug}/designs/panels`);
@@ -94,6 +98,11 @@ async function verifiedSeller(
   await f.getByRole('button', { name: 'Add panel model' }).click();
   await expect(page.getByText(`Sun ${model} added.`)).toBeVisible();
   return page;
+}
+
+/** Opens a link by its address: clicks fired while a page is still loading can be lost. */
+async function open(page: Page, name: string | RegExp) {
+  await page.goto((await page.getByRole('link', { name }).first().getAttribute('href'))!);
 }
 
 async function list(
@@ -174,6 +183,14 @@ test('Verified sellers list equipment; buyers search, compare and see "Sold by V
   await admin.getByLabel('Company web address (blank to clear)').fill(vSlug);
   await admin.getByRole('button', { name: 'Save' }).click();
   await expect(admin.getByText('Saved. Its listings now show “Sold by VServe”.')).toBeVisible();
+
+  // VServe's own listing has an Odoo SKU; other sellers do not see the field.
+  await v.goto(`/w/${vSlug}/store`);
+  await v.goto((await v.getByRole('link', { name: `Sun ${tag}-V600` }).getAttribute('href'))!);
+  await v.getByLabel(/^Internal reference/).fill('PNL-600');
+  await v.getByRole('button', { name: 'Save SKU' }).click();
+  await expect(v.getByText('Odoo SKU saved.')).toBeVisible();
+  await axe(v);
 
   // A buyer (no sign-in) searches, sees ₱/W and the label, opens a listing and compares.
   const buyer = await (await browser.newContext()).newPage();
@@ -263,16 +280,90 @@ test('A buyer pays for a cart through VServe; the seller sees the paid order', a
 
   // The seller sees it, with the buyer's delivery details.
   await seller.goto(`/w/${slug}/store`);
-  await seller.getByRole('link', { name: 'Shop orders' }).click();
-  await seller.waitForURL(/store\/orders$/);
+  await open(seller, 'Shop orders');
   await expect(seller.getByText('Paid, to ship').first()).toBeVisible();
-  await seller
-    .getByRole('link', { name: /^VS-\d{6}$/ })
-    .first()
-    .click();
+  await open(seller, /^VS-\d{6}$/);
   await expect(seller.getByText('12 Mabini St, Brgy. Pulo, Cabuyao, Laguna')).toBeVisible();
   await expect(seller.getByText('₱19,500').first()).toBeVisible();
   await axe(seller);
+
+  // Prompt 17 part 3: ship with one serial per panel; a missing serial keeps what was typed.
+  const serials = seller.getByLabel(/^Serial numbers: /);
+  await serials.fill('SN-1');
+  await seller.getByLabel(/^Courier and tracking/).fill('LBC 778');
+  await seller.getByRole('button', { name: 'Mark as shipped' }).click();
+  await expect(seller.getByText(/^Enter 2 serial numbers for /)).toBeVisible();
+  await expect(serials).toHaveValue('SN-1');
+  await serials.fill('SN-1\nSN-2');
+  await seller.getByRole('button', { name: 'Mark as shipped' }).click();
+  await expect(seller.getByText(/^Shipped .* · LBC 778$/)).toBeVisible();
+  await seller.getByRole('button', { name: 'I delivered it' }).click();
+  await expect(seller.getByText('Waiting for the buyer')).toBeVisible();
+
+  // The buyer sees the serials and reports a problem; the payment stops.
+  await open(buyer, /^VS-\d{6} from/);
+  await expect(buyer.getByText(/serials: SN-1, SN-2$/)).toBeVisible();
+  await expect(buyer.getByText(/^Confirm, or report a problem before/)).toBeVisible();
+  await buyer.getByText('Report a problem', { exact: true }).click();
+  await buyer.getByLabel('What is wrong?').fill('One panel arrived with cracked glass.');
+  await axe(buyer);
+  await buyer.getByRole('button', { name: 'Send to VServe' }).click();
+  await expect(buyer.getByText(/^VServe decides by/)).toBeVisible();
+  await expect(buyer.getByText(/commission/)).toHaveCount(0);
+
+  // VServe decides on a partial refund: 5% of the ₱9,000 of items the seller keeps.
+  await admin.goto('/admin/sales');
+  const decide = admin.getByRole('form', { name: /^Decide Order VS-/ }).last();
+  await decide.getByLabel(/^Refund to the buyer/).fill('9,000');
+  await decide.getByLabel(/^What you decided/).fill('One of two panels was cracked in transit.');
+  await axe(admin);
+  await decide.getByRole('button', { name: 'Save decision' }).click();
+  await expect(admin.getByText(`Seller ${tag}: ₱10,050.00`)).toBeVisible();
+  await seller.reload();
+  await expect(seller.getByText(/₱10,500\.00 less ₱450\.00 commission/)).toBeVisible();
+  await axe(seller);
+  await buyer.reload();
+  await expect(buyer.getByText(/^Refund to the buyer: ₱9,000/)).toBeVisible();
+
+  // Staff send the payout and write the reference; the seller sees it.
+  const payout = admin
+    .getByRole('main')
+    .locator('div', { has: admin.getByText(`Seller ${tag}: ₱10,050.00`) })
+    .last();
+  await payout.getByLabel('Transfer reference').fill('BPI 5521');
+  await payout.getByRole('button', { name: 'Mark as sent' }).click();
+  await expect(admin.getByText(`Seller ${tag}: ₱10,050.00`)).toHaveCount(0);
+  await seller.reload();
+  await expect(seller.getByText(/reference BPI 5521/)).toBeVisible();
+
+  // A second order, cancelled by the buyer before it ships, then a third confirmed on arrival.
+  const buy = async () => {
+    await buyer.goto(new URL(listingUrl).pathname);
+    await buyer.getByRole('button', { name: 'Add to cart' }).click();
+    await buyer.waitForURL(/\/cart$/);
+    await form.getByLabel(/Delivery address/).fill('12 Mabini St, Brgy. Pulo, Cabuyao, Laguna');
+    await form.getByLabel('Mobile number').fill('0917 123 4567');
+    await form.getByRole('button', { name: 'Continue to payment' }).click();
+    await buyer.getByRole('button', { name: 'Pay (test)' }).click();
+    await buyer.waitForURL(/\/me\/orders\?paid=1/);
+    await open(buyer, /^VS-\d{6} from/);
+  };
+  await buy();
+  await buyer.getByText('Cancel this order', { exact: true }).click();
+  await buyer.getByLabel('Reason').fill('Ordered the wrong size');
+  await buyer.getByRole('button', { name: 'Cancel and refund in full' }).click();
+  await expect(buyer.getByText(/^Refund to the buyer: ₱10,500/)).toBeVisible();
+  await buy();
+  const orderId = buyer.url().split('/').pop();
+  await seller.goto(`/w/${slug}/store/orders/${orderId}`);
+  await seller.getByLabel(/^Serial numbers: /).fill('SN-9');
+  await seller.getByRole('button', { name: 'Mark as shipped' }).click();
+  await expect(seller.getByText(/^Shipped /)).toBeVisible();
+  await buyer.reload();
+  await buyer.getByRole('button', { name: 'I have it, and it is right' }).click();
+  await expect(buyer.getByText('Complete.', { exact: true })).toBeVisible();
+  await seller.reload();
+  await expect(seller.getByText(/^VServe will send: ₱10,050\.00/)).toBeVisible();
 });
 
 test('A customer with no accepted proposal sees an empty project payments page', async ({

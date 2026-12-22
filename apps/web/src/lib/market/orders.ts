@@ -87,7 +87,15 @@ export interface MilestoneRow {
   pct: number;
   amountCentavos: number;
   milestoneId: string | null;
-  status: 'not_requested' | 'requested' | 'paid' | 'confirmed' | 'released' | 'cancelled';
+  status:
+    | 'not_requested'
+    | 'requested'
+    | 'paid'
+    | 'confirmed'
+    | 'released'
+    | 'cancelled'
+    | 'disputed'
+    | 'refunded';
   paidAt: string | null;
 }
 export interface Project {
