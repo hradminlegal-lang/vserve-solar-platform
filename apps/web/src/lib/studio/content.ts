@@ -1,5 +1,16 @@
 /** Design content saved by the studio, checked with zod on the server. */
 import { z } from 'zod';
+import type { BatterySpecs, InverterSpecs, PanelSpecs } from '../catalog/specs';
+
+// The equipment spec schemas live in lib/catalog/specs.ts, shared with the marketplace.
+export {
+  BatterySpecsSchema,
+  InverterSpecsSchema,
+  PanelSpecsSchema,
+  type BatterySpecs,
+  type InverterSpecs,
+  type PanelSpecs,
+} from '../catalog/specs';
 
 const Pt = z.object({
   x: z.number().finite().min(-2000).max(2000),
@@ -146,28 +157,6 @@ export interface PanelProduct {
   datasheetUrl?: string | null;
 }
 
-export const InverterSpecsSchema = z
-  .object({
-    type: z.enum(['grid_tied', 'hybrid']),
-    ac_kw: z.number().min(0.5).max(250),
-    phases: z.union([z.literal(1), z.literal(3)]),
-    ac_voltage_v: z.number().min(100).max(1000),
-    max_dc_v: z.number().positive().max(1500),
-    mppt_count: z.number().int().min(1).max(20),
-    mppt_low_v: z.number().positive(),
-    mppt_high_v: z.number().positive(),
-    max_isc_per_mppt_a: z.number().positive(),
-    strings_per_mppt: z.number().int().min(1).max(10),
-  })
-  .refine((s) => s.mppt_low_v < s.mppt_high_v && s.mppt_high_v <= s.max_dc_v);
-export type InverterSpecs = z.infer<typeof InverterSpecsSchema>;
-export const BatterySpecsSchema = z.object({
-  usable_kwh: z.number().min(0.5).max(1000),
-  nominal_v: z.number().min(12).max(1500),
-  max_discharge_kw: z.number().positive(),
-});
-export type BatterySpecs = z.infer<typeof BatterySpecsSchema>;
-
 export interface EquipmentItem<S> {
   id: string;
   companyId: string | null;
@@ -183,18 +172,3 @@ export interface Equipment {
   inverters: InverterProduct[];
   batteries: BatteryProduct[];
 }
-
-export const PanelSpecsSchema = z.object({
-  watts: z.number().min(50).max(1000),
-  width_m: z.number().min(0.3).max(2),
-  height_m: z.number().min(0.5).max(3),
-  voc_v: z.number().positive(),
-  isc_a: z.number().positive(),
-  vmp_v: z.number().positive(),
-  imp_a: z.number().positive(),
-  temp_coeff_pmax_pct: z.number().negative(),
-  temp_coeff_voc_pct: z.number().negative(),
-  max_system_voltage_v: z.number().positive(),
-  max_series_fuse_a: z.number().positive(),
-});
-export type PanelSpecs = z.infer<typeof PanelSpecsSchema>;

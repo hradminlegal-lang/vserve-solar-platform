@@ -4,6 +4,8 @@ import { SubmitButton } from '@/components/submit-button';
 import { TextArea } from '@/components/crm/lead/text-area';
 import { grantCreditsAction, moderateReviewAction } from '@/lib/requests/actions';
 import { getRequestService } from '@/lib/requests/service';
+import { setVserveCompanyAction } from '@/lib/market/actions';
+import { getMarketService } from '@/lib/market/service';
 
 export const metadata = { title: 'Marketplace' };
 export const dynamic = 'force-dynamic';
@@ -18,7 +20,11 @@ const FLAG: Record<string, string> = {
 export default async function MarketplaceAdminPage() {
   const svc = getRequestService();
   if (!svc) return <ErrorState body="The marketplace is not switched on." />;
-  const [companies, queue] = await Promise.all([svc.creditOverview(), svc.reviewQueue()]);
+  const [companies, queue, vserveId] = await Promise.all([
+    svc.creditOverview(),
+    svc.reviewQueue(),
+    getMarketService()?.vserveCompanyId() ?? Promise.resolve(null),
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <h1 className="font-display text-2xl font-extrabold">Marketplace</h1>
@@ -93,6 +99,20 @@ export default async function MarketplaceAdminPage() {
             </Card>
           ))
         )}
+      </section>
+
+      <section aria-labelledby="v-h" className="flex flex-col gap-2">
+        <h2 id="v-h" className="font-display text-lg font-bold">
+          VServe’s own store
+        </h2>
+        <p className="text-sm text-muted">
+          Listings of this company show “Sold by VServe” and sync with Odoo. They rank by the same
+          rules as everyone else. {vserveId ? 'A company is set.' : 'No company is set yet.'}
+        </p>
+        <ActionForm action={setVserveCompanyAction} label="VServe company">
+          <Input name="slug" label="Company web address (blank to clear)" autoComplete="off" />
+          <SubmitButton variant="secondary">Save</SubmitButton>
+        </ActionForm>
       </section>
     </div>
   );

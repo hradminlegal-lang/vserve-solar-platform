@@ -2,6 +2,13 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2026-12-27 — Equipment marketplace, part 1: catalogue and listings (prompt 17)
+
+- **Owner's choices (2026-12-22):** payments are held by VServe and paid out to sellers (option A in `docs/paymongo-holds.md`, built so PayMongo Platforms can replace it); commission **5%** of each sale (`marketplace.commission_pct`, deducted at release); sellers must be **Verified or Pro** (`marketplace.seller_min_level`); project milestone payments use the same rails. Legal review of holding sellers' money is still needed before third-party sales go live.
+- Catalogue: `products` gains mounting, cable, protection, kit and accessory categories. Panels, inverters and batteries keep their full electrical checks, so only complete products can be used in designs (`designReady` in `lib/catalog/specs.ts`, shared with the studio). A product becomes public once a seller lists it.
+- Listings (`save_listing`): owner or admin of a Verified company; price, up to 5 quantity prices for business buyers (start at 2, rise in quantity, fall in price, below the unit price), stock, days to ship, warranty, ships from, returns policy (required). Listings leave the shop when paused or when the seller drops below Verified.
+- Shop (`/shop`): search by brand and model, category, in-stock filter, sort. "Best match" = in stock first, then lowest ₱/W (panels) or ₱/usable kWh (batteries) or price, then fastest delivery, then seller rating (Bayesian, prior 4.0, weight 5). Ranking code gets no seller identity (`lib/market/rank.ts`, tested). Compare up to 4. VServe's company is set by an admin (`admin_set_vserve_company`); its listings show "Sold by VServe".
+
 ## 2026-12-26 — Financing (prompt 16)
 
 - **Owner's choices (2026-12-22):** VServe gets no referral fees from lenders today (the page says so; a product's fee note is shown if one is added). VServe staff send applications to lenders by hand: the application lands in the admin queue, staff open the lender package and set the status. Income, debts, income range and membership numbers are wiped 6 months after an application closes (`loans.retention_months`).

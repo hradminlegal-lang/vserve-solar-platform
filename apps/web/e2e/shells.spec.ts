@@ -59,8 +59,8 @@ test.describe('company workspace shell', () => {
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   });
 
-  test('placeholder sections say which prompt builds them', async ({ page }) => {
+  test('the sample workspace store explains what it is for', async ({ page }) => {
     await page.goto('/w/demo/store');
-    await expect(page.getByText('Storefronts and listings are built in prompt 17.')).toBeVisible();
+    await expect(page.getByText('Create a company to sell in the shop.')).toBeVisible();
   });
 });
