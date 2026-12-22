@@ -137,6 +137,7 @@ const MESSAGES: Record<string, string> = {
   'quantity too large': 'That quantity is too large.',
   'choose delivery or pickup': 'Choose delivery or pickup.',
   'enter the delivery address': 'Enter the delivery address.',
+  'demo items cannot be ordered': 'Demo items cannot be ordered. Remove them from your cart.',
   'enter a mobile number': 'Enter a mobile number like 0917 123 4567.',
   'company not found': 'Company not found.',
   'your cart is empty': 'Your cart is empty.',

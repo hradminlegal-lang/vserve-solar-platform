@@ -2,8 +2,10 @@ import { Card, EmptyState } from '@vserve/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DemoBanner } from '@/components/demo-banner';
 import { LevelBadge } from '@/components/verification/level-badge';
 import { TYPE_LABELS } from '@/lib/companies/rules';
+import { isDemo } from '@/lib/demo';
 import { getRequestService } from '@/lib/requests/service';
 import { getVerificationService } from '@/lib/verification';
 
@@ -20,6 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!c) return { title: 'Company not found' };
   return {
     title: c.name,
+    robots: isDemo(c.slug) ? { index: false } : undefined,
     description: `${c.name}: ${TYPE_LABELS[c.type].toLowerCase()} serving ${c.cities.slice(0, 3).join(', ') || 'the Philippines'}. Checked by VServe.`,
     alternates: { canonical: `/companies/${c.slug}` },
   };
@@ -54,7 +57,7 @@ export default async function CompanyPage({ params }: Props) {
           </p>
         </div>
       </div>
-      <LevelBadge level={c.level} />
+      {isDemo(c.slug) ? <DemoBanner what="Companies" /> : <LevelBadge level={c.level} />}
 
       <Card className="flex flex-col gap-2">
         <h2 className="font-bold">Where they work</h2>

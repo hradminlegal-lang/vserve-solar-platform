@@ -4,8 +4,10 @@ import { SubmitButton } from '@/components/submit-button';
 import { addToCartAction } from '@/lib/market/order-actions';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DemoBanner, DemoChip } from '@/components/demo-banner';
 import { LevelBadge } from '@/components/verification/level-badge';
 import { CATEGORIES, designReady, specLines } from '@/lib/catalog/specs';
+import { isDemo } from '@/lib/demo';
 import { rankMarket, unitPrice } from '@/lib/market/rank';
 import { getMarketService } from '@/lib/market/service';
 
@@ -35,6 +37,8 @@ export default async function ListingPage({ params }: { params: Promise<{ listin
   const u = unitPrice(l);
   const level = l.seller.level as 'basic' | 'verified' | 'pro';
 
+  const demo = isDemo(l.seller.slug);
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Link
@@ -48,7 +52,9 @@ export default async function ListingPage({ params }: { params: Promise<{ listin
           {l.brand} {l.model}
         </h1>
         {l.soldByVserve ? <Chip tone="sun">Sold by VServe</Chip> : null}
+        {demo ? <DemoChip /> : null}
       </div>
+      {demo ? <DemoBanner what="Products" /> : null}
       <p className="text-muted">{CATEGORIES[l.category]}</p>
 
       <Card className="flex flex-col gap-2">
@@ -105,7 +111,9 @@ export default async function ListingPage({ params }: { params: Promise<{ listin
           {l.deliveryFeeCentavos ? `${formatCentavos(l.deliveryFeeCentavos)} per order` : 'free'}
           {l.pickupOk ? '. Free pickup from the seller.' : '.'}
         </p>
-        {l.stock > 0 ? (
+        {demo ? (
+          <p className="font-bold">This is a demo item. It cannot be ordered.</p>
+        ) : l.stock > 0 ? (
           <ActionForm
             action={addToCartAction}
             hidden={{ listingId: l.listingId }}
@@ -165,7 +173,9 @@ export default async function ListingPage({ params }: { params: Promise<{ listin
             ? ` · ${l.seller.rating.toFixed(1)}★ from ${l.seller.reviews} reviews`
             : ' · no reviews yet'}
         </p>
-        {level === 'verified' || level === 'pro' || level === 'basic' ? (
+        {demo ? (
+          <DemoChip />
+        ) : level === 'verified' || level === 'pro' || level === 'basic' ? (
           <LevelBadge level={level} />
         ) : null}
         <h3 className="mt-2 font-bold">Returns</h3>

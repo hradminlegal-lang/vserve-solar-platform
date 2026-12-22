@@ -2,6 +2,13 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-01 — Demo data on the live site
+
+- **Owner's choice (2026-12-23):** sample companies and products fill the shop and company list until real sellers join (`supabase/demo/seed.sql`: 7 companies, 24 products, 37 listings; run `supabase/demo/remove.sql` to take them out).
+- Everything is made up and says so: names and brand start with "Demo", a "Demo" chip replaces the Verified badge, and a banner explains it. No reviews or ratings were made up.
+- Demo items cannot be ordered (no cart button, and a database trigger refuses the order). Demo companies are never matched to a homeowner's request and are not in the parts supplier list. Real companies cannot take an address that starts with `demo-`.
+- **Before launch:** run `remove.sql`.
+
 ## 2026-12-31 — Homeowner system record and service requests (prompt 19)
 
 - **Owner's choices (2026-12-23):** warranty years count from the day the system passed its tests; repairs by the original installer are paid to the installer directly, VServe records the work and takes no fee; a repeated serial goes to VServe staff first and the homeowner hears after the review; the owner can remove any company's access at any time, the original installer included.
