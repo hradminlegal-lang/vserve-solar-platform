@@ -1,5 +1,7 @@
 -- Removes every sample company and product. A sample product someone used in a design stays, unlisted.
 begin;
+delete from auth.users where id::text like 'de000000-0000-4000-8000-%';
+delete from public.service_bookings where notes like 'Sample booking:%';
 -- Sample system records first: they belong to the homeowner and would outlive the company.
 delete from public.system_records where installer_company_id in (select id from public.companies where slug like 'demo-%');
 delete from public.companies where slug like 'demo-%';
