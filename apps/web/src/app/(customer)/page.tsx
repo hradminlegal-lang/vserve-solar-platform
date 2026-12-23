@@ -10,6 +10,8 @@ const shortcuts = [
   { href: '/calculators', title: 'What can solar run?', body: 'Aircon, ref, pump and more' },
   { href: '/companies', title: 'Find solar companies', body: 'Verified, with real reviews' },
   { href: '/shop', title: 'Shop panels and kits', body: 'Compare price per watt' },
+  { href: '/services', title: 'Cleaning and repair', body: 'Book a checked technician' },
+  { href: '/financing', title: 'How to pay', body: 'Compare solar loans' },
 ];
 
 export default function HomePage() {
@@ -34,7 +36,7 @@ export default function HomePage() {
           Check my roof
         </Link>
       </section>
-      <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
         {shortcuts.map((s) => (
           <li key={s.href}>
             <Link
