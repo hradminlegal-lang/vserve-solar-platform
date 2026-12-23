@@ -12,6 +12,13 @@ insert into public.companies (type, legal_name, slug, cities, verification_level
   ('epc', 'Demo Visayas Solar EPC', 'demo-visayas-solar', array['Cebu City', 'Iloilo City', 'Bacolod'], 'verified')
 on conflict (slug) do nothing;
 
+-- Sample papers, so the nightly document check keeps their level (without them all 7 left the list overnight).
+insert into public.verifications (company_id, doc_type, file_path, status, reason)
+select c.id, d, 'demo/no-file', 'approved', 'Sample data: no real document'
+from public.companies c cross join unnest(array['owner_id', 'dti_sec', 'business_permit', 'prc_licence']) d
+where c.slug like 'demo-%' and not exists (select 1 from public.verifications v where v.company_id = c.id and v.doc_type = d);
+update public.companies set verification_level = 'verified' where slug like 'demo-%' and verification_level = 'unverified';
+
 -- Never matched to a homeowner's request.
 insert into public.company_marketplace (company_id, accepting)
 select id, false from public.companies where slug like 'demo-%' on conflict (company_id) do update set accepting = false;
