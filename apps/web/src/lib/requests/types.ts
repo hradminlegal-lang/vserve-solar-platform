@@ -182,6 +182,6 @@ export const MISSING_TEXT: Record<string, string> = {
   'monthly kWh': 'your monthly kWh',
   goal: 'your goal',
   budget: 'your budget',
-  'roof check': 'the satellite roof check',
+  'roof check': 'the roof check',
   'name and mobile number': 'your name and mobile number (on Me)',
 };

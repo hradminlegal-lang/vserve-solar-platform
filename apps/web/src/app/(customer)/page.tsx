@@ -27,6 +27,12 @@ export default function HomePage() {
         >
           See my savings
         </Link>
+        <Link
+          href="/roof-check"
+          className="mt-4 ml-2 inline-flex min-h-12 items-center rounded-[10px] border border-navy-muted px-4 font-bold text-navy-ink"
+        >
+          Check my roof
+        </Link>
       </section>
       <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {shortcuts.map((s) => (

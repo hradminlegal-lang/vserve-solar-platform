@@ -17,7 +17,12 @@ export default defineConfig({
   ],
   webServer: {
     command: `pnpm build && pnpm start -p ${port}`,
-    env: { ENABLE_DEV_UI: '1', AUTH_DRIVER: 'fake' },
+    // The Maps key is made up: tests replace or block Google's script.
+    env: {
+      ENABLE_DEV_UI: '1',
+      AUTH_DRIVER: 'fake',
+      NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: 'e2e-key',
+    },
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
