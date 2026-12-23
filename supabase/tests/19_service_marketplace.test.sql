@@ -1,7 +1,7 @@
 -- Technician marketplace: prices, applications, job board, payment webhook, state machine, timers.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(41);
 
 insert into auth.users (id, email) values
   ('c0000000-0000-0000-0000-000000000001', 'customer@x.test'),
@@ -78,6 +78,7 @@ select is(pg_temp.err_as('c0000000-0000-0000-0000-000000000001', format($q$selec
 set local role service_role;
 select is(public.record_payment('evt_1', (select v from t where k = 'b1')::uuid, 250000, 'pay_1'), 'recorded', 'the verified webhook pays the booking');
 select is(public.record_payment('evt_1', (select v from t where k = 'b1')::uuid, 250000, 'pay_1'), 'duplicate', 'a repeated event changes nothing');
+select is(public.record_payment('evt_1b', (select v from t where k = 'b1')::uuid, 250000, 'pay_1'), 'duplicate', 'the same payment in another event is not a second payment');
 select is(public.record_payment('evt_2', (select v from t where k = 'b1')::uuid, 250000, 'pay_2'), 'refund_due', 'a second payment is refunded');
 reset role;
 select is((select status || '/' || (select count(*) from public.payments) || '/' || (select count(*) from public.refunds) from public.service_bookings where id = (select v from t where k = 'b1')::uuid),

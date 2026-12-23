@@ -508,7 +508,7 @@ class SupabaseProposalPublic implements ProposalPublicService {
     userAgent: string | null,
   ): Promise<QR> {
     const db = await createSupabaseServerClient();
-    const { error } = await db.rpc('accept_proposal', {
+    const { data, error } = await db.rpc('accept_proposal', {
       p_token: token,
       p_pin: pin,
       p_option: option,
@@ -519,7 +519,9 @@ class SupabaseProposalPublic implements ProposalPublicService {
     });
     return error
       ? { ok: false, message: ACCEPT_MSG[error.message] ?? 'Could not accept. Try again.' }
-      : { ok: true, value: undefined };
+      : data === null
+        ? { ok: false, message: ACCEPT_MSG['wrong PIN']! }
+        : { ok: true, value: undefined };
   }
 }
 
