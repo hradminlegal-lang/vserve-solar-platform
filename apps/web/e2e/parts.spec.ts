@@ -92,7 +92,7 @@ test('two suppliers quote, the buyer splits the order, holds stock and records d
   await axe(s1);
 
   // Buyer drafts a request by hand.
-  await buyer.goto(`/w/${t}-b/parts`);
+  await buyer.goto(`/w/${t}-b/parts`, { waitUntil: 'networkidle' });
   await buyer.getByRole('link', { name: 'New price request' }).click();
   await buyer.getByLabel('Request name').fill('Rosa 6 kWp');
   await buyer.getByLabel('Deliver to').fill('12 Mabini St, Cabuyao, Laguna');

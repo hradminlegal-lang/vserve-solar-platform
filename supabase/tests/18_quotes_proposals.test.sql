@@ -1,7 +1,7 @@
 -- Prompt 13: quotes, proposals, tracking, acceptance; tenancy and token rules.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'owner@a.test'),
@@ -75,12 +75,12 @@ select is(pg_temp.err_as('10000000-0000-0000-0000-000000000003', $q$select publi
 select is(pg_temp.err_as('10000000-0000-0000-0000-000000000003', $q$insert into public.quote_options (quote_id, company_id, position, name, system_type, total_centavos, cost_centavos)
   values ('dddddddd-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000000', 1, 'Grid-tied', 'grid_tied', 30000000, 22000000)$q$), 'ok', 'add an option');
 select is(pg_temp.val_as('20000000-0000-0000-0000-000000000001', 'select count(*) from public.quote_options'), '0', 'other companies see no quotes');
-select is(pg_temp.err_as('10000000-0000-0000-0000-000000000003', $q$select public.send_quote('dddddddd-0000-0000-0000-000000000001', '{"options": [{"position": 1, "name": "Grid-tied"}]}', '12')$q$),
+select is(pg_temp.err_as('10000000-0000-0000-0000-000000000003', $q$select public.send_quote('dddddddd-0000-0000-0000-000000000001', '{"options": [{"position": 1, "name": "Grid-tied", "totalCentavos": 30000000}]}', '12')$q$),
   'PIN must be 4 to 6 digits', 'PIN format');
 
 -- Send
 insert into t select 'token', pg_temp.val_as('10000000-0000-0000-0000-000000000003',
-  $q$select public.send_quote('dddddddd-0000-0000-0000-000000000001', '{"options": [{"position": 1, "name": "Grid-tied"}]}', '4321')$q$);
+  $q$select public.send_quote('dddddddd-0000-0000-0000-000000000001', '{"options": [{"position": 1, "name": "Grid-tied", "totalCentavos": 30000000}]}', '4321')$q$);
 select ok((select length(v) = 48 and v ~ '^[0-9a-f]+$' from t where k = 'token'), 'the link token is 24 random bytes');
 select is((select token_hash <> (select v from t where k = 'token') from public.proposals), true, 'only the hash is stored');
 select is((select stage::text from public.leads where id = '11111111-0000-0000-0000-000000000001'), 'proposal_sent', 'the lead moves to Proposal sent');
@@ -96,8 +96,10 @@ select is(pg_temp.err_as('10000000-0000-0000-0000-000000000003', $q$select publi
 select is(pg_temp.val_as(null, $q$select public.get_proposal('nope') ->> 'state'$q$), 'not_found', 'a wrong token finds nothing');
 select is(pg_temp.val_as(null, format($q$select public.get_proposal(%L) ->> 'state'$q$, (select v from t where k = 'token'))), 'pin_required', 'the PIN is asked for');
 select is(pg_temp.val_as(null, format($q$select public.get_proposal(%L, '1111') ->> 'wrong'$q$, (select v from t where k = 'token'))), 'true', 'a wrong PIN is refused');
+select is(pg_temp.val_as(null, format($q$select coalesce(public.accept_proposal(%L, '1111', 1, 'Guess Er', true, '', '')::text, 'refused')$q$, (select v from t where k = 'token'))), 'refused', 'a wrong PIN cannot accept');
+select is((select count(*) from public.proposal_events where kind = 'pin_failed'), 2::bigint, 'and that try is counted towards the limit');
 select is(pg_temp.val_as(null, format($q$select (public.get_proposal(%L, '4321') -> 'snapshot')::text$q$, (select v from t where k = 'token'))),
-  '{"options": [{"name": "Grid-tied", "position": 1}]}', 'the right PIN shows the snapshot, with no cost');
+  '{"options": [{"name": "Grid-tied", "position": 1, "totalCentavos": 30000000}]}', 'the right PIN shows the snapshot, with no cost');
 select is(pg_temp.err_as(null, 'select * from public.proposals'), 'permission denied for table proposals', 'the table itself stays closed');
 select is(pg_temp.err_as(null, format($q$select public.track_proposal(%L, 'opened')$q$, (select v from t where k = 'token'))), 'ok', 'opening is tracked');
 select is(pg_temp.err_as(null, format($q$select public.accept_proposal(%L, '4321', 1, 'Rosa Santos', false, '1.2.3.4', 'test')$q$, (select v from t where k = 'token'))),

@@ -2,6 +2,19 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-02 — Security and money review of the whole platform
+
+Found and fixed (`20270102000000_public_views_read_only`, `20270103000000_security_review`; every rule has a test in `30_security_review.test.sql`):
+
+- **Critical:** `companies_public` could be written by anyone, signed in or not, past row-level security: change, delete or raise the level of any listed company. Cause: Supabase grants every right on new views. Now read-only, and new tables and views start closed.
+- **High:** a company could change which customer a lead belongs to and write the customer's consent; point an accepted contract at another proposal; add someone to its team without an invite. Those columns are closed.
+- **Medium:** wrong proposal PINs were not counted on the accept step; a proposal's price could differ from the quote behind it; lead forms had no limit per company (now 200 an hour); a person could point their notices at someone else's email; one booking payment reported by two events counted as paid twice.
+- **Low:** a file record could name another company's file; no browser protections against framing and content sniffing; outdated `sharp`, `postcss` and `zod`.
+
+Checked and sound: PayMongo signature and duplicate handling, wrong amounts and late payments, payouts and refunds, cron-only functions, admin functions, private file folders, no keys in the code or its history, the test sign-in is refused on Vercel.
+
+Still open: booking payments have no 15-minute check with PayMongo for missed webhooks (shop orders, parts orders and stages do) and booking refunds are done by hand; the customer accepts a proposal before seeing the contract terms ("The contract follows"); tests against real PayMongo and Odoo; development tools (not in the live site) have known issues to update.
+
 ## 2027-01-01 — Demo data on the live site
 
 - **Owner's choice (2026-12-23):** sample companies and products fill the shop and company list until real sellers join (`supabase/demo/seed.sql`: 7 companies, 24 products, 37 listings; run `supabase/demo/remove.sql` to take them out).

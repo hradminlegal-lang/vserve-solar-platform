@@ -28,8 +28,25 @@ const nextConfig: NextConfig = {
   },
   // Demo and staging deployments set SITE_NOINDEX=1 so search engines skip every response.
   async headers() {
-    if (process.env.SITE_NOINDEX !== '1') return [];
-    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          // Proposal and onboarding links carry their key in the address, so never send it elsewhere.
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=()' },
+          ...(process.env.SITE_NOINDEX === '1'
+            ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
+            : []),
+        ],
+      },
+      // Other sites may show only the calculator widget in a frame (its own list of allowed sites applies).
+      {
+        source: '/((?!embed/).*)',
+        headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'self'" }],
+      },
+    ];
   },
 };
 
