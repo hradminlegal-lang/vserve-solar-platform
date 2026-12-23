@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { formatAsOf, loadCalcSettings } from '../settings';
 import { manualEstimate, ManualRoofSchema } from './manual';
 import { getRoofService } from './service';
-import { type RoofState, sideLabel } from './types';
+import { oldPhotoYear, type RoofState, sideLabel } from './types';
 
 const num = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? '').trim();
@@ -55,6 +55,7 @@ export async function roofCheckAction(_: RoofState, f: FormData): Promise<RoofSt
       bestSide: x.best ? sideLabel(x.best.pitchDeg, x.best.azimuthDeg) : '—',
       sourceLine: `Google Solar API, ${QUALITY[x.quality]}${x.imageryDate ? `, imagery ${formatAsOf(x.imageryDate)}` : ''}`,
       assumption: `Counts ${x.panelWatts} W panels on every usable side of the roof, less ${x.lossesPct}% system losses.`,
+      oldPhotoYear: oldPhotoYear(x.imageryDate, new Date()),
       outlines: x.outlines,
       left: x.left,
     },
@@ -89,6 +90,7 @@ export async function manualRoofAction(_: RoofState, f: FormData): Promise<RoofS
       bestSide: sideLabel(e.segment.pitchDeg, e.segment.azimuthDeg),
       sourceLine: 'Manual estimate from the size you typed',
       assumption: `Counts ${config.panelWatts} W panels on that one side, at ${config.yieldKwhPerKwpDay} kWh per kWp a day. Shade and direction are not counted.`,
+      oldPhotoYear: null,
       outlines: [],
       left: null,
     },

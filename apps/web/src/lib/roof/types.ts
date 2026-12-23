@@ -9,6 +9,8 @@ export interface RoofView {
   sourceLine: string;
   /** What the yearly number assumes. */
   assumption: string;
+  /** Year of the satellite photo when it is over 2 years old: newer houses are missing or wrong. */
+  oldPhotoYear: number | null;
   outlines: [number, number][][];
   left: number | null;
 }
@@ -39,3 +41,8 @@ export function sideLabel(pitchDeg: number, azimuthDeg: number | null): string {
 
 export const coverage = (annualKwh: number, monthlyKwh: number | null) =>
   monthlyKwh && monthlyKwh > 0 ? Math.round((annualKwh / (monthlyKwh * 12)) * 100) : null;
+
+export const oldPhotoYear = (imageryDate: string | null, now: Date) =>
+  imageryDate && now.getTime() - Date.parse(imageryDate) > 2 * 365 * 86_400_000
+    ? Number(imageryDate.slice(0, 4))
+    : null;

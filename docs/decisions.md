@@ -12,7 +12,8 @@ Changes to the original plan, newest first. If a doc and this file disagree, thi
 - **Limits:** sign-in needed; 5 lookups per person per day; 300 a day for the whole site, which stays inside Google's 10,000 free lookups a month (`roof.daily_per_person`, `roof.daily_total`).
 - A roof check counts for a proposal request only within 100 m of the profile's pin. A manual estimate also counts; companies see which kind it is.
 - `config-check` Edge Function: lists which secrets are set, names only, for setting up the live project.
-- Still to do: `docs/roof-check-coverage.md` on 20 addresses (needs `GOOGLE_MAPS_SERVER_KEY` in Supabase).
+- Coverage: `docs/roof-check-coverage.md`. Data near 19 of 20 places, but many photos are from 2015 to 2018, so the result warns when the photo is over 2 years old.
+- **Sample workspace** (`supabase/demo/workspace.sql`): the first VServe admin owns "Demo Rooftop Solar", with 10 leads, designs, quotes, a proposal and 2 projects, and is the customer of the finished one. `supabase/demo/remove.sql` removes all of it.
 
 ## 2027-01-02 — Security and money review of the whole platform
 
