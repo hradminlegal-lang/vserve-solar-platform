@@ -5,7 +5,7 @@ All third-party calls run server-side behind an interface (`packages/integration
 | Integration | Used for | Phase | Notes to check before building |
 | --- | --- | --- | --- |
 | Google Maps JavaScript API, Geocoding, Places Autocomplete | Address entry, satellite map in roof check and design studio | 1 | Map ID with satellite; restrict keys by HTTP referrer / server IP; budget alerts |
-| Google Solar API (buildingInsights, dataLayers) | Roof segments, panel potential, flux and shade rasters | 1 (roof check), 2 (studio) | PH coverage partial, mostly BASE quality; handle "not found"; read Maps Platform terms on caching and display before storing results |
+| Google Solar API (buildingInsights, dataLayers) | Roof segments, panel potential, flux and shade rasters | 1 (roof check), 2 (studio) | PH coverage partial, mostly BASE quality; handle "not found"; Built: `roof-check` Edge Function, secret `GOOGLE_MAPS_SERVER_KEY`; kept 29 days (terms allow 30); no tracing on satellite images |
 | NLR (formerly NREL) PVWatts v8 API, `developer.nlr.gov` | Per-plane energy simulation (primary) | 2 | Built: `simulate-energy` Edge Function, secret `NLR_API_KEY`; dataset NSRDB PSM V3 Himawari TMY 2020 for PH; cached in `energy_cache` |
 | PVGIS 5.3 API (JRC) | Fallback simulation (PVcalc monthly + seriescalc 2023 hourly shape) | 2 | Built; free, no key; PVGIS-ERA5 2005–2023 for PH; cached the same way |
 | Claude API | Bill reading, lead message drafts, proposal summaries in plain Taglish, review moderation hints | 1+ | Server only; structured JSON outputs; per-tenant usage caps |

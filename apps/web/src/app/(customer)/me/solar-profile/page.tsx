@@ -37,7 +37,7 @@ export default async function SolarProfilePage() {
       ) : null}
 
       <Card className="flex flex-col gap-2">
-        <h2 className="font-bold">Satellite roof check</h2>
+        <h2 className="font-bold">Roof check</h2>
         {p?.roofCheck ? (
           <KeyValue
             items={[
@@ -55,11 +55,22 @@ export default async function SolarProfilePage() {
             ]}
           />
         ) : (
-          <p className="text-sm">
-            The satellite roof check is coming soon. It is needed before companies can quote your
-            roof.
-          </p>
+          <p className="text-sm">Companies need this before they can quote your roof.</p>
         )}
+        {p?.roofCheck?.source === 'manual' ? (
+          <p className="text-sm text-muted">Manual estimate from the size you typed.</p>
+        ) : p?.roofCheck ? (
+          <p className="text-sm text-muted">
+            Source: Includes solar data from Google. We may keep it for 30 days, then you check
+            again.
+          </p>
+        ) : null}
+        <Link
+          href="/roof-check"
+          className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+        >
+          {p?.roofCheck ? 'Check my roof again' : 'Check my roof'}
+        </Link>
         {svc.devRoofCheck && p && !p.roofCheck ? (
           <ActionForm action={devRoofCheckAction}>
             <SubmitButton variant="secondary">Add a test roof check</SubmitButton>

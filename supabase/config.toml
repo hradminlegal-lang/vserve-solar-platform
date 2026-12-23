@@ -358,3 +358,9 @@ verify_jwt = false
 
 [functions.odoo-sync]
 verify_jwt = false
+
+[functions.roof-check]
+verify_jwt = false
+
+[functions.config-check]
+verify_jwt = false

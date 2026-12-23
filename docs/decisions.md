@@ -2,6 +2,18 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-04 — Roof check from address (prompt 06)
+
+- **What Google's terms allow (checked 2026-12-24, Maps Service Specific Terms, Solar API):** solar data may be kept for up to 30 days, then must be deleted, except inside a proposal the customer asked for. Results must be shown on a Google map, with "Includes solar data from Google". So: `roof_cache` and satellite `roof_checks` are deleted after 29 days (`roof_cleanup`, daily), and only the summary on a proposal request card stays. After that the customer checks the roof again (free).
+- **No tracing on the satellite map.** Google's Solar API policy page lists tracing or digitising features from its satellite images as not allowed. When there is no roof data, the customer types the roof's length, width, slope and direction instead of drawing it (prompt 06 asked for a polygon). **The design studio must follow this too** when its map arrives: panels and roof outlines may come from the Solar API or from site measurements, not from tracing. Ask Google or a lawyer before building any drawing on satellite images.
+- **One lookup, not two.** Asking for BASE quality returns the best Google has for the spot, so MEDIUM is not tried first.
+- **Pin fixed in the middle; the map moves under it.** Easier with a thumb than dragging a marker. Google sometimes returns the nearest house instead: if the pin is more than 5 m outside that building, we say there is no data.
+- **Numbers:** panels and panel size are Google's (usually 400 W) for the whole usable roof; yearly energy is Google's DC figure less 14% losses (`roof.losses_pct`). Manual estimates use the 600 W default panel, 0.4 m edges and the default yield, and say so.
+- **Limits:** sign-in needed; 5 lookups per person per day; 300 a day for the whole site, which stays inside Google's 10,000 free lookups a month (`roof.daily_per_person`, `roof.daily_total`).
+- A roof check counts for a proposal request only within 100 m of the profile's pin. A manual estimate also counts; companies see which kind it is.
+- `config-check` Edge Function: lists which secrets are set, names only, for setting up the live project.
+- Still to do: `docs/roof-check-coverage.md` on 20 addresses (needs `GOOGLE_MAPS_SERVER_KEY` in Supabase).
+
 ## 2027-01-02 — Security and money review of the whole platform
 
 Found and fixed (`20270102000000_public_views_read_only`, `20270103000000_security_review`; every rule has a test in `30_security_review.test.sql`):

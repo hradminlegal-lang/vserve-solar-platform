@@ -101,7 +101,7 @@ test('customer asks for proposals; companies see a masked card, one accepts (1 c
   await expect(c.getByText('Profile saved.')).toBeVisible();
   await c.reload();
   await expect(c.getByText('Still needed before you can ask for proposals')).toBeVisible();
-  await expect(c.getByText('the satellite roof check.', { exact: true })).toBeVisible();
+  await expect(c.getByText('the roof check.', { exact: true })).toBeVisible();
   await axe(c);
   await c.getByRole('button', { name: 'Add a test roof check' }).click();
   await expect(c.getByText('Your profile is complete.')).toBeVisible();

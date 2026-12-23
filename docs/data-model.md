@@ -14,7 +14,7 @@ Conventions: uuid ids; `created_at`/`updated_at` timestamptz; money `bigint` cen
 | `verifications`, `audit_log`, `settings`, `settings_history` | as in trust rules; documents live in the private Storage bucket `company-docs` under `<company_id>/`, logos in the public bucket `company-logos` |
 
 ## Customers
-`customer_profiles` (owner profile_id, address, location geography(Point), property_type, roof_type, utility, rate, monthly_kwh array(12), daytime_share_pct, goals, budget_centavos, financing_interest) · `bills` (image_path, period, kwh, amount, confidence, confirmed) · `roof_checks` (location, source solar_api/manual, imagery_quality, imagery_date, segments jsonb, max_panels, est_kwp, est_annual_kwh, fetched_at).
+`customer_profiles` (owner profile_id, address, location geography(Point), property_type, roof_type, utility, rate, monthly_kwh array(12), daytime_share_pct, goals, budget_centavos, financing_interest) · `bills` (image_path, period, kwh, amount, confidence, confirmed) · `roof_checks` (location, source solar_api/manual, imagery_quality, imagery_date, segments jsonb, max_panels, est_kwp, est_annual_kwh, fetched_at, owner_id, building_id; satellite rows deleted after 29 days) · `roof_cache` and `roof_lookups` (server only: building data for 29 days, and the daily lookup count).
 Customers share a profile with a company by creating a `profile_shares` row (company_id, scope, expires_at); companies never read customer_profiles directly otherwise.
 
 ## CRM (company-owned)
