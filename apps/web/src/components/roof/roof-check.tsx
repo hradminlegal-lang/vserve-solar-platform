@@ -258,6 +258,12 @@ function Result({
             : []),
         ]}
       />
+      {v.oldPhotoYear ? (
+        <WarningBanner title={`This photo is from ${v.oldPhotoYear}`}>
+          If your house or roof changed after that, tap “Check another roof” and type in your roof
+          size instead.
+        </WarningBanner>
+      ) : null}
       <p className="text-sm text-muted">
         Roof data: {v.sourceLine}. {v.assumption}
         {v.source === 'solar_api' ? ' Source: Includes solar data from Google.' : ''}

@@ -8,7 +8,7 @@ import {
 } from '@fn/_shared/roof';
 import { SEED_SETTINGS } from '../settings';
 import { manualEstimate } from './manual';
-import { coverage, sideLabel } from './types';
+import { coverage, oldPhotoYear, sideLabel } from './types';
 
 const LAT = 14.27;
 const LNG = 121.12;
@@ -197,4 +197,11 @@ it('names roof sides and coverage', () => {
   expect(sideLabel(15, null)).toBe('Sloped, about 15°');
   expect(coverage(7224, 600)).toBe(100);
   expect(coverage(7224, null)).toBeNull();
+});
+
+it('warns about satellite photos over two years old', () => {
+  const now = new Date('2026-12-24');
+  expect(oldPhotoYear('2018-03-04', now)).toBe(2018);
+  expect(oldPhotoYear('2025-01-25', now)).toBeNull();
+  expect(oldPhotoYear(null, now)).toBeNull();
 });
