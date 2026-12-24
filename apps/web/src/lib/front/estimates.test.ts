@@ -1,7 +1,7 @@
 import { billToSystem } from '@vserve/calc';
 import { describe, expect, it } from 'vitest';
 import { SEED_SETTINGS } from '../settings';
-import { assumptionsLine, billEstimates } from './estimates';
+import { assumptionsLine, billEstimates, usageEstimate } from './estimates';
 import { BILL_MAX, BILL_MIN, estimateFor } from './slider';
 
 const rows = billEstimates(SEED_SETTINGS);
@@ -34,5 +34,14 @@ describe('bill slider estimates', () => {
   });
   it('names the rate and price range from settings', () => {
     expect(assumptionsLine(SEED_SETTINGS)).toBe('₱15.06 per kWh and ₱50,000 to ₱70,000 per kWp');
+  });
+});
+
+describe('usageEstimate', () => {
+  it('gives back the numbers of the bill the person picked, for every stop', () => {
+    for (const row of billEstimates(SEED_SETTINGS)) {
+      const kwh = Math.round(row.bill / SEED_SETTINGS.config.ratePhpPerKwh);
+      expect(usageEstimate(kwh, SEED_SETTINGS)).toEqual(row);
+    }
   });
 });

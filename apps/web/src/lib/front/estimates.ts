@@ -8,27 +8,41 @@ import { BILL_MAX, BILL_MIN, BILL_STEP, type BillEstimate } from './slider';
  * a row, so no formula or price runs in client code.
  */
 export function billEstimates(s: CalcSettings): BillEstimate[] {
-  const d = defaultsFor('bill', s);
   const rows: BillEstimate[] = [];
-  for (let bill = BILL_MIN; bill <= BILL_MAX; bill += BILL_STEP) {
-    const r = billToSystem(
-      { monthlyBillPhp: bill, daytimeSharePct: d.daytime!, offsetPct: d.offset! },
-      s.config,
-    );
-    rows.push({
-      bill,
-      usageKwh: r.usageKwh,
-      panels: r.panels,
-      kwp: r.kwp,
-      roofM2: r.roofAreaM2,
-      savings: r.savingsPhp,
-      priceLow: r.priceLow,
-      priceHigh: r.priceHigh,
-      yearsLow: r.paybackYearsLow,
-      yearsHigh: r.paybackYearsHigh,
-    });
-  }
+  for (let bill = BILL_MIN; bill <= BILL_MAX; bill += BILL_STEP) rows.push(billEstimate(bill, s));
   return rows;
+}
+
+/** The estimate for one bill, with the defaults from settings. */
+export function billEstimate(bill: number, s: CalcSettings): BillEstimate {
+  const d = defaultsFor('bill', s);
+  const r = billToSystem(
+    { monthlyBillPhp: bill, daytimeSharePct: d.daytime!, offsetPct: d.offset! },
+    s.config,
+  );
+  return {
+    bill,
+    usageKwh: r.usageKwh,
+    panels: r.panels,
+    kwp: r.kwp,
+    roofM2: r.roofAreaM2,
+    savings: r.savingsPhp,
+    priceLow: r.priceLow,
+    priceHigh: r.priceHigh,
+    yearsLow: r.paybackYearsLow,
+    yearsHigh: r.paybackYearsHigh,
+  };
+}
+
+/**
+ * The estimate for a saved monthly use. The profile keeps whole kWh, so the bill goes back to the
+ * nearest ₱100 and the dashboard shows the same numbers as the sign-up.
+ */
+export function usageEstimate(monthlyKwh: number, s: CalcSettings): BillEstimate {
+  return billEstimate(
+    Math.max(100, Math.round((monthlyKwh * s.config.ratePhpPerKwh) / 100) * 100),
+    s,
+  );
 }
 
 export function assumptionsLine(s: CalcSettings): string {

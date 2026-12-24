@@ -96,8 +96,19 @@ test('owners manage message templates and the team uses them', async ({ page }) 
   );
 });
 
-test('the workspace opens on the pipeline', async ({ page }) => {
+test('the workspace opens on Today, with the next step and the tools', async ({ page }) => {
   const slug = await ownerWithCompany(page);
   await page.goto(`/w/${slug}`);
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Add two papers to get customers' }),
+  ).toBeVisible();
+  await axe(page);
+  const best = page.getByRole('region', { name: 'Best tools for you' });
+  await expect(best.getByRole('link')).toHaveCount(8);
+  await best.getByRole('link', { name: /Leads and customers/ }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${slug}/pipeline$`));
+  await addLead(page, slug, 'Rosa Santos', 'walk_in');
+  await page.goto(`/w/${slug}`);
+  await expect(page.getByRole('link', { name: '1 open leads' })).toBeVisible();
 });

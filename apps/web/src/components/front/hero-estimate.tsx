@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { BILL_START, type BillEstimate, estimateFor } from '@/lib/front/slider';
-import { BillSlider, one, peso, years } from './bill-slider';
+import { one, peso, years } from '@/lib/front/format';
+import { BillSlider } from './bill-slider';
 
 export function HeroEstimate({
   rows,

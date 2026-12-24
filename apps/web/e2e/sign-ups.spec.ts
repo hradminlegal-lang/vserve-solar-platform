@@ -33,6 +33,10 @@ test('a customer goes from the home page slider to a saved plan', async ({ page 
   await page.getByRole('button', { name: 'Show my estimate' }).click();
   await expect(page.getByRole('heading', { name: 'Solar could save you about' })).toBeVisible();
   await expect(page.getByText('8 panels, 4.8 kWp')).toBeVisible();
+  const saving = (await page
+    .getByText(/^₱[\d,]+$/)
+    .first()
+    .textContent())!;
 
   // The phone's back button goes back one screen and keeps the answers.
   await page.goBack();
@@ -44,6 +48,18 @@ test('a customer goes from the home page slider to a saved plan', async ({ page 
   await page.getByRole('button', { name: 'Save it and get offers' }).click();
   await account(page, 'ana');
   await page.waitForURL(/\/me\?welcome=1$/);
+  await expect(page.getByText('Saved. This is your dashboard.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Finish your solar profile' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /you could save a month/ })).toContainText(saving);
+  await expect(
+    page.getByRole('region', { name: 'Best tools for you' }).getByRole('link').first(),
+  ).toContainText('Bill to solar size');
+  // Everyone can open every tool. Phones show the first eight, then a button.
+  const more = page.getByRole('button', { name: 'Show all 28 tools' });
+  if (await more.isVisible()) await more.click();
+  await expect(
+    page.getByRole('region', { name: 'All tools' }).getByRole('link', { name: /Quote maker/ }),
+  ).toBeVisible();
 
   await page.goto('/me/solar-profile');
   await expect(page.getByLabel('City or town')).toHaveValue('Biñan, Laguna');
@@ -99,6 +115,11 @@ test('a technician applies with papers and a city', async ({ page }) => {
 
   await page.goto('/technicians/apply');
   await expect(page.getByText('Waiting for VServe to check your papers.')).toBeVisible();
+  await page.goto('/me');
+  await expect(page.getByRole('heading', { name: 'We’re checking your papers' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Best tools for you' }).getByRole('link').first(),
+  ).toContainText('Find jobs near me');
   // Coming back shows where things stand, not an empty form.
   await page.goto('/start/technician');
   await expect(page.getByRole('heading', { name: /We’re checking your papers/ })).toBeVisible();
@@ -137,6 +158,12 @@ test('a company gets a workspace, and going back edits it', async ({ page }) => 
   await page.getByRole('button', { name: 'Open my workspace' }).click();
   await page.waitForURL(/\/w\/araw-at-hangin-\d+/);
 
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  // "Manage my projects" was the first wish, so it leads the tools.
+  await expect(
+    page.getByRole('region', { name: 'Best tools for you' }).getByRole('link').first(),
+  ).toContainText('Project tracker');
+
   const slug = page.url().match(/\/w\/([^/]+)/)![1]!;
   await page.goto(`/w/${slug}/settings`);
   await expect(page.getByLabel('Registered business name')).toHaveValue(name);
@@ -144,4 +171,30 @@ test('a company gets a workspace, and going back edits it', async ({ page }) => 
   await expect(page.getByText('Lipa')).toBeVisible();
   await page.goto('/w');
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
+});
+
+test('someone with a home and a company can switch dashboards', async ({ page }) => {
+  await page.goto('/start/customer?bill=6000');
+  await page.getByLabel('City or town').fill('Calamba, Laguna');
+  await next(page);
+  await page.getByRole('button', { name: 'Show my estimate' }).click();
+  await page.getByRole('button', { name: 'Save it and get offers' }).click();
+  await account(page, 'both');
+  await page.waitForURL(/\/me/);
+  await page.getByRole('link', { name: /Run a solar company/ }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await next(page);
+  await page.getByLabel('Registered business name').fill(`Dalawa Solar ${Date.now()}`);
+  // Already signed in, so there is no email step.
+  await next(page);
+  await expect(page.getByRole('heading', { name: 'Add papers to get customers' })).toBeVisible();
+  await page.goto('/me');
+  const tabs = page.getByRole('navigation', { name: 'Dashboards' });
+  await expect(tabs.getByRole('link', { name: 'My home' })).toHaveAttribute('aria-current', 'page');
+  await tabs.getByRole('link', { name: 'My company' }).click();
+  await expect(page.getByRole('link', { name: /^Open Dalawa Solar/ })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'My company' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 });
