@@ -1,10 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { Checkbox, Input, NumberInput, Select } from '@vserve/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { TextArea } from '@/components/crm/lead/text-area';
 import { bookAction } from '@/lib/services/actions';
-import { SERVICE_LABEL, SERVICES, type Service } from '@/lib/services/types';
+import { HOME_SERVICES, SERVICE_LABEL, SERVICES, type Service } from '@/lib/services/types';
 import { ActionForm } from './action-form';
 import { LocationFields } from './location-fields';
 
@@ -14,6 +15,8 @@ export function BookingForm({
   minDate,
   maxDate,
   request,
+  technician,
+  company,
 }: {
   service: Service;
   phone: string;
@@ -21,11 +24,24 @@ export function BookingForm({
   maxDate: string;
   /** Set when the booking answers a service request from a system record. */
   request?: { id: string; kwp: string; address: string; city: string; notes: string };
+  /** Picked by the customer: only the work they do is offered. */
+  technician?: { id: string; name: string; work: Service[] };
+  /** A solar company hiring for its own project. */
+  company?: { id: string; name: string };
 }) {
+  const offered = (company ? SERVICES : HOME_SERVICES).filter(
+    // Crew work and repairs need a person; without one there is nobody to price them.
+    (s) => (technician ? technician.work.includes(s) : HOME_SERVICES.includes(s)),
+  );
+  const [chosen, setChosen] = useState<Service>(offered.includes(service) ? service : offered[0]!);
   return (
     <ActionForm
       action={bookAction}
-      hidden={request ? { ticket: request.id } : {}}
+      hidden={{
+        ...(request ? { ticket: request.id } : {}),
+        ...(technician ? { technician: technician.id } : {}),
+        ...(company ? { company: company.id } : {}),
+      }}
       label="Book a service"
     >
       {(v) => (
@@ -34,9 +50,22 @@ export function BookingForm({
             key={`s-${v.service}`}
             name="service"
             label="Service"
-            defaultValue={v.service ?? service}
-            options={SERVICES.map((s) => ({ value: s, label: SERVICE_LABEL[s] }))}
+            defaultValue={v.service ?? chosen}
+            onChange={(e) => setChosen(e.target.value as Service)}
+            options={offered.map((s) => ({ value: s, label: SERVICE_LABEL[s] }))}
           />
+          {chosen === 'crew' ? (
+            <NumberInput
+              key={`dy-${v.days}`}
+              name="days"
+              label="How many days"
+              unit="days"
+              min="1"
+              max="60"
+              defaultValue={v.days || '1'}
+              required
+            />
+          ) : null}
           <NumberInput
             key={`k-${v.kwp}`}
             name="kwp"
@@ -81,13 +110,17 @@ export function BookingForm({
             key={`l-${v.lat}-${v.lng}`}
             lat={v.lat}
             lng={v.lng}
-            help="We send the job to technicians near this spot. They see only your barangay and city until one accepts."
+            help={
+              technician
+                ? `${technician.name} sees only the barangay and city until you pay.`
+                : 'We send the job to technicians near this spot. They see only your barangay and city until one accepts.'
+            }
           />
           <Input
             key={`d-${v.date}`}
             name="date"
             type="date"
-            label="Visit date"
+            label={chosen === 'crew' ? 'Start date' : 'Visit date'}
             min={minDate}
             max={maxDate}
             defaultValue={v.date}
@@ -123,7 +156,11 @@ export function BookingForm({
           <TextArea
             key={`n-${v.notes}`}
             name="notes"
-            label="Notes for the technician (optional)"
+            label={
+              chosen === 'cleaning'
+                ? 'Notes for the technician (optional)'
+                : 'What needs to be done'
+            }
             maxLength={1000}
             defaultValue={v.notes ?? request?.notes}
           />
@@ -134,7 +171,9 @@ export function BookingForm({
               defaultChecked
             />
           ) : null}
-          <SubmitButton fullWidth>Continue</SubmitButton>
+          <SubmitButton fullWidth>
+            {technician ? `Ask ${technician.name}` : 'Continue'}
+          </SubmitButton>
         </>
       )}
     </ActionForm>

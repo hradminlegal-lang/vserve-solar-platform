@@ -2,6 +2,17 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-05 — See and pick a technician
+
+- **Owner's choices (2026-12-24):** homeowners and solar companies can see technicians and pick one. Companies hire for installation crew work, cleaning, inspection, repairs and warranty visits. Cleaning keeps VServe's prices; other work is priced by the technician. If the picked technician says no or does not answer, the customer picks again. Companies pay through VServe with a **5% fee**.
+- **Yes first, pay after.** The picked technician has 24 hours to say yes (and give a price). Then the customer has 24 hours to pay, and the job is confirmed. Nobody needs a refund when a technician says no. The old way (pay, then the first technician nearby to accept) stays as a second choice for cleaning.
+- **Public profile is opt-in** (`technicians.listed`): name, city, licence type, work, day rate, own words, finished jobs. Never the phone, licence number, documents or exact place. Phone numbers, emails and links are refused in the text, so jobs stay on the platform. Distance shows only for the customer's own booking, from a point rounded to about 5 km. Single profiles are kept out of search engines.
+- **Order:** nearest (when the place is known), then finished jobs, then name. No paid places.
+- **Fee (`service.fee_pct`):** 5% comes out of the technician's pay on every job a company hires and on work the technician prices. The owner's answer covered companies; the same 5% is used for homeowner inspections and diagnostics priced by the technician. **To confirm.** Homeowner cleaning keeps the published 20% split.
+- Company jobs belong to the company: its owner and admins see and manage them, not only the person who booked. Owners and admins only can hire. A company cannot hire itself.
+- Fixed on the way: a request without a price could not be cancelled.
+- Not built: technician reviews, photos of past work, a calendar of free days, contracts or withholding tax papers for crews.
+
 ## 2027-01-04 — Roof check from address (prompt 06)
 
 - **What Google's terms allow (checked 2026-12-24, Maps Service Specific Terms, Solar API):** solar data may be kept for up to 30 days, then must be deleted, except inside a proposal the customer asked for. Results must be shown on a Google map, with "Includes solar data from Google". So: `roof_cache` and satellite `roof_checks` are deleted after 29 days (`roof_cleanup`, daily), and only the summary on a proposal request card stays. After that the customer checks the roof again (free).

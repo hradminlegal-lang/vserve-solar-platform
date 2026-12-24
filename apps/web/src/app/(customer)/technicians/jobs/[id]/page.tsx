@@ -23,7 +23,7 @@ import { checklistAction, photoAction } from '@/lib/services/actions';
 import { WINDOW_TEXT, manilaDate } from '@/lib/services/format';
 import { getSystemService } from '@/lib/systems/service';
 import { getMarketService } from '@/lib/services/service';
-import { CHECKLIST, SERVICE_LABEL, STATUS_TEXT } from '@/lib/services/types';
+import { checklistFor, SERVICE_LABEL, STATUS_TEXT } from '@/lib/services/types';
 
 export const metadata = { title: 'Job', robots: { index: false } };
 
@@ -90,6 +90,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               label: 'Address',
               value: [b.address, b.barangay, b.city, b.province].filter(Boolean).join(', '),
             },
+            ...(b.workDays > 1 ? [{ label: 'Days', value: String(b.workDays) }] : []),
             { label: 'System size', value: `${b.declaredKwp} kWp` },
             {
               label: 'You get',
@@ -123,7 +124,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           <ActionForm action={checklistAction} hidden={{ id }} label="Checklist">
             <fieldset className="flex flex-col">
               <legend className="font-bold">Checklist</legend>
-              {CHECKLIST.map((c) => (
+              {checklistFor(b.service).map((c) => (
                 <Checkbox
                   key={c.key}
                   name={c.key}

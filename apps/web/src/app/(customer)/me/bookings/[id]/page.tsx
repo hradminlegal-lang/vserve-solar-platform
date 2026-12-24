@@ -11,7 +11,7 @@ import {
 } from '@/components/services/booking-parts';
 import { SubmitButton } from '@/components/submit-button';
 import { requireSignedIn } from '@/lib/companies/guard';
-import { devPayAction, payAction } from '@/lib/services/actions';
+import { devPayAction, payAction, pickAction } from '@/lib/services/actions';
 import { WINDOW_TEXT, manilaDate, manilaTime } from '@/lib/services/format';
 import { getMarketService } from '@/lib/services/service';
 import { SERVICE_LABEL, STATUS_TEXT } from '@/lib/services/types';
@@ -20,21 +20,24 @@ export const metadata = { title: 'Booking', robots: { index: false } };
 
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireSignedIn(`/me/bookings/${id}`);
+  const { companies } = await requireSignedIn(`/me/bookings/${id}`);
   const svc = getMarketService();
   if (!svc) return <ErrorState body="Bookings are not switched on yet." />;
   const b = await svc.booking(id);
   if (!b || b.role !== 'customer') notFound();
   const urls = await svc.signedUrls(b.photos.map((p) => p.path));
   const s = b.status;
+  const hiring = b.companyId
+    ? (await companies.myCompanies()).find((c) => c.id === b.companyId)
+    : undefined;
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <Link
-        href="/me/bookings"
+        href={hiring ? `/w/${hiring.slug}/hire` : '/me/bookings'}
         className="inline-flex min-h-12 items-center text-sm underline underline-offset-4"
       >
-        All bookings
+        {hiring ? `${hiring.name}: hired jobs` : 'All bookings'}
       </Link>
       <h1 className="font-display text-2xl font-extrabold">{SERVICE_LABEL[b.service]}</h1>
       <p role="status" className="rounded-lg bg-surface px-3 py-2 font-bold">
@@ -65,6 +68,41 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             Your booking is confirmed only when PayMongo tells us the payment went through. This can
             take a minute.
           </p>
+        </Card>
+      ) : null}
+
+      {s === 'requested' && b.picked ? (
+        <Card className="flex flex-col gap-1">
+          <h2 className="font-bold">You asked {b.picked.name}</h2>
+          <p className="text-sm text-muted">
+            They have 24 hours to answer. You pay nothing until they say yes.
+          </p>
+        </Card>
+      ) : null}
+
+      {s === 'pick_again' || (s === 'pending_payment' && b.picked) ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-bold">
+            {s === 'pick_again' ? 'Pick someone else' : `${b.picked!.name} said yes`}
+          </h2>
+          <p className="text-sm text-muted">
+            {s === 'pick_again'
+              ? 'You have not paid anything for this job.'
+              : 'Pay above to confirm, or choose someone else if the price is not right.'}
+          </p>
+          <Link
+            href={`/technicians?service=${b.service}&booking=${id}`}
+            className="inline-flex min-h-12 items-center justify-center rounded-[10px] border border-sun px-4 font-bold"
+          >
+            See other technicians
+          </Link>
+          {b.service !== 'crew' && b.service !== 'repair' ? (
+            <ActionForm action={pickAction} hidden={{ id }}>
+              <SubmitButton variant="secondary" fullWidth>
+                Open it to everyone nearby
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
         </Card>
       ) : null}
 
@@ -100,11 +138,16 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           items={[
             { label: 'Visit', value: `${manilaDate(b.visitDate)}, ${WINDOW_TEXT[b.visitWindow]}` },
             { label: 'Address', value: [b.address, b.barangay, b.city].filter(Boolean).join(', ') },
+            ...(b.workDays > 1 ? [{ label: 'Days', value: String(b.workDays) }] : []),
             { label: 'System size', value: `${b.declaredKwp} kWp` },
             {
               label: 'Price',
               value:
-                b.priceCentavos !== null ? formatCentavos(b.priceCentavos) : 'Waiting for VServe',
+                b.priceCentavos !== null
+                  ? formatCentavos(b.priceCentavos)
+                  : s === 'quote_requested'
+                    ? 'Waiting for VServe'
+                    : 'The technician gives a price',
             },
           ]}
         />
@@ -139,7 +182,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           title="Report a problem or ask to cancel"
         />
       ) : null}
-      {s === 'pending_payment' || s === 'quote_requested' || s === 'broadcasted' ? (
+      {['pending_payment', 'quote_requested', 'broadcasted', 'requested', 'pick_again'].includes(
+        s,
+      ) ? (
         <StepButton
           id={id}
           to="cancelled"

@@ -1,16 +1,22 @@
 /** Technician marketplace (docs/maintenance-spec.md). Money in integer centavos. */
 import { z } from 'zod';
 
-export const SERVICES = ['cleaning', 'inspection', 'diagnostics'] as const;
+export const SERVICES = ['cleaning', 'inspection', 'diagnostics', 'repair', 'crew'] as const;
 export type Service = (typeof SERVICES)[number];
+/** What homeowners book. Companies can hire for all of SERVICES. */
+export const HOME_SERVICES: readonly Service[] = ['cleaning', 'inspection', 'diagnostics'];
 export const SERVICE_LABEL: Record<Service, string> = {
   cleaning: 'Panel cleaning',
   inspection: 'General inspection',
   diagnostics: 'Inverter diagnostics',
+  repair: 'Repair or warranty visit',
+  crew: 'Installation crew work',
 };
 
 export type BookingStatus =
   | 'quote_requested'
+  | 'requested'
+  | 'pick_again'
   | 'pending_payment'
   | 'payment_expired'
   | 'broadcasted'
@@ -25,6 +31,8 @@ export type BookingStatus =
 
 export const STATUS_TEXT: Record<BookingStatus, string> = {
   quote_requested: 'Waiting for VServe to price your request',
+  requested: 'Waiting for the technician to answer',
+  pick_again: 'Pick another technician',
   pending_payment: 'Waiting for payment',
   payment_expired: 'Payment time ran out',
   broadcasted: 'Paid. Finding a technician',
@@ -57,12 +65,19 @@ export const DISPUTE_TEXT: Record<DisputeKind, string> = {
 };
 
 /** Ticked by the technician before asking the customer to approve (all required). */
-export const CHECKLIST = [
+const CLEANING_CHECKLIST = [
   { key: 'panels_cleaned', label: 'All panels rinsed and cleaned' },
   { key: 'no_damage', label: 'Panels checked for cracks and damage (report any)' },
   { key: 'inverter_normal', label: 'Inverter shows normal status after cleaning' },
   { key: 'site_clean', label: 'Work area left clean' },
 ] as const;
+const WORK_CHECKLIST = [
+  { key: 'work_done', label: 'The agreed work is done' },
+  { key: 'problems_told', label: 'The customer knows about any problem I found' },
+  { key: 'site_clean', label: 'Work area left clean and safe' },
+] as const;
+export const checklistFor = (s: Service): readonly { key: string; label: string }[] =>
+  s === 'cleaning' ? CLEANING_CHECKLIST : WORK_CHECKLIST;
 
 export const BookingInputSchema = z.object({
   service: z.enum(SERVICES),
@@ -78,6 +93,11 @@ export const BookingInputSchema = z.object({
   contact_phone: z.string().regex(/^\+639\d{9}$/),
   notes: z.string().max(1000),
   roof_photo_path: z.string().max(300).nullable(),
+  /** Picked by the customer; null sends the job to everyone nearby (or to VServe for a price). */
+  technician_id: z.string().uuid().nullable(),
+  /** Set when a company hires; its owner or an admin books. */
+  company_id: z.string().uuid().nullable(),
+  work_days: z.number().int().min(1).max(60),
 });
 export type BookingInput = z.infer<typeof BookingInputSchema>;
 
@@ -91,6 +111,8 @@ export interface BookingSummary {
   visitDate: string;
   visitWindow: 'morning' | 'afternoon';
   priceCentavos: number | null;
+  companyId: string | null;
+  workDays: number;
   createdAt: string;
 }
 
@@ -107,6 +129,8 @@ export interface BookingDetail extends BookingSummary {
   reschedules: number;
   checklist: Record<string, boolean>;
   technician: { name: string; phone: string | null } | null;
+  /** Asked by the customer, not yet confirmed. */
+  picked: { id: string; name: string } | null;
   photos: { kind: 'before' | 'after'; path: string }[];
   history: { from: string | null; to: string; role: string; note: string | null; at: string }[];
   refunds: { amountCentavos: number; reason: string; status: string }[];
@@ -131,6 +155,55 @@ export interface Job {
   distanceKm: number;
 }
 
+/** A technician who chose to be shown (technician_directory). */
+export interface TechProfile {
+  id: string;
+  kind: 'individual' | 'company';
+  name: string;
+  city: string | null;
+  licenceType: string | null;
+  bio: string | null;
+  work: Service[];
+  dayRateCentavos: number | null;
+  jobsDone: number;
+  companySlug: string | null;
+  distanceKm: number | null;
+}
+export interface DirectoryQuery {
+  service?: Service;
+  city?: string;
+  /** The caller's own booking: gives distances. */
+  bookingId?: string;
+  id?: string;
+}
+/** What a picked technician sees before the job is paid. */
+export interface TechRequest {
+  id: string;
+  status: 'requested' | 'pending_payment';
+  service: Service;
+  barangay: string | null;
+  city: string;
+  declaredKwp: number;
+  visitDate: string;
+  visitWindow: 'morning' | 'afternoon';
+  workDays: number;
+  notes: string | null;
+  hiredBy: string | null;
+  priceCentavos: number | null;
+  techCentavos: number | null;
+  answerBy: string;
+  distanceKm: number | null;
+  dayRateCentavos: number | null;
+  feePct: number;
+}
+export const ListingSchema = z.object({
+  listed: z.boolean(),
+  bio: z.string().trim().max(500),
+  work: z.array(z.enum(SERVICES)).max(5),
+  day_rate_centavos: z.number().int().min(10_000).max(10_000_000).nullable(),
+});
+export type Listing = z.infer<typeof ListingSchema>;
+
 export type TechStatus = 'not_submitted' | 'pending_review' | 'approved' | 'rejected' | 'suspended';
 export interface Technician {
   id: string;
@@ -149,6 +222,7 @@ export interface Technician {
   status: TechStatus;
   statusReason: string | null;
   strikes: number;
+  listing: Listing;
 }
 
 export const TechnicianInputSchema = z.object({

@@ -10,11 +10,15 @@ import type {
   BookingInput,
   BookingStatus,
   BookingSummary,
+  DirectoryQuery,
   DisputeKind,
   Job,
+  Listing,
   Service,
   Technician,
   TechnicianInput,
+  TechProfile,
+  TechRequest,
 } from './types';
 
 export type SR<T = void> = { ok: true; value: T } | { ok: false; message: string };
@@ -27,7 +31,15 @@ export interface MarketService {
   /** Latest published cleaning tiers, smallest first (customers see the price only). */
   priceTable(): Promise<{ maxKwp: number; priceCentavos: number }[]>;
   createBooking(i: BookingInput): Promise<SR<string>>;
+  /** The caller's own bookings; jobs hired for a company are in companyBookings. */
   myBookings(): Promise<BookingSummary[]>;
+  companyBookings(companyId: string): Promise<BookingSummary[]>;
+  directory(q: DirectoryQuery): Promise<TechProfile[]>;
+  /** Null opens the job to everyone nearby (or asks VServe for a price). */
+  pick(id: string, technicianId: string | null): Promise<SR>;
+  requests(): Promise<TechRequest[]>;
+  answer(id: string, yes: boolean, priceCentavos: number | null, note: string): Promise<SR>;
+  saveListing(l: Listing): Promise<SR>;
   booking(id: string): Promise<BookingDetail | null>;
   transition(id: string, to: BookingStatus, note?: string, kind?: DisputeKind): Promise<SR>;
   reschedule(id: string, date: string, window: 'morning' | 'afternoon'): Promise<SR>;
@@ -85,6 +97,20 @@ const MESSAGES: Record<string, string> = {
   'write what was decided': 'Write what was decided.',
   'refund must be between 0 and the price': 'The refund must be between ₱0 and the price.',
   'booking not found': 'That booking was not found.',
+  'choose the work you do': 'Choose the work you do, so people can find you.',
+  'leave phone numbers, emails and links out':
+    'Leave phone numbers, emails and links out. Customers get your number once a job is paid.',
+  'apply as a technician first': 'Apply as a technician first.',
+  'only the company owner or an admin can change this':
+    'Only the company owner or an admin can change this.',
+  'only the company owner or an admin can hire': 'Only the company owner or an admin can hire.',
+  'this technician is not taking requests':
+    'This technician is not taking requests now. Pick someone else.',
+  'this technician does not do that work': 'This technician does not do that work.',
+  'pick a technician first': 'Pick a technician first.',
+  'enter your price': 'Enter your price, at least ₱100.',
+  'the visit date is too close; book again with a new date':
+    'The visit date is too close. Close this booking and book again with a new date.',
 };
 const friendly = (m: string | undefined) => MESSAGES[m ?? ''] ?? 'Something went wrong. Try again.';
 const ok = <T>(value: T): SR<T> => ({ ok: true, value });
@@ -100,6 +126,8 @@ const summary = (r: Row): BookingSummary => ({
   visitDate: r.visit_date as string,
   visitWindow: r.visit_window as 'morning' | 'afternoon',
   priceCentavos: r.price_centavos === null ? null : Number(r.price_centavos),
+  companyId: (r.company_id as string | null) ?? null,
+  workDays: Number(r.work_days ?? 1),
   createdAt: r.created_at as string,
 });
 const tech = (r: Row): Technician => ({
@@ -119,9 +147,15 @@ const tech = (r: Row): Technician => ({
   status: r.status as Technician['status'],
   statusReason: (r.status_reason as string | null) ?? null,
   strikes: Number(r.strikes ?? 0),
+  listing: {
+    listed: Boolean(r.listed),
+    bio: (r.bio as string | null) ?? '',
+    work: (r.work as Service[] | null) ?? [],
+    day_rate_centavos: r.day_rate_centavos ? Number(r.day_rate_centavos) : null,
+  },
 });
 const SUMMARY_COLS =
-  'id, service, status, city, barangay, declared_kwp, visit_date, visit_window, price_centavos, created_at';
+  'id, service, status, city, barangay, declared_kwp, visit_date, visit_window, price_centavos, company_id, work_days, created_at';
 const ext = (f: File) =>
   f.type === 'image/png'
     ? 'png'
@@ -171,15 +205,87 @@ class SupabaseMarket implements MarketService {
       .from('service_bookings')
       .select(SUMMARY_COLS)
       .eq('customer_id', u.user.id)
+      .is('company_id', null)
       .order('created_at', { ascending: false });
     return (data ?? []).map(summary);
+  }
+  async companyBookings(companyId: string) {
+    const { data } = await (await this.db())
+      .from('service_bookings')
+      .select(SUMMARY_COLS)
+      .eq('company_id', companyId)
+      .order('created_at', { ascending: false });
+    return (data ?? []).map(summary);
+  }
+  async directory(q: DirectoryQuery): Promise<TechProfile[]> {
+    const { data } = await (
+      await this.db()
+    ).rpc('technician_directory', {
+      p_service: q.service ?? null,
+      p_city: q.city ?? null,
+      p_booking: q.bookingId ?? null,
+      p_id: q.id ?? null,
+    });
+    return (data ?? []).map((r: Row) => ({
+      id: r.id as string,
+      kind: r.kind as TechProfile['kind'],
+      name: r.display_name as string,
+      city: (r.base_city as string | null) ?? null,
+      licenceType: (r.licence_type as string | null) ?? null,
+      bio: (r.bio as string | null) ?? null,
+      work: r.work as Service[],
+      dayRateCentavos: r.day_rate_centavos === null ? null : Number(r.day_rate_centavos),
+      jobsDone: Number(r.jobs_done),
+      companySlug: (r.company_slug as string | null) ?? null,
+      distanceKm: r.distance_km === null ? null : Number(r.distance_km),
+    }));
+  }
+  private async call(fn: string, args: Row): Promise<SR> {
+    const { error } = await (await this.db()).rpc(fn, args);
+    return error ? { ok: false, message: friendly(error.message) } : ok(undefined);
+  }
+  pick(id: string, technicianId: string | null) {
+    return this.call('pick_technician', { p_booking: id, p_technician: technicianId });
+  }
+  answer(id: string, yes: boolean, price: number | null, note: string) {
+    return this.call('answer_request', {
+      p_booking: id,
+      p_accept: yes,
+      p_price: price,
+      p_note: note,
+    });
+  }
+  saveListing(l: Listing) {
+    return this.call('save_technician_listing', { p: l });
+  }
+  async requests(): Promise<TechRequest[]> {
+    const { data } = await (await this.db()).rpc('technician_requests');
+    return (data ?? []).map((r: Row) => ({
+      id: r.id as string,
+      status: r.status as TechRequest['status'],
+      service: r.service as Service,
+      barangay: (r.barangay as string | null) ?? null,
+      city: r.city as string,
+      declaredKwp: Number(r.declared_kwp),
+      visitDate: r.visit_date as string,
+      visitWindow: r.visit_window as 'morning' | 'afternoon',
+      workDays: Number(r.work_days),
+      notes: (r.notes as string | null) ?? null,
+      hiredBy: (r.hired_by as string | null) ?? null,
+      priceCentavos: r.price_centavos === null ? null : Number(r.price_centavos),
+      techCentavos: r.tech_centavos === null ? null : Number(r.tech_centavos),
+      answerBy: r.answer_by as string,
+      distanceKm: r.distance_km === null ? null : Number(r.distance_km),
+      dayRateCentavos: r.day_rate_centavos === null ? null : Number(r.day_rate_centavos),
+      feePct: Number(r.fee_pct),
+    }));
   }
   async booking(id: string): Promise<BookingDetail | null> {
     const db = await this.db();
     const { data: b } = await db.from('service_bookings').select('*').eq('id', id).maybeSingle();
     if (!b) return null;
     const { data: u } = await db.auth.getUser();
-    const [h, p, r, d, t] = await Promise.all([
+    const [h, p, r, d, t, pk] = await Promise.all([
       db
         .from('booking_history')
         .select('from_status, to_status, actor_role, note, created_at')
@@ -194,14 +300,21 @@ class SupabaseMarket implements MarketService {
         .order('created_at', { ascending: false })
         .limit(1),
       db.rpc('booking_technician', { p_booking: id }),
+      db.rpc('booking_pick', { p_booking: id }),
     ]);
+    const pr = Array.isArray(pk.data) ? pk.data[0] : null;
+    // Company jobs belong to the company's owner and admins, not only to the person who booked.
+    const mine = b.company_id
+      ? Boolean(
+          (await db.rpc('has_role', { target: b.company_id, roles: ['owner', 'admin'] })).data,
+        )
+      : b.customer_id === u.user?.id;
     const tr = Array.isArray(t.data) ? t.data[0] : null;
-    const role: BookingDetail['role'] =
-      b.customer_id === u.user?.id
-        ? 'customer'
-        : b.technician_id && (await this.myTechnician())?.id === b.technician_id
-          ? 'technician'
-          : 'admin';
+    const role: BookingDetail['role'] = mine
+      ? 'customer'
+      : b.technician_id && (await this.myTechnician())?.id === b.technician_id
+        ? 'technician'
+        : 'admin';
     return {
       ...summary(b),
       role,
@@ -216,6 +329,7 @@ class SupabaseMarket implements MarketService {
       reschedules: b.reschedules,
       checklist: (b.checklist ?? {}) as Record<string, boolean>,
       technician: tr ? { name: tr.display_name, phone: tr.phone_e164 } : null,
+      picked: !tr && pr ? { id: pr.technician_id, name: pr.display_name } : null,
       photos: (p.data ?? []) as BookingDetail['photos'],
       history: (h.data ?? []).map((x) => ({
         from: x.from_status,
@@ -456,6 +570,8 @@ interface FakeBooking {
   broadcastAt: string | null;
   radiusKm: number;
   technicianId: string | null;
+  requestedId: string | null;
+  requestedAt: string | null;
   reschedules: number;
   checklist: Record<string, boolean>;
   photos: { kind: 'before' | 'after'; path: string }[];
@@ -491,6 +607,8 @@ const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
     Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 };
+/** The 5% fee (service.fee_pct in the database). */
+const fee = (price: number) => price - Math.round(price * 0.05);
 const todayManila = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
 const addDays = (iso: string, d: number) =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
@@ -514,6 +632,169 @@ class FakeMarket implements MarketService {
         ['owner', 'admin', 'installer'].includes(m.role),
     );
   }
+  private owns(b: FakeBooking, uid: string | null) {
+    return b.input.company_id ? this.manages(b.input.company_id, uid) : b.customerId === uid;
+  }
+  private manages(companyId: string, uid: string | null) {
+    return fakeCompanies.members.some(
+      (m) =>
+        m.companyId === companyId && m.profileId === uid && ['owner', 'admin'].includes(m.role),
+    );
+  }
+  private checkPick(techId: string, service: Service, companyId: string | null, uid: string) {
+    const t = fakeMarket.techs.get(techId);
+    if (
+      !t ||
+      t.status !== 'approved' ||
+      !t.listing.listed ||
+      (t.licenceExpiry ?? '') < todayManila()
+    )
+      return 'this technician is not taking requests';
+    if (!t.listing.work.includes(service)) return 'this technician does not do that work';
+    if (this.actsFor(t, uid) || (companyId && t.companyId === companyId))
+      return 'you cannot take your own booking';
+    return null;
+  }
+  private share(b: Pick<FakeBooking, 'input'>, p: { priceCentavos: number; techCentavos: number }) {
+    return b.input.company_id ? fee(p.priceCentavos) : p.techCentavos;
+  }
+  async companyBookings(companyId: string) {
+    if (!this.manages(companyId, await this.uid())) return [];
+    return [...fakeMarket.bookings.values()]
+      .filter((b) => b.input.company_id === companyId)
+      .reverse()
+      .map((b) => this.sum(b));
+  }
+  async directory(q: DirectoryQuery): Promise<TechProfile[]> {
+    const b = q.bookingId ? fakeMarket.bookings.get(q.bookingId) : undefined;
+    const from = b && this.owns(b, await this.uid()) ? b.input : null;
+    return [...fakeMarket.techs.values()]
+      .filter(
+        (t) =>
+          t.status === 'approved' &&
+          t.listing.listed &&
+          (t.licenceExpiry ?? '') >= todayManila() &&
+          (!q.id || t.id === q.id) &&
+          (!q.service || t.listing.work.includes(q.service)) &&
+          (!q.city?.trim() ||
+            (t.baseCity ?? '').toLowerCase().includes(q.city.trim().toLowerCase())),
+      )
+      .map((t) => ({
+        id: t.id,
+        kind: t.kind,
+        name: t.displayName,
+        city: t.baseCity,
+        licenceType: t.licenceType,
+        bio: t.listing.bio || null,
+        work: t.listing.work,
+        dayRateCentavos: t.listing.day_rate_centavos,
+        jobsDone: [...fakeMarket.bookings.values()].filter(
+          (x) => x.technicianId === t.id && x.status === 'completed',
+        ).length,
+        companySlug: null,
+        distanceKm:
+          from && t.lat !== null && t.lng !== null
+            ? Math.round(km(from, { lat: t.lat, lng: t.lng }))
+            : null,
+      }))
+      .sort(
+        (a, z) =>
+          (a.distanceKm ?? 1e9) - (z.distanceKm ?? 1e9) ||
+          z.jobsDone - a.jobsDone ||
+          a.name.localeCompare(z.name),
+      );
+  }
+  async pick(id: string, technicianId: string | null): Promise<SR> {
+    const b = fakeMarket.bookings.get(id);
+    const uid = await this.uid();
+    if (!b || !uid || !this.owns(b, uid)) return fail('booking not found');
+    if (!(b.status === 'pick_again' || (b.status === 'pending_payment' && b.requestedId)))
+      return fail('that change is not allowed now');
+    if (technicianId) {
+      const bad = this.checkPick(technicianId, b.input.service, b.input.company_id, uid);
+      if (bad) return fail(bad);
+    } else if (['repair', 'crew'].includes(b.input.service)) return fail('pick a technician first');
+    const p = await this.price(b.input.service, b.input.declared_kwp);
+    b.requestedId = technicianId;
+    b.requestedAt = technicianId ? new Date().toISOString() : null;
+    b.priceCentavos = p?.priceCentavos ?? null;
+    b.techCentavos = p ? this.share(b, p) : null;
+    const to = technicianId ? 'requested' : p ? 'pending_payment' : 'quote_requested';
+    b.paymentDueAt =
+      to === 'pending_payment' ? new Date(Date.now() + 3_600_000).toISOString() : null;
+    this.log(
+      b,
+      to,
+      'customer',
+      technicianId
+        ? `Asked ${fakeMarket.techs.get(technicianId)!.displayName}`
+        : 'Open to everyone nearby',
+    );
+    return ok(undefined);
+  }
+  async requests(): Promise<TechRequest[]> {
+    const t = await this.myTechnician();
+    if (!t) return [];
+    return [...fakeMarket.bookings.values()]
+      .filter((b) => b.requestedId === t.id && ['requested', 'pending_payment'].includes(b.status))
+      .map((b) => ({
+        id: b.id,
+        status: b.status as TechRequest['status'],
+        service: b.input.service,
+        barangay: b.input.barangay || null,
+        city: b.input.city,
+        declaredKwp: b.input.declared_kwp,
+        visitDate: b.input.visit_date,
+        visitWindow: b.input.visit_window,
+        workDays: b.input.work_days,
+        notes: b.input.notes || null,
+        hiredBy: b.input.company_id
+          ? (fakeCompanies.companies.get(b.input.company_id)?.legalName ?? null)
+          : null,
+        priceCentavos: b.priceCentavos,
+        techCentavos: b.techCentavos,
+        answerBy:
+          b.status === 'requested'
+            ? new Date(Date.parse(b.requestedAt!) + 86_400_000).toISOString()
+            : b.paymentDueAt!,
+        distanceKm:
+          t.lat !== null && t.lng !== null
+            ? Math.round(km(b.input, { lat: t.lat, lng: t.lng }))
+            : null,
+        dayRateCentavos: t.listing.day_rate_centavos,
+        feePct: 5,
+      }));
+  }
+  async answer(id: string, yes: boolean, price: number | null, note: string): Promise<SR> {
+    const b = fakeMarket.bookings.get(id);
+    const t = b?.requestedId ? fakeMarket.techs.get(b.requestedId) : undefined;
+    if (!b || !t || !this.actsFor(t, await this.uid())) return fail('booking not found');
+    if (b.status !== 'requested') return fail('that change is not allowed now');
+    const more = note.trim() ? `: ${note.trim()}` : '';
+    if (!yes) {
+      b.requestedId = null;
+      this.log(b, 'pick_again', 'technician', `${t.displayName} cannot take it${more}`);
+      return ok(undefined);
+    }
+    if (b.priceCentavos === null) {
+      if (!price || price < 10_000) return fail('enter your price');
+      b.priceCentavos = price;
+      b.techCentavos = fee(price);
+    }
+    b.paymentDueAt = new Date(Date.now() + 86_400_000).toISOString();
+    this.log(b, 'pending_payment', 'technician', `${t.displayName} said yes${more}`);
+    return ok(undefined);
+  }
+  async saveListing(l: Listing): Promise<SR> {
+    const mine = await this.myTechnician();
+    const t = mine && fakeMarket.techs.get(mine.id);
+    if (!t) return fail('apply as a technician first');
+    if (l.listed && !l.work.length) return fail('choose the work you do');
+    if (/(\d[ ().+-]?){7,}/.test(l.bio) || /(https?:|www\.|@)/i.test(l.bio))
+      return fail('leave phone numbers, emails and links out');
+    t.listing = l;
+    return ok(undefined);
+  }
   private log(b: FakeBooking, to: BookingStatus, role: string, note: string | null = null) {
     b.history.push({ from: b.status, to, role, note, at: new Date().toISOString() });
     b.status = to;
@@ -531,27 +812,39 @@ class FakeMarket implements MarketService {
     if (!uid) return fail('sign in first');
     if (i.visit_date < addDays(todayManila(), 1) || i.visit_date > addDays(todayManila(), 60))
       return fail('choose a date from tomorrow to 60 days ahead');
+    if (i.company_id && !this.manages(i.company_id, uid))
+      return fail('only the company owner or an admin can hire');
+    if (['repair', 'crew'].includes(i.service) && !i.technician_id)
+      return fail('pick a technician first');
+    if (i.technician_id) {
+      const bad = this.checkPick(i.technician_id, i.service, i.company_id, uid);
+      if (bad) return fail(bad);
+    }
     const p = await this.price(i.service, i.declared_kwp);
+    const status = i.technician_id ? 'requested' : p ? 'pending_payment' : 'quote_requested';
     const id = randomUUID();
     fakeMarket.bookings.set(id, {
       id,
       customerId: uid,
       input: i,
-      status: p ? 'pending_payment' : 'quote_requested',
+      status,
       priceCentavos: p?.priceCentavos ?? null,
-      techCentavos: p?.techCentavos ?? null,
-      paymentDueAt: p ? new Date(Date.now() + 3_600_000).toISOString() : null,
+      techCentavos: p ? this.share({ input: i }, p) : null,
+      paymentDueAt:
+        status === 'pending_payment' ? new Date(Date.now() + 3_600_000).toISOString() : null,
       paidAt: null,
       broadcastAt: null,
       radiusKm: 20,
       technicianId: null,
+      requestedId: i.technician_id,
+      requestedAt: i.technician_id ? new Date().toISOString() : null,
       reschedules: 0,
       checklist: {},
       photos: [],
       history: [
         {
           from: null,
-          to: p ? 'pending_payment' : 'quote_requested',
+          to: status,
           role: 'customer',
           note: null,
           at: new Date().toISOString(),
@@ -575,13 +868,15 @@ class FakeMarket implements MarketService {
       visitDate: b.input.visit_date,
       visitWindow: b.input.visit_window,
       priceCentavos: b.priceCentavos,
+      companyId: b.input.company_id,
+      workDays: b.input.work_days,
       createdAt: b.createdAt,
     };
   }
   async myBookings() {
     const uid = await this.uid();
     return [...fakeMarket.bookings.values()]
-      .filter((b) => b.customerId === uid)
+      .filter((b) => b.customerId === uid && !b.input.company_id)
       .reverse()
       .map((b) => this.sum(b));
   }
@@ -590,14 +885,13 @@ class FakeMarket implements MarketService {
     const uid = await this.uid();
     if (!b || !uid) return null;
     const t = b.technicianId ? fakeMarket.techs.get(b.technicianId) : undefined;
-    const role =
-      b.customerId === uid
-        ? 'customer'
-        : this.actsFor(t, uid)
-          ? 'technician'
-          : (await this.isAdmin())
-            ? 'admin'
-            : null;
+    const role = this.owns(b, uid)
+      ? 'customer'
+      : this.actsFor(t, uid)
+        ? 'technician'
+        : (await this.isAdmin())
+          ? 'admin'
+          : null;
     if (!role) return null;
     return {
       ...this.sum(b),
@@ -613,6 +907,10 @@ class FakeMarket implements MarketService {
       reschedules: b.reschedules,
       checklist: b.checklist,
       technician: t ? { name: t.displayName, phone: t.phone } : null,
+      picked:
+        !t && b.requestedId
+          ? { id: b.requestedId, name: fakeMarket.techs.get(b.requestedId)!.displayName }
+          : null,
       photos: [...b.photos],
       history: [...b.history],
       refunds: [...b.refunds],
@@ -629,7 +927,12 @@ class FakeMarket implements MarketService {
       if (!t.licenceExpiry || t.licenceExpiry < todayManila())
         return fail('your licence has expired');
       if (b.status !== 'broadcasted') return fail('this job was taken or is no longer open');
-      if (b.customerId === uid) return fail('you cannot take your own booking');
+      if (
+        b.customerId === uid ||
+        this.owns(b, uid) ||
+        (t.companyId && t.companyId === b.input.company_id)
+      )
+        return fail('you cannot take your own booking');
       if (km(b.input, { lat: t.lat!, lng: t.lng! }) > b.radiusKm)
         return fail('this job is outside your area');
       b.technicianId = t.id;
@@ -637,20 +940,19 @@ class FakeMarket implements MarketService {
       return ok(undefined);
     }
     const t = b.technicianId ? fakeMarket.techs.get(b.technicianId) : undefined;
-    const role =
-      b.customerId === uid
-        ? 'customer'
-        : this.actsFor(t, uid)
-          ? 'technician'
-          : (await this.isAdmin())
-            ? 'admin'
-            : null;
+    const role = this.owns(b, uid)
+      ? 'customer'
+      : this.actsFor(t, uid)
+        ? 'technician'
+        : (await this.isAdmin())
+          ? 'admin'
+          : null;
     if (!role) return fail('booking not found');
     const s = b.status;
     let refund = false;
     const allowed =
       (role === 'customer' &&
-        ['pending_payment', 'quote_requested'].includes(s) &&
+        ['pending_payment', 'quote_requested', 'requested', 'pick_again'].includes(s) &&
         to === 'cancelled') ||
       (role === 'customer' && s === 'broadcasted' && to === 'cancelled' && (refund = true)) ||
       (role === 'customer' &&
@@ -693,7 +995,7 @@ class FakeMarket implements MarketService {
     const b = fakeMarket.bookings.get(id);
     const uid = await this.uid();
     const t = b?.technicianId ? fakeMarket.techs.get(b.technicianId) : undefined;
-    if (!b || !(b.customerId === uid || this.actsFor(t, uid))) return fail('booking not found');
+    if (!b || !(this.owns(b, uid) || this.actsFor(t, uid))) return fail('booking not found');
     if (!['broadcasted', 'accepted'].includes(b.status)) return fail('too late to reschedule');
     if (b.reschedules >= 1) return fail('one free reschedule only; contact VServe');
     if (date < addDays(todayManila(), 1) || date > addDays(todayManila(), 60))
@@ -703,7 +1005,7 @@ class FakeMarket implements MarketService {
     b.history.push({
       from: b.status,
       to: b.status,
-      role: b.customerId === uid ? 'customer' : 'technician',
+      role: this.owns(b, uid) ? 'customer' : 'technician',
       note: `Rescheduled to ${date} ${window}`,
       at: new Date().toISOString(),
     });
@@ -711,7 +1013,7 @@ class FakeMarket implements MarketService {
   }
   async checkout(id: string): Promise<SR<{ url: string }>> {
     const b = fakeMarket.bookings.get(id);
-    if (!b || b.customerId !== (await this.uid()) || b.status !== 'pending_payment')
+    if (!b || !this.owns(b, await this.uid()) || b.status !== 'pending_payment')
       return { ok: false, message: 'This booking can no longer be paid.' };
     return {
       ok: false,
@@ -720,7 +1022,7 @@ class FakeMarket implements MarketService {
   }
   async devPay(id: string): Promise<SR> {
     const b = fakeMarket.bookings.get(id);
-    if (!b || b.customerId !== (await this.uid())) return fail('booking not found');
+    if (!b || !this.owns(b, await this.uid())) return fail('booking not found');
     if (b.status !== 'pending_payment') {
       b.refunds.push({
         amountCentavos: b.priceCentavos ?? 0,
@@ -730,6 +1032,11 @@ class FakeMarket implements MarketService {
       return ok(undefined);
     }
     b.paidAt = new Date().toISOString();
+    if (b.requestedId) {
+      b.technicianId = b.requestedId;
+      this.log(b, 'accepted', 'payment', 'Paid');
+      return ok(undefined);
+    }
     b.broadcastAt = b.paidAt;
     this.log(b, 'broadcasted', 'payment', 'Paid; sent to technicians within 20 km');
     return ok(undefined);
@@ -776,6 +1083,7 @@ class FakeMarket implements MarketService {
         status: 'not_submitted' as const,
         statusReason: null,
         strikes: 0,
+        listing: { listed: false, bio: '', work: [], day_rate_centavos: null },
       }),
       displayName: i.display_name,
       phone: i.phone_e164,
@@ -811,7 +1119,12 @@ class FakeMarket implements MarketService {
     const uid = await this.uid();
     if (!t || t.status !== 'approved' || t.lat === null || t.lng === null) return [];
     return [...fakeMarket.bookings.values()]
-      .filter((b) => b.status === 'broadcasted' && b.customerId !== uid)
+      .filter(
+        (b) =>
+          b.status === 'broadcasted' &&
+          b.customerId !== uid &&
+          (!b.input.company_id || b.input.company_id !== t.companyId),
+      )
       .map((b) => ({ b, d: km(b.input, { lat: t.lat!, lng: t.lng! }) }))
       .filter((x) => x.d <= x.b.radiusKm)
       .map(({ b, d }) => ({

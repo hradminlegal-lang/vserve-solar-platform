@@ -1,5 +1,6 @@
 import { Card, ErrorState, WarningBanner } from '@vserve/ui';
 import Link from 'next/link';
+import { ListingForm } from '@/components/services/listing-form';
 import { TechnicianForm } from '@/components/services/technician-form';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { getMarketService } from '@/lib/services/service';
@@ -46,6 +47,13 @@ export default async function ApplyPage() {
         >
           See open jobs
         </Link>
+      ) : null}
+      {t?.status === 'approved' &&
+      (t.kind === 'individual' || owned.some((c) => c.id === t.companyId)) ? (
+        <Card className="flex flex-col gap-2">
+          <h2 className="font-bold">Your public profile</h2>
+          <ListingForm listing={t.listing} />
+        </Card>
       ) : null}
 
       <Card>

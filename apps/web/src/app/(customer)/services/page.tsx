@@ -20,6 +20,20 @@ export default async function ServicesPage() {
       </p>
 
       <Card className="flex flex-col gap-3">
+        <h2 className="font-bold">Choose your technician</h2>
+        <p className="text-sm">
+          See who works near you, what they do and how many jobs they finished here. Ask one, and
+          pay only after they say yes.
+        </p>
+        <Link
+          href="/technicians"
+          className="inline-flex min-h-12 items-center justify-center rounded-[10px] bg-sun px-4 font-bold text-sun-ink"
+        >
+          See technicians
+        </Link>
+      </Card>
+
+      <Card className="flex flex-col gap-3">
         <h2 className="font-bold">Panel cleaning</h2>
         {tiers.length === 0 ? (
           <p className="text-sm text-muted">Prices are not published yet.</p>
@@ -53,9 +67,9 @@ export default async function ServicesPage() {
         </p>
         <Link
           href="/services/book?service=cleaning"
-          className="inline-flex min-h-12 items-center justify-center rounded-[10px] bg-sun px-4 font-bold text-sun-ink"
+          className="inline-flex min-h-12 items-center justify-center rounded-[10px] border border-sun px-4 font-bold"
         >
-          Book cleaning
+          Book with the first one free
         </Link>
       </Card>
 
@@ -82,12 +96,18 @@ export default async function ServicesPage() {
 
       <Card className="flex flex-col gap-2">
         <h2 className="font-bold">How it works</h2>
+        <p className="text-sm">
+          <strong>You choose:</strong> ask a technician. They answer within 24 hours. You pay, and
+          the job is confirmed.
+        </p>
+        <p className="text-sm">
+          <strong>First one free:</strong> you pay, and the first technician near you to accept gets
+          the job.
+        </p>
         <ol className="list-decimal pl-5 text-sm leading-6">
-          <li>Book and pay online. You have 60 minutes to pay.</li>
-          <li>Technicians near you see the job. The first to accept gets it.</li>
           <li>They take photos before and after, and tick a checklist.</li>
           <li>You approve the work, or tell us about a problem.</li>
-          <li>Cancel for a full refund until a technician accepts.</li>
+          <li>Paid already? Cancel for a full refund until a technician accepts.</li>
         </ol>
       </Card>
 

@@ -59,5 +59,22 @@ left join public.companies c on c.slug = v.slug
 left join public.technicians t on t.company_id = c.id or (v.slug = 'liza' and t.profile_id = 'de000000-0000-4000-8000-000000000003')
 left join lateral (select * from public.service_prices s where s.service = v.service and s.max_kwp >= v.kwp order by s.version desc, s.max_kwp limit 1) p on v.service = 'cleaning'
 where not exists (select 1 from public.service_bookings b where b.notes like 'Sample booking:%');
+
+-- Public profiles, so people can see and pick them (needs 20270105000000_pick_technician).
+update public.technicians t set listed = true, bio = v.bio, work = v.work::text[], day_rate_centavos = v.rate
+from (values
+  ('Tony Dela Cruz (Demo)', 'Sample profile. Panel cleaning and small repairs in Laguna. I bring my own water pump and safety gear.', '{cleaning,inspection,repair}', 150000),
+  ('Liza Aquino (Demo)', 'Sample profile. Master electrician. I check inverters, wiring and breakers, and explain the problem in plain words.', '{cleaning,inspection,diagnostics,repair}', 250000),
+  ('Rey Bautista (Demo)', 'Sample profile. Rail and panel installer for metal roofs.', '{crew,cleaning}', 130000),
+  ('Demo Bright Homes Solar', 'Sample profile. A two-person team for cleaning and installation work in Metro Manila.', '{cleaning,crew}', 400000),
+  ('Demo Rooftop Solar', 'Sample profile. Installer in Cabuyao. We also take crew work for other companies.', '{cleaning,inspection,diagnostics,crew}', 350000)
+) v(name, bio, work, rate) where t.display_name = v.name and t.licence_no = 'DEMO-0000' and not t.listed;
+
+-- Someone picked Demo Rooftop Solar and waits for its answer (asked in the future, so it does not time out).
+insert into public.service_bookings (customer_id, service, status, declared_kwp, address, city, location, visit_date, visit_window, contact_phone, notes, requested_technician_id, requested_at)
+select 'de000000-0000-4000-8000-000000000001', 'diagnostics', 'requested', 5.0, 'Sample address', 'Santa Rosa', 'SRID=4326;POINT(121.11 14.31)', public.manila_today() + 14, 'morning', '+639000000000',
+  'Sample booking: the inverter shows an error every afternoon. Say yes and give your price.', t.id, now() + interval '13 days'
+from public.technicians t join public.companies c on c.id = t.company_id and c.slug = 'demo-rooftop-solar'
+where not exists (select 1 from public.service_bookings b where b.requested_technician_id = t.id);
 commit;
 select (select count(*) from public.technicians) technicians, (select count(*) from public.service_bookings) bookings, (select count(*) from public.payouts) payouts;
