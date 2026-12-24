@@ -17,6 +17,7 @@ const pages = [
   '/sample/customer',
   '/sample/technician',
   '/sample/company',
+  '/sample/open/sample-link-for-tests-only-0000000000000000',
   '/tools',
   '/calculators',
   '/calculators/bill-to-system',

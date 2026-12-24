@@ -98,6 +98,7 @@ const MESSAGES: Record<string, string> = {
   'your licence has expired': 'Your licence has expired. Update it to take jobs.',
   'this job was taken or is no longer open': 'Another technician took this job first.',
   'you cannot take your own booking': 'You cannot take your own booking.',
+  'this is a sample': 'Sample accounts and real people cannot book each other.',
   'this job is outside your area': 'This job is outside your area.',
   'take at least 2 before photos': 'Take at least 2 photos before you start.',
   'take at least 2 after photos': 'Take at least 2 photos when you finish.',
