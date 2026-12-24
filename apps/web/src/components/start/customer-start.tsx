@@ -3,7 +3,8 @@
 import { Input } from '@vserve/ui';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useState } from 'react';
-import { BillSlider, one, peso, years } from '@/components/front/bill-slider';
+import { BillSlider } from '@/components/front/bill-slider';
+import { one, peso, years } from '@/lib/front/format';
 import { Icon } from '@/components/site/icon';
 import { SunnyButton } from '@/components/site/sunny';
 import house from '@/images/house.webp';

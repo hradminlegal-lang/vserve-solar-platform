@@ -10,7 +10,7 @@ export default async function WorkspacesPage() {
   const list = await companies.myCompanies();
   const register = (
     <Link
-      href="/w/new"
+      href="/start/company"
       className="inline-flex min-h-12 items-center justify-center rounded-[10px] bg-sun px-4 font-bold text-sun-ink"
     >
       Register a company

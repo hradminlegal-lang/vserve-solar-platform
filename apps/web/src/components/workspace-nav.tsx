@@ -7,14 +7,20 @@ import { NavLink } from './nav-link';
 import { WORKSPACE_SECTIONS, sectionLabel } from '@/lib/workspace';
 
 function items(company: string): NavItem[] {
-  return WORKSPACE_SECTIONS.map((s) => ({ href: `/w/${company}/${s}`, label: sectionLabel(s) }));
+  return [
+    // The sample workspace has no Today page: it opens on the pipeline.
+    ...(company === 'demo' ? [] : [{ href: `/w/${company}`, label: 'Today' }]),
+    ...WORKSPACE_SECTIONS.map((s) => ({ href: `/w/${company}/${s}`, label: sectionLabel(s) })),
+  ];
 }
 
 /** Tabs on desktop; a "Menu" disclosure on phones. */
 export function WorkspaceNav({ company }: { company: string }) {
   const path = usePathname();
   const list = items(company);
-  const active = list.find((i) => path.startsWith(i.href))?.href ?? '';
+  const active =
+    list.find((i) => path === i.href || (i.label !== 'Today' && path.startsWith(i.href)))?.href ??
+    '';
   return (
     <>
       <div className="hidden lg:block">

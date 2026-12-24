@@ -9,6 +9,7 @@ import {
   PERSON_LABEL,
   type Person,
   sortedFor,
+  type Tool,
   toolHref,
 } from '@/lib/tools';
 import { Icon } from './icon';
@@ -42,9 +43,11 @@ export function BestTools({
   company,
   title,
   note,
+  tools = bestFor(person),
 }: {
   person: Person;
   company?: string | null;
+  tools?: Tool[];
   title: string;
   note: string;
 }) {
@@ -57,7 +60,7 @@ export function BestTools({
         <p className="text-muted">{note}</p>
       </div>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {bestFor(person).map((t) => (
+        {tools.map((t) => (
           <li key={t.id}>
             <Link
               href={toolHref(t, company)}

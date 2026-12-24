@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-08 — Dashboards for customers, technicians and companies
+
+- **Owner's choice (2026-12-24):** each kind of account has a dashboard. Everyone can open every tool; the tools for their kind of account are highlighted, and all tools carry labels.
+- `/me` is the customer or technician dashboard. People with more than one kind of account get tabs (`?as=`). A person with a solar profile lands on "My home" first. The page has one next step on top, then numbers, best tools, their own pages, saved results, details and all tools.
+- `/w/[company]` is now **Today** (it used to jump to the pipeline): next step, four numbers, eight best tools with the company's first wish in front, and all tools. The sample workspace `/w/demo` still opens on the pipeline.
+- The next step comes from `lib/home/road.ts` (pure, tested). It only sends a role to pages that role can use.
+- The estimate on the customer dashboard is worked out again from the saved monthly use and today's settings, so it follows price changes. Nothing new is stored.
+
 ## 2027-01-07 — Sign-ups for customers, technicians and companies
 
 - **Owner's choice (2026-12-24):** the three sign-ups in the approved mockup go live.
@@ -267,16 +275,19 @@ Still open: booking payments have no 15-minute check with PayMongo for missed we
 - Messages are copied (or opened in the phone's SMS, email or Viber app) and logged. Sending through an SMS or email provider waits until one is chosen.
 
 ## 2026-12-16 — CRM rules (prompt 07)
+
 - **Who changes leads:** owner, admin and sales create, edit, assign and move leads and send messages. Engineer and installer can view leads and add notes. Viewer only reads.
 - **Qualification score:** 5 checks worth 20 points each (has bill data, owner not tenant, budget fits the estimate, timeline 3 months or less, roof suitable). Hot 80 or more, Warm 40–79, Cold below 40. Weights and thresholds are settings (`crm.score.*`).
 - **Working hours for SLAs:** Monday to Saturday, 8:00 to 17:00 Manila time by default; each company can change its hours and stage SLAs. Default SLA: new leads contacted within 2 working hours; other stages have no SLA until the company sets one.
 
 ## 2026-12-03 — Basic level and team roles
+
 - Basic verification needs a **verified email** (from sign-in) instead of a verified phone. `docs/trust.md` updated.
 - Team roles for now: **owner** and **admin** manage the team and the company details (and submit verification documents); **sales, engineer, installer and viewer** can see the company but not change it. Each role gets its own powers when its module arrives (CRM, design studio, delivery). There is always exactly one owner; nobody can remove or demote the owner.
 - Team invites are links tied to the invited email and expire after 7 days. Until an email provider is chosen, the owner copies the link and sends it (email, Viber, etc.).
 
 ## 2026-11-30 — Email sign-in instead of phone OTP (for now)
+
 - Customers and company staff sign in with a 6-digit code sent by email (Supabase Auth email OTP). No passwords.
 - No SMS provider yet. Phone sign-in can be added later; accounts keep working because a user can have both an email and a phone.
 - A mobile number (+639 format) is still collected on the profile for contact.
@@ -284,9 +295,11 @@ Still open: booking payments have no 15-minute check with PayMongo for missed we
 - Before launch: set up a custom SMTP sender in Supabase (the built-in sender is rate-limited and meant for testing).
 
 ## 2026-11-30 — Supabase project in Singapore
+
 - Hosted project `dnirjmyloisuccuqfmwn` ("Vserve Solar App (SG)", ap-southeast-1) replaces the first project, which was in Mumbai. The Mumbai project is paused.
 - Before sign-in works, the Supabase dashboard needs: Authentication → Email Templates → Magic Link showing `{{ .Token }}`, and Authentication → URL Configuration → Site URL set to the deployment address.
 
 ## 2026-11-30 — Demo deployment
+
 - The Vercel project `vserve-solar-platform` deploys `main` and is open to anyone.
 - `SITE_NOINDEX=1` keeps search engines from indexing it until launch.
