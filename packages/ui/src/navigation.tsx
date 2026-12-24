@@ -73,16 +73,19 @@ export function BottomTabBar({
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs',
-                  active ? 'font-bold text-sun-text' : 'text-muted',
+                  active ? 'font-bold text-ink' : 'text-muted',
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    'block size-1.5 rounded-full',
-                    active ? 'bg-sun' : 'bg-transparent',
+                    'block rounded-lg',
+                    it.icon ? '[&>svg]:size-8' : 'size-1.5',
+                    active ? (it.icon ? 'bg-sun-soft' : 'bg-sun') : 'bg-transparent',
                   )}
-                />
+                >
+                  {it.icon}
+                </span>
                 {it.label}
               </LinkAs>
             </li>

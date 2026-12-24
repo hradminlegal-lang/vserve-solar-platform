@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 
 const pages = [
   '/',
+  '/join',
+  '/tools',
   '/calculators',
   '/calculators/bill-to-system',
   '/calculators/appliances',
