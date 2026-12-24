@@ -46,14 +46,14 @@ async function basicInstaller(
   await page.getByLabel('Cities and municipalities you serve').fill(city);
   await page.getByRole('button', { name: 'Save details' }).click();
   await expect(page.getByText('Company details saved.')).toBeVisible();
-  for (const [type, file] of [
-    ['owner_id', 'id.pdf'],
-    ['dti_sec', 'dti.pdf'],
+  for (const [type, file, label] of [
+    ['owner_id', 'id.pdf', "Owner's government ID"],
+    ['dti_sec', 'dti.pdf', 'DTI or SEC registration'],
   ] as const) {
     await page.getByLabel('Document', { exact: true }).selectOption(type);
     await page.getByLabel('File', { exact: true }).setInputFiles(pdf(file));
     await page.getByRole('button', { name: 'Upload document' }).click();
-    await expect(page.getByText(/Uploaded\. VServe staff will review it/)).toBeVisible();
+    await expect(page.getByText(`${label} uploaded.`)).toBeVisible();
   }
   await admin.goto('/admin/verifications');
   await admin.goto((await admin.getByRole('link', { name }).getAttribute('href'))!);

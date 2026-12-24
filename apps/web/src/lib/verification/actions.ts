@@ -2,13 +2,31 @@
 
 import { revalidatePath } from 'next/cache';
 import { getVerificationService } from './index';
-import { checkDocFile, checkLogoFile, DOC_TYPES, type DocType, type Level, LEVELS } from './rules';
+import {
+  checkDocFile,
+  checkLogoFile,
+  DOC_LABELS,
+  DOC_TYPES,
+  type DocType,
+  type Level,
+  LEVELS,
+} from './rules';
 
-export type VFormState = { status: 'idle' | 'ok' | 'error'; message?: string; field?: string };
+export type VFormState = {
+  status: 'idle' | 'ok' | 'error';
+  message?: string;
+  field?: string;
+  /** Goes up with every answer, so a form can start fresh after each one. */
+  n?: number;
+};
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
-export async function uploadDocumentAction(_p: VFormState, form: FormData): Promise<VFormState> {
+export async function uploadDocumentAction(p: VFormState, form: FormData): Promise<VFormState> {
+  return { ...(await uploadDocument(form)), n: (p.n ?? 0) + 1 };
+}
+
+async function uploadDocument(form: FormData): Promise<VFormState> {
   const svc = getVerificationService();
   if (!svc) return { status: 'error', message: 'Uploads are not available.' };
   const docType = str(form, 'docType') as DocType;
@@ -32,7 +50,7 @@ export async function uploadDocumentAction(_p: VFormState, form: FormData): Prom
   revalidatePath(`/w/${str(form, 'slug')}/settings`);
   return {
     status: 'ok',
-    message: 'Uploaded. VServe staff will review it, usually within 2 working days.',
+    message: `${DOC_LABELS[docType]} uploaded. VServe staff will review it, usually within 2 working days.`,
   };
 }
 
