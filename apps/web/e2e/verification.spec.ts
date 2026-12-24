@@ -21,11 +21,14 @@ async function signIn(page: Page, email: string, next = '/me') {
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'));
 }
 
-async function upload(page: Page, type: string, file: ReturnType<typeof pdf>) {
-  await page.getByLabel('Document', { exact: true }).selectOption(type);
+async function upload(page: Page, label: string, file: ReturnType<typeof pdf>) {
+  const list = page.getByLabel('Document', { exact: true });
+  const type = (await list.selectOption({ label }))[0]!;
   await page.getByLabel('File', { exact: true }).setInputFiles(file);
   await page.getByRole('button', { name: 'Upload document' }).click();
-  await expect(page.getByText(/Uploaded\. VServe staff will review it/)).toBeVisible();
+  await expect(page.getByText(`${label} uploaded.`)).toBeVisible();
+  // The list must still show what the form will send next.
+  await expect(list).toHaveValue(type);
 }
 
 const axe = async (page: Page) => {
@@ -57,8 +60,8 @@ test('company uploads documents, VServe approves, the company becomes public', a
   await owner.getByRole('button', { name: 'Upload document' }).click();
   await expect(owner.getByText('Upload a PDF, JPG or PNG.')).toBeVisible();
 
-  await upload(owner, 'owner_id', pdf('id.pdf'));
-  await upload(owner, 'dti_sec', pdf('dti.pdf'));
+  await upload(owner, "Owner's government ID", pdf('id.pdf'));
+  await upload(owner, 'DTI or SEC registration', pdf('dti.pdf'));
   await expect(owner.getByTestId('doc-status')).toHaveText([
     'Waiting for review',
     'Waiting for review',
@@ -98,7 +101,7 @@ test('company uploads documents, VServe approves, the company becomes public', a
   await expect(
     owner.getByText('Reason: Name on the certificate does not match', { exact: true }),
   ).toBeVisible();
-  await upload(owner, 'dti_sec', pdf('dti-2.pdf'));
+  await upload(owner, 'DTI or SEC registration', pdf('dti-2.pdf'));
 
   await admin.reload();
   const approve = admin.getByRole('button', { name: 'Approve' });

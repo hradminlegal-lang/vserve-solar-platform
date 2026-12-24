@@ -70,11 +70,9 @@ export function DocumentUploadForm({ companyId, slug }: { companyId: string; slu
   const [state, action] = useActionState(uploadDocumentAction, idle);
   const [type, setType] = useState<DocType>('owner_id');
   return (
-    <form
-      action={action}
-      className="flex flex-col gap-3"
-      key={state.status === 'ok' ? state.message : 'f'}
-    >
+    // A new key after every answer: React's own reset would put the list back to its first choice
+    // while `type` still holds the person's, and the next file would go in under the wrong name.
+    <form action={action} className="flex flex-col gap-3" key={state.n ?? 0}>
       <input type="hidden" name="companyId" value={companyId} />
       <input type="hidden" name="slug" value={slug} />
       <Banner state={state} />

@@ -23,6 +23,7 @@ Changes to the original plan, newest first. If a doc and this file disagree, thi
 - A writer can take a post back. If others answered it, the words and name are removed and the answers are kept.
 - Sample questions are in `supabase/demo/community.sql`, labelled "Sample".
 - Fixed on the way: after an error message, a list in a form jumped back to its first choice, so "Remove" could become "Publish" in the staff review form too. `ActionForm` now keeps the choice.
+- Fixed on the way: from the second document a company uploaded in a row, the list showed "Owner's government ID" again while the form kept the earlier choice, so a file could go in under the wrong name. The upload form now starts fresh after each answer, and its message names the document.
 
 ## 2027-01-10 — Calculators, guides, promos and sample accounts
 
