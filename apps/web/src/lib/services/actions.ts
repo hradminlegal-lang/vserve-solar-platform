@@ -9,9 +9,12 @@ import { getMarketService } from './service';
 import {
   BookingInputSchema,
   type BookingStatus,
-  CHECKLIST,
+  checklistFor,
   type DisputeKind,
   DisputeKinds,
+  ListingSchema,
+  SERVICES,
+  type Service,
   TechnicianInputSchema,
 } from './types';
 
@@ -57,6 +60,7 @@ export async function bookAction(_: FormState, f: FormData): Promise<FormState> 
       'window',
       'phone',
       'notes',
+      'days',
     ].map((k) => [k, str(f, k)]),
   );
   const phone = normalizePhMobile(values.phone);
@@ -85,6 +89,9 @@ export async function bookAction(_: FormState, f: FormData): Promise<FormState> 
     contact_phone: phone,
     notes: values.notes,
     roof_photo_path: roof,
+    technician_id: str(f, 'technician') || null,
+    company_id: str(f, 'company') || null,
+    work_days: values.service === 'crew' ? num(f, 'days') : 1,
   });
   if (!parsed.success) {
     const field = String(parsed.error.issues[0]?.path[0] ?? '');
@@ -97,6 +104,7 @@ export async function bookAction(_: FormState, f: FormData): Promise<FormState> 
       visit_window: 'Choose morning or afternoon.',
       service: 'Choose a service.',
       declared_kwp: 'Enter the system size in kWp.',
+      work_days: 'Enter the number of days, from 1 to 60.',
     };
     return err(text[field] ?? 'Check the form and try again.', values);
   }
@@ -113,6 +121,57 @@ export async function bookAction(_: FormState, f: FormData): Promise<FormState> 
       return err(`Booked, but not linked to your request: ${linked.message}`);
   }
   redirect(`/me/bookings/${res.value}`);
+}
+
+/** The customer picks another technician, or (no technician) opens the job to everyone nearby. */
+export async function pickAction(_: FormState, f: FormData): Promise<FormState> {
+  const svc = getMarketService();
+  if (!svc) return err('Bookings are not switched on yet.');
+  const id = str(f, 'id');
+  const res = await svc.pick(id, str(f, 'technician') || null);
+  if (!res.ok) return err(res.message);
+  revalidatePath(`/me/bookings/${id}`);
+  redirect(`/me/bookings/${id}`);
+}
+
+/** The picked technician answers. */
+export async function answerAction(_: FormState, f: FormData): Promise<FormState> {
+  const svc = getMarketService();
+  if (!svc) return err('Bookings are not switched on yet.');
+  const answer = str(f, 'answer');
+  if (answer !== 'yes' && answer !== 'no') return err('Choose yes or no.');
+  const yes = answer === 'yes';
+  const price = num(f, 'price');
+  const note = str(f, 'note').slice(0, 300);
+  const res = await svc.answer(
+    str(f, 'id'),
+    yes,
+    yes && Number.isFinite(price) ? centavos(price) : null,
+    note,
+  );
+  if (!res.ok) return err(res.message, { price: str(f, 'price'), note });
+  revalidatePath('/technicians/jobs');
+  return { status: 'ok' };
+}
+
+export async function listingAction(_: FormState, f: FormData): Promise<FormState> {
+  const svc = getMarketService();
+  if (!svc) return err('Not available.');
+  const rate = num(f, 'rate');
+  const parsed = ListingSchema.safeParse({
+    listed: f.get('listed') === 'on',
+    bio: str(f, 'bio'),
+    work: SERVICES.filter((s: Service) => f.get(`work_${s}`) === 'on'),
+    day_rate_centavos: Number.isFinite(rate) ? centavos(rate) : null,
+  });
+  if (!parsed.success) return err('Use up to 500 letters, and a day rate from ₱100 to ₱100,000.');
+  const res = await svc.saveListing(parsed.data);
+  if (!res.ok) return err(res.message);
+  revalidatePath('/technicians', 'layout');
+  return {
+    status: 'ok',
+    message: parsed.data.listed ? 'Saved. People can find and pick you.' : 'Saved. You are hidden.',
+  };
 }
 
 export async function payAction(_: FormState, f: FormData): Promise<FormState> {
@@ -272,7 +331,11 @@ export async function checklistAction(_: FormState, f: FormData): Promise<FormSt
   const svc = getMarketService();
   if (!svc) return err('Bookings are not switched on yet.');
   const id = str(f, 'id');
-  const items = Object.fromEntries(CHECKLIST.map((c) => [c.key, f.get(c.key) === 'on']));
+  const b = await svc.booking(id);
+  if (!b) return err('That booking was not found.');
+  const items = Object.fromEntries(
+    checklistFor(b.service).map((c) => [c.key, f.get(c.key) === 'on']),
+  );
   const res = await svc.saveChecklist(id, items);
   if (!res.ok) return err(res.message);
   revalidatePath(`/technicians/jobs/${id}`);

@@ -1,6 +1,7 @@
-import { Card, EmptyState, ErrorState, formatCentavos } from '@vserve/ui';
+import { Card, EmptyState, ErrorState, WarningBanner, formatCentavos } from '@vserve/ui';
 import Link from 'next/link';
 import { StepButton } from '@/components/services/booking-parts';
+import { RequestCard } from '@/components/services/request-card';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { WINDOW_TEXT, manilaDate } from '@/lib/services/format';
 import { getMarketService } from '@/lib/services/service';
@@ -33,11 +34,36 @@ export default async function JobsPage() {
       </div>
     );
   }
-  const [open, mine] = await Promise.all([svc.openJobs(), svc.myJobs()]);
+  const [open, mine, asked] = await Promise.all([svc.openJobs(), svc.myJobs(), svc.requests()]);
   const active = mine.filter((j) => !['completed', 'cancelled'].includes(j.status));
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <h1 className="font-display text-2xl font-extrabold">Jobs</h1>
+
+      {!t.listing.listed ? (
+        <WarningBanner title="Customers cannot pick you yet">
+          <Link href="/technicians/apply" className="font-bold underline underline-offset-4">
+            Turn on your public profile
+          </Link>
+        </WarningBanner>
+      ) : null}
+
+      <section aria-labelledby="asked-h" className="flex flex-col gap-2">
+        <h2 id="asked-h" className="font-bold">
+          They picked you
+        </h2>
+        {asked.length === 0 ? (
+          <p className="text-sm text-muted">No requests now.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {asked.map((r) => (
+              <li key={r.id}>
+                <RequestCard r={r} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section aria-labelledby="mine-h" className="flex flex-col gap-2">
         <h2 id="mine-h" className="font-bold">
