@@ -13,6 +13,7 @@
 
 ## Reviews
 - Only the buyer of a `completed` job can review, once per job, opening 14 days after completion (so the system has run), closing after 180 days.
+- Service jobs (cleaning, repairs, crew work) are reviewed the same way, but from the moment the job is completed.
 - Fields: rating 1–5, text 20–2,000 chars, optional photos, optional system size and bills before/after.
 - Installers can reply once, publicly. They cannot edit, hide or delete reviews.
 - Auto-flag for human moderation: contact details or links, profanity, duplicate text, several reviews from accounts created in the last 7 days, rating far from the job's dispute history. The Claude API may suggest a flag reason; a human decides.

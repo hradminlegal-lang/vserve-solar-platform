@@ -9,6 +9,7 @@ import {
   ReportForm,
   StepButton,
 } from '@/components/services/booking-parts';
+import { ReviewCard } from '@/components/services/review-card';
 import { SubmitButton } from '@/components/submit-button';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { devPayAction, payAction, pickAction } from '@/lib/services/actions';
@@ -116,6 +117,10 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           <StepButton id={id} to="completed" label="Approve the work" />
           <ReportForm id={id} kinds={['issue']} title="Report a problem" />
         </Card>
+      ) : null}
+
+      {b.technician && (b.canReview || b.review) ? (
+        <ReviewCard id={id} name={b.technician.name} review={b.review} />
       ) : null}
 
       {b.technician ? (

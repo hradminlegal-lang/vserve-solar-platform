@@ -56,14 +56,14 @@ update public.technicians set licence_expiry = current_date + 100 where display_
 
 -- Homeowner picks for cleaning: fixed price
 insert into t select 'b1', pg_temp.book(:rosa, :'job', '{"service": "cleaning", "technician_id": "d1000000-0000-0000-0000-000000000000"}');
-select is(pg_temp.st((select v from t where k = 'b1')), 'requested/250000/200000', 'asks Tony at the published price, nothing to pay yet');
-select is(pg_temp.run_as(:tony, $q$select notes || '/' || city || '/' || tech_centavos || '/' || (to_jsonb(r) ?| array['address', 'contact_phone', 'customer_id']) from public.technician_requests() r$q$), 'Red light/Cabuyao/200000/false', 'Tony sees the job and his pay, not the address or phone');
+select is(pg_temp.st((select v from t where k = 'b1')), 'requested/250000/237500', 'asks Tony at the published price, nothing to pay yet');
+select is(pg_temp.run_as(:tony, $q$select notes || '/' || city || '/' || tech_centavos || '/' || (to_jsonb(r) ?| array['address', 'contact_phone', 'customer_id']) from public.technician_requests() r$q$), 'Red light/Cabuyao/237500/false', 'Tony sees the job and his pay, not the address or phone');
 select is(pg_temp.run_as(:tony, 'select count(*)::text from public.service_bookings'), '0', 'and cannot open the booking yet');
 select is(pg_temp.run_as(:liza, 'select count(*)::text from public.technician_requests()'), '0', 'Liza sees nothing');
 select is(pg_temp.run_as(:liza, format('select public.answer_request(%L, true, null, null)::text', (select v from t where k = 'b1'))), 'ERR booking not found', 'or answer it');
 select is(pg_temp.run_as(:tony, format('select public.transition_booking(%L, ''accepted'')', (select v from t where k = 'b1'))), 'ERR this job was taken or is no longer open', 'he cannot skip the payment');
 select is(pg_temp.run_as(:tony, format('select public.answer_request(%L, true, 900000, null)::text', (select v from t where k = 'b1'))), '', 'Tony says yes');
-select is(pg_temp.st((select v from t where k = 'b1')), 'pending_payment/250000/200000', 'he cannot change a fixed price');
+select is(pg_temp.st((select v from t where k = 'b1')), 'pending_payment/250000/237500', 'he cannot change a fixed price');
 select is(pg_temp.run_as(:rosa, format('select display_name from public.booking_pick(%L)', (select v from t where k = 'b1'))), 'Tony', 'Rosa sees who said yes');
 select is(public.record_payment('ev1', (select v from t where k = 'b1')::uuid, 250000, 'pay1'), 'recorded', 'she pays');
 select is((select status || '/' || (technician_id = 'd1000000-0000-0000-0000-000000000000') from public.service_bookings where id = (select v from t where k = 'b1')::uuid), 'accepted/true', 'and the job is Tony''s, not sent to everyone');

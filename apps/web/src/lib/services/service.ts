@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountDriver } from '../auth';
-import { FakeAccountService } from '../auth/fake-service';
+import { FakeAccountService, fakeState } from '../auth/fake-service';
 import { fakeCompanies } from '../companies/fake-service';
 import { createSupabaseServerClient } from '../supabase/server';
 import type {
@@ -14,12 +14,15 @@ import type {
   DisputeKind,
   Job,
   Listing,
+  PublicTechReviews,
   Service,
   Technician,
   TechnicianInput,
   TechProfile,
   TechRequest,
+  TechReview,
 } from './types';
+import { REVIEW_DAYS } from './types';
 
 export type SR<T = void> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -60,7 +63,19 @@ export interface MarketService {
     decision: 'approved' | 'rejected' | 'suspended',
     reason: string,
   ): Promise<SR>;
-  priceQuote(id: string, priceCentavos: number, techCentavos: number): Promise<SR>;
+  /** The technician's part is worked out from the fee; nobody types it. */
+  priceQuote(id: string, priceCentavos: number): Promise<SR>;
+  /** 'pending' means VServe checks it before it is shown. */
+  submitReview(
+    bookingId: string,
+    rating: number,
+    body: string,
+  ): Promise<SR<'published' | 'pending'>>;
+  publicReviews(technicianId: string): Promise<PublicTechReviews>;
+  /** Reviews of the caller, as a technician. */
+  myReviews(): Promise<TechReview[]>;
+  replyReview(reviewId: string, text: string): Promise<SR>;
+  moderateReview(reviewId: string, publish: boolean, note: string): Promise<SR>;
   resolve(
     id: string,
     outcome: 'completed' | 'broadcasted' | 'cancelled',
@@ -92,6 +107,15 @@ const MESSAGES: Record<string, string> = {
   'one free reschedule only; contact VServe': 'You already changed the date once. Contact VServe.',
   'not the time for these photos': 'Not the time for these photos.',
   'start the job first': 'Start the job first.',
+  'reviews are not open for this job':
+    'You can review a job once, from when it is completed until 180 days later.',
+  'choose 1 to 5 stars': 'Choose 1 to 5 stars.',
+  'write 20 to 2000 characters': 'Write 20 to 2,000 characters.',
+  'review not found': 'That review was not found.',
+  'reply after the review is published': 'You can reply once the review is public.',
+  'you already replied': 'You already replied to this review.',
+  'write a reply': 'Write a reply.',
+  'bad price': 'Enter a price from ₱100.',
   'admins only': 'VServe admins only.',
   'give a reason': 'Give a reason.',
   'write what was decided': 'Write what was decided.',
@@ -154,6 +178,19 @@ const tech = (r: Row): Technician => ({
     day_rate_centavos: r.day_rate_centavos ? Number(r.day_rate_centavos) : null,
   },
 });
+const techReview = (r: Row): TechReview => ({
+  id: r.id as string,
+  service: (r.service_bookings as { service: Service } | null)?.service ?? 'cleaning',
+  rating: Number(r.rating),
+  body: r.body as string,
+  status: r.status as TechReview['status'],
+  flags: (r.flags as string[]) ?? [],
+  reply: (r.reply as string | null) ?? null,
+  createdAt: r.created_at as string,
+  technician: (r.technicians as { display_name: string } | null)?.display_name ?? 'Technician',
+});
+const REVIEW_COLS =
+  'id, rating, body, status, flags, reply, created_at, technicians(display_name), service_bookings(service)';
 const SUMMARY_COLS =
   'id, service, status, city, barangay, declared_kwp, visit_date, visit_window, price_centavos, company_id, work_days, created_at';
 const ext = (f: File) =>
@@ -236,6 +273,8 @@ class SupabaseMarket implements MarketService {
       work: r.work as Service[],
       dayRateCentavos: r.day_rate_centavos === null ? null : Number(r.day_rate_centavos),
       jobsDone: Number(r.jobs_done),
+      ratingAvg: r.rating_avg === null || r.rating_avg === undefined ? null : Number(r.rating_avg),
+      ratingCount: Number(r.rating_count ?? 0),
       companySlug: (r.company_slug as string | null) ?? null,
       distanceKm: r.distance_km === null ? null : Number(r.distance_km),
     }));
@@ -285,7 +324,7 @@ class SupabaseMarket implements MarketService {
     const { data: b } = await db.from('service_bookings').select('*').eq('id', id).maybeSingle();
     if (!b) return null;
     const { data: u } = await db.auth.getUser();
-    const [h, p, r, d, t, pk] = await Promise.all([
+    const [h, p, r, d, t, pk, rv] = await Promise.all([
       db
         .from('booking_history')
         .select('from_status, to_status, actor_role, note, created_at')
@@ -301,6 +340,11 @@ class SupabaseMarket implements MarketService {
         .limit(1),
       db.rpc('booking_technician', { p_booking: id }),
       db.rpc('booking_pick', { p_booking: id }),
+      db
+        .from('technician_reviews')
+        .select('rating, body, status, reply')
+        .eq('booking_id', id)
+        .maybeSingle(),
     ]);
     const pr = Array.isArray(pk.data) ? pk.data[0] : null;
     // Company jobs belong to the company's owner and admins, not only to the person who booked.
@@ -329,6 +373,14 @@ class SupabaseMarket implements MarketService {
       reschedules: b.reschedules,
       checklist: (b.checklist ?? {}) as Record<string, boolean>,
       technician: tr ? { name: tr.display_name, phone: tr.phone_e164 } : null,
+      review: (rv.data as BookingDetail['review']) ?? null,
+      canReview:
+        role === 'customer' &&
+        b.status === 'completed' &&
+        Boolean(b.technician_id) &&
+        !rv.error &&
+        !rv.data &&
+        Date.now() - Date.parse(b.completed_at) < REVIEW_DAYS * 86_400_000,
       picked: !tr && pr ? { id: pr.technician_id, name: pr.display_name } : null,
       photos: (p.data ?? []) as BookingDetail['photos'],
       history: (h.data ?? []).map((x) => ({
@@ -467,7 +519,7 @@ class SupabaseMarket implements MarketService {
   }
   async adminQueue(): Promise<AdminQueue> {
     const db = await this.db();
-    const [apps, quotes, disputes, refunds, payouts] = await Promise.all([
+    const [apps, quotes, disputes, refunds, payouts, reviews] = await Promise.all([
       db
         .from('technicians')
         .select('*, lat:tech_lat, lng:tech_lng')
@@ -492,8 +544,10 @@ class SupabaseMarket implements MarketService {
         .select('booking_id, amount_centavos, status, created_at, technicians(display_name)')
         .eq('status', 'pending')
         .order('created_at'),
+      db.from('technician_reviews').select(REVIEW_COLS).eq('status', 'pending').order('created_at'),
     ]);
     return {
+      reviews: (reviews.data ?? []).map((r) => techReview(r as unknown as Row)),
       applications: (apps.data ?? []).map(tech),
       quoteRequests: (quotes.data ?? []).map(summary),
       disputes: (disputes.data ?? []).map((r) => ({
@@ -531,11 +585,58 @@ class SupabaseMarket implements MarketService {
     ).rpc('review_technician', { p_tech: techId, p_decision: decision, p_reason: reason });
     return error ? { ok: false, message: friendly(error.message) } : ok(undefined);
   }
-  async priceQuote(id: string, price: number, techShare: number): Promise<SR> {
-    const { error } = await (
+  priceQuote(id: string, price: number) {
+    // p_tech is no longer read: the database applies the fee.
+    return this.call('price_quote_request', { p_booking: id, p_price: price, p_tech: price });
+  }
+  async submitReview(
+    id: string,
+    rating: number,
+    body: string,
+  ): Promise<SR<'published' | 'pending'>> {
+    const { data, error } = await (
       await this.db()
-    ).rpc('price_quote_request', { p_booking: id, p_price: price, p_tech: techShare });
-    return error ? { ok: false, message: friendly(error.message) } : ok(undefined);
+    ).rpc('submit_technician_review', { p_booking: id, p_rating: rating, p_body: body });
+    return error
+      ? { ok: false, message: friendly(error.message) }
+      : ok(data as 'published' | 'pending');
+  }
+  async publicReviews(technicianId: string): Promise<PublicTechReviews> {
+    const { data } = await (
+      await this.db()
+    ).rpc('technician_public_reviews', { p_id: technicianId });
+    const rows = (data ?? []) as Row[];
+    return {
+      items: rows.map((r) => ({
+        rating: Number(r.rating),
+        body: r.body as string,
+        reviewer: r.reviewer as string,
+        service: r.service as Service,
+        createdAt: r.created_at as string,
+        reply: (r.reply as string | null) ?? null,
+      })),
+      removed: Number(rows[0]?.removed ?? 0),
+    };
+  }
+  async myReviews(): Promise<TechReview[]> {
+    const t = await this.myTechnician();
+    if (!t) return [];
+    const { data } = await (await this.db())
+      .from('technician_reviews')
+      .select(REVIEW_COLS)
+      .eq('technician_id', t.id)
+      .order('created_at', { ascending: false });
+    return (data ?? []).map((r) => techReview(r as unknown as Row));
+  }
+  replyReview(reviewId: string, text: string) {
+    return this.call('reply_technician_review', { p_review: reviewId, p_text: text });
+  }
+  moderateReview(reviewId: string, publish: boolean, note: string) {
+    return this.call('moderate_technician_review', {
+      p_review: reviewId,
+      p_publish: publish,
+      p_note: note,
+    });
   }
   async resolve(
     id: string,
@@ -584,21 +685,28 @@ interface FakeBooking {
 interface FakeTech extends Technician {
   profileId: string | null;
 }
+interface FakeReview extends TechReview {
+  bookingId: string;
+  technicianId: string;
+  reviewer: string;
+}
 interface MStore {
+  reviews: Map<string, FakeReview>;
   bookings: Map<string, FakeBooking>;
   techs: Map<string, FakeTech>;
   files: Map<string, { type: string; owner: string }>;
 }
 const g = globalThis as unknown as { __vsFakeMarket?: MStore };
 export const fakeMarket: MStore = (g.__vsFakeMarket ??= {
+  reviews: new Map(),
   bookings: new Map(),
   techs: new Map(),
   files: new Map(),
 });
 const PRICES = [
-  { max: 3, price: 150000, tech: 120000 },
-  { max: 5, price: 250000, tech: 200000 },
-  { max: 10, price: 400000, tech: 320000 },
+  { max: 3, price: 150000 },
+  { max: 5, price: 250000 },
+  { max: 10, price: 400000 },
 ];
 const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const r = (d: number) => (d * Math.PI) / 180;
@@ -609,6 +717,9 @@ const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
 };
 /** The 5% fee (service.fee_pct in the database). */
 const fee = (price: number) => price - Math.round(price * 0.05);
+/** Pulled towards 4.0 until there are several reviews (docs/trust.md). */
+const score = (t: { ratingAvg: number | null; ratingCount: number }) =>
+  (t.ratingCount * (t.ratingAvg ?? 0) + 5 * 4) / (t.ratingCount + 5);
 const todayManila = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
 const addDays = (iso: string, d: number) =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
@@ -655,8 +766,14 @@ class FakeMarket implements MarketService {
       return 'you cannot take your own booking';
     return null;
   }
-  private share(b: Pick<FakeBooking, 'input'>, p: { priceCentavos: number; techCentavos: number }) {
-    return b.input.company_id ? fee(p.priceCentavos) : p.techCentavos;
+  private rating(techId: string) {
+    const all = [...fakeMarket.reviews.values()].filter(
+      (r) => r.technicianId === techId && r.status === 'published',
+    );
+    return {
+      ratingAvg: all.length ? all.reduce((a, r) => a + r.rating, 0) / all.length : null,
+      ratingCount: all.length,
+    };
   }
   async companyBookings(companyId: string) {
     if (!this.manages(companyId, await this.uid())) return [];
@@ -691,6 +808,7 @@ class FakeMarket implements MarketService {
         jobsDone: [...fakeMarket.bookings.values()].filter(
           (x) => x.technicianId === t.id && x.status === 'completed',
         ).length,
+        ...this.rating(t.id),
         companySlug: null,
         distanceKm:
           from && t.lat !== null && t.lng !== null
@@ -699,7 +817,8 @@ class FakeMarket implements MarketService {
       }))
       .sort(
         (a, z) =>
-          (a.distanceKm ?? 1e9) - (z.distanceKm ?? 1e9) ||
+          Math.floor((a.distanceKm ?? 0) / 10) - Math.floor((z.distanceKm ?? 0) / 10) ||
+          score(z) - score(a) ||
           z.jobsDone - a.jobsDone ||
           a.name.localeCompare(z.name),
       );
@@ -718,7 +837,7 @@ class FakeMarket implements MarketService {
     b.requestedId = technicianId;
     b.requestedAt = technicianId ? new Date().toISOString() : null;
     b.priceCentavos = p?.priceCentavos ?? null;
-    b.techCentavos = p ? this.share(b, p) : null;
+    b.techCentavos = p?.techCentavos ?? null;
     const to = technicianId ? 'requested' : p ? 'pending_payment' : 'quote_requested';
     b.paymentDueAt =
       to === 'pending_payment' ? new Date(Date.now() + 3_600_000).toISOString() : null;
@@ -802,7 +921,7 @@ class FakeMarket implements MarketService {
   async price(service: Service, kwp: number) {
     if (service !== 'cleaning' || !(kwp > 0)) return null;
     const p = PRICES.find((x) => kwp <= x.max);
-    return p ? { priceCentavos: p.price, techCentavos: p.tech } : null;
+    return p ? { priceCentavos: p.price, techCentavos: fee(p.price) } : null;
   }
   async priceTable() {
     return PRICES.map((p) => ({ maxKwp: p.max, priceCentavos: p.price }));
@@ -829,7 +948,7 @@ class FakeMarket implements MarketService {
       input: i,
       status,
       priceCentavos: p?.priceCentavos ?? null,
-      techCentavos: p ? this.share({ input: i }, p) : null,
+      techCentavos: p?.techCentavos ?? null,
       paymentDueAt:
         status === 'pending_payment' ? new Date(Date.now() + 3_600_000).toISOString() : null,
       paidAt: null,
@@ -907,6 +1026,15 @@ class FakeMarket implements MarketService {
       reschedules: b.reschedules,
       checklist: b.checklist,
       technician: t ? { name: t.displayName, phone: t.phone } : null,
+      review: (() => {
+        const r = [...fakeMarket.reviews.values()].find((x) => x.bookingId === id);
+        return r ? { rating: r.rating, body: r.body, status: r.status, reply: r.reply } : null;
+      })(),
+      canReview:
+        role === 'customer' &&
+        b.status === 'completed' &&
+        Boolean(t) &&
+        ![...fakeMarket.reviews.values()].some((x) => x.bookingId === id),
       picked:
         !t && b.requestedId
           ? { id: b.requestedId, name: fakeMarket.techs.get(b.requestedId)!.displayName }
@@ -1185,9 +1313,17 @@ class FakeMarket implements MarketService {
   }
   async adminQueue(): Promise<AdminQueue> {
     if (!(await this.isAdmin()))
-      return { applications: [], quoteRequests: [], disputes: [], refunds: [], payouts: [] };
+      return {
+        reviews: [],
+        applications: [],
+        quoteRequests: [],
+        disputes: [],
+        refunds: [],
+        payouts: [],
+      };
     const bookings = [...fakeMarket.bookings.values()];
     return {
+      reviews: [...fakeMarket.reviews.values()].filter((r) => r.status === 'pending'),
       applications: [...fakeMarket.techs.values()]
         .filter((t) => t.status === 'pending_review')
         .map(({ profileId: _p, ...t }) => (void _p, t)),
@@ -1231,15 +1367,88 @@ class FakeMarket implements MarketService {
     if (decision === 'approved') t.strikes = 0;
     return ok(undefined);
   }
-  async priceQuote(id: string, price: number, techShare: number): Promise<SR> {
+  async priceQuote(id: string, price: number): Promise<SR> {
     if (!(await this.isAdmin())) return fail('admins only');
     const b = fakeMarket.bookings.get(id);
-    if (!b || b.status !== 'quote_requested' || !(price > 0 && techShare > 0 && techShare <= price))
-      return fail('that change is not allowed now');
+    if (!(price >= 10_000)) return fail('bad price');
+    if (!b || b.status !== 'quote_requested') return fail('that change is not allowed now');
     b.priceCentavos = price;
-    b.techCentavos = techShare;
+    b.techCentavos = fee(price);
     b.paymentDueAt = new Date(Date.now() + 3_600_000).toISOString();
     this.log(b, 'pending_payment', 'admin', `Priced at ${price} centavos`);
+    return ok(undefined);
+  }
+  async submitReview(
+    bookingId: string,
+    rating: number,
+    body: string,
+  ): Promise<SR<'published' | 'pending'>> {
+    const b = fakeMarket.bookings.get(bookingId);
+    const uid = await this.uid();
+    if (!b || !uid || !this.owns(b, uid)) return fail('booking not found');
+    const all = [...fakeMarket.reviews.values()];
+    if (b.status !== 'completed' || !b.technicianId || all.some((r) => r.bookingId === bookingId))
+      return fail('reviews are not open for this job');
+    const flags: string[] = [];
+    if (
+      /(https?:\/\/|www\.|[a-z0-9-]+\.(com|ph|net|org)\b|[^\s@]+@[^\s@]+|(\+?63|0)9\d{2}[\s.-]?\d{3}[\s.-]?\d{4})/i.test(
+        body,
+      )
+    )
+      flags.push('contact_or_link');
+    if (/\b(putang|tangina|gago|tarantado|fuck|shit|bitch)/i.test(body)) flags.push('profanity');
+    if (all.some((r) => r.body.toLowerCase() === body.toLowerCase())) flags.push('duplicate_text');
+    const status = flags.length ? 'pending' : 'published';
+    const id = randomUUID();
+    const company = b.input.company_id
+      ? fakeCompanies.companies.get(b.input.company_id)?.legalName
+      : undefined;
+    const [first, last] = (fakeState.accounts.get(uid)?.fullName ?? 'Customer').trim().split(/\s+/);
+    fakeMarket.reviews.set(id, {
+      id,
+      bookingId,
+      technicianId: b.technicianId,
+      technician: fakeMarket.techs.get(b.technicianId)!.displayName,
+      reviewer: company ?? `${first || 'Customer'}${last ? ` ${last[0]}.` : ''}`,
+      service: b.input.service,
+      rating,
+      body,
+      status,
+      flags,
+      reply: null,
+      createdAt: new Date().toISOString(),
+    });
+    return ok(status);
+  }
+  async publicReviews(technicianId: string): Promise<PublicTechReviews> {
+    const all = [...fakeMarket.reviews.values()].filter((r) => r.technicianId === technicianId);
+    return {
+      items: all.filter((r) => r.status === 'published').reverse(),
+      removed: all.filter((r) => r.status === 'hidden').length,
+    };
+  }
+  async myReviews(): Promise<TechReview[]> {
+    const t = await this.myTechnician();
+    return t
+      ? [...fakeMarket.reviews.values()].filter((r) => r.technicianId === t.id).reverse()
+      : [];
+  }
+  async replyReview(reviewId: string, text: string): Promise<SR> {
+    const r = fakeMarket.reviews.get(reviewId);
+    if (!r || !this.actsFor(fakeMarket.techs.get(r.technicianId), await this.uid()))
+      return fail('review not found');
+    if (r.status !== 'published') return fail('reply after the review is published');
+    if (r.reply) return fail('you already replied');
+    if (!text.trim() || text.trim().length > 1000) return fail('write a reply');
+    r.reply = text.trim();
+    return ok(undefined);
+  }
+  async moderateReview(reviewId: string, publish: boolean, note: string): Promise<SR> {
+    if (!(await this.isAdmin())) return fail('admins only');
+    if (!publish && note.trim().length < 5) return fail('give a reason');
+    const r = fakeMarket.reviews.get(reviewId);
+    if (!r) return fail('review not found');
+    r.status = publish ? 'published' : 'hidden';
     return ok(undefined);
   }
   async resolve(

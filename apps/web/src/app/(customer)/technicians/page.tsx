@@ -111,8 +111,9 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
         </ul>
       )}
       <p className="text-xs text-muted">
-        Order: {booking ? 'nearest to your job first, then ' : ''}most finished jobs, then by name.
-        Nobody can pay to be higher.
+        Order: {booking ? 'nearest to your job first (in steps of 10 km), then ' : ''}best rated,
+        then most finished jobs, then by name. A technician with few reviews counts as close to 4
+        stars. Nobody can pay to be higher.
       </p>
     </div>
   );
