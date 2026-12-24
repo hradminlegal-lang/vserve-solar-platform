@@ -1,8 +1,8 @@
 import type { Person } from '../tools';
 
-/** Where each door on the home page leads. */
+/** The sign-up for each kind of person. */
 export const START_LINKS: Record<Person, string> = {
-  customer: '/calculators/bill-to-system',
-  technician: '/technicians/apply',
-  company: '/w/new',
+  customer: '/start/customer',
+  technician: '/start/technician',
+  company: '/start/company',
 };

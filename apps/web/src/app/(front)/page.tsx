@@ -32,7 +32,7 @@ const DOORS: {
     alt: 'House with a pool and solar panels on its roof',
     title: 'I want solar',
     text: 'Check your roof, compare up to 3 offers side by side, and look after your system.',
-    go: 'Start with your bill',
+    go: 'Start with your bill, 4 steps',
     tone: 'bg-sun-soft',
   },
   {
@@ -41,7 +41,7 @@ const DOORS: {
     alt: 'Technician working on an electrical panel',
     title: 'I clean and repair solar',
     text: 'See paid jobs near you, with your pay shown before you accept.',
-    go: 'Apply with your licence',
+    go: 'Apply with your licence, 4 steps',
     tone: 'bg-good-soft',
   },
   {
@@ -50,7 +50,7 @@ const DOORS: {
     alt: 'Installers in harnesses fixing solar rails to a metal frame',
     title: 'I run a solar company',
     text: 'Leads, roof designs, quotes and projects in one place.',
-    go: 'Set up your workspace',
+    go: 'Set up your workspace, 4 steps',
     tone: 'bg-info-soft',
   },
 ];

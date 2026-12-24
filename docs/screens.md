@@ -11,6 +11,7 @@ Mockups: `mockups/screens.html` and `mockups/png/`. Customer screens are designe
 | C4 | How to pay: loan comparison | `/financing` | `c4-loans.png` | 3 |
 | C5 | Proposal page (from one company) | `/p/[token]` | `c5-proposal.png` | 2 |
 | C6 | My system record: equipment and serials, warranties, documents, production, service requests, sharing | `/me/system` | (follow C screens style) | 5 |
+| C7 | Sign-ups, 4 short steps each | `/start/customer`, `/start/technician`, `/start/company` | canvas mockup, 2026-12-24 | 5 |
 Plus the bill, appliances, battery and quote-checker calculators from the first kit.
 
 ## Company workspace (desktop-first)
