@@ -2,6 +2,13 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-13 — Prices confirmed, sample accounts that sign in
+
+- **Owner's decision (2026-12-24):** the new prices are right: ₱15.06 for each kWh and ₱50,000 to ₱70,000 for each kWp. The older calculator's ₱13 and ₱40,000 are out of date.
+- **Owner's choice (2026-12-24):** three sample accounts that can sign in, all on one VServe inbox (`name+customer@…`, `name+technician@…`, `name+company@…`). The inbox is not written in this repo.
+- `supabase/demo/logins.sql` makes them. The customer has one request with three offers (two good, one cheap one that leaves things out), the technician has a job tomorrow and a person waiting for a yes, and the company account owns Demo Rooftop Solar.
+- None of them is VServe staff. The other sample people stay banned. `remove.sql` takes everything out.
+
 ## 2027-01-12 — Sunny, the AI helper
 
 - **Owner's choices (2026-12-24):** Gemini, not Groq or Claude, for Sunny. A bill may be read before signing in, 2 a day for each connection.
