@@ -14,6 +14,9 @@ Mockups: `mockups/screens.html` and `mockups/png/`. Customer screens are designe
 | C6  | My system record: equipment and serials, warranties, documents, production, service requests, sharing | `/me/system`                                             | (follow C screens style)  | 5     |
 | C7  | Sign-ups, 4 short steps each                                                                          | `/start/customer`, `/start/technician`, `/start/company` | canvas mockup, 2026-12-24 | 5     |
 | C8  | My dashboard, customer or technician                                                                  | `/me`                                                    | canvas mockup, 2026-12-24 | 5     |
+| C9 | One-question calculators | `/tools/[tool]` | demo file, 2026-12-24 | 5 |
+| C10 | Guides, solar words, promos, loans and rules | `/learn`, `/learn/[guide]`, `/promos` | demo file, 2026-12-24 | 5 |
+| C11 | Sample accounts, made-up data | `/sample`, `/sample/[person]` | demo file, 2026-12-24 | 5 |
 
 Plus the bill, appliances, battery and quote-checker calculators from the first kit.
 

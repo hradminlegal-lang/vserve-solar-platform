@@ -107,7 +107,7 @@ export function technicianRoad(
             }
           : jobs.asked
             ? {
-                title: 'A customer picked you',
+                title: 'You were picked for a job',
                 text: `${jobs.asked} ${jobs.asked === 1 ? 'request is' : 'requests are'} waiting. Answer within 24 hours.`,
                 button: 'Answer now',
                 href: '/technicians/jobs',

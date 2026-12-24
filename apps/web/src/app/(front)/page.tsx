@@ -14,6 +14,8 @@ import redroof from '@/images/redroof.webp';
 import sunset from '@/images/sunset.webp';
 import { assumptionsLine, billEstimates } from '@/lib/front/estimates';
 import { START_LINKS } from '@/lib/front/start-links';
+import { GUIDES } from '@/lib/learn/guides';
+import { promoDay, PROMOS } from '@/lib/learn/promos';
 import { loadCalcSettings } from '@/lib/settings';
 import { toolHref, TOOLS } from '@/lib/tools';
 
@@ -69,7 +71,10 @@ const WORKS: [StaticImageData, string, string][] = [
   [panels, 'BF International Village', '10.22 kWp'],
 ];
 
+const RULES = PROMOS.filter((p) => p.group === 'rule').slice(0, 3);
 const PICKS = ['quote-check', 'battery', 'loans', 'run', 'roof', 'service'];
+const more =
+  'inline-flex min-h-12 items-center self-start rounded-[14px] border-2 border-navy-muted px-5 font-bold';
 const wrap = 'mx-auto max-w-[1320px] px-4 lg:px-8';
 
 export default async function HomePage() {
@@ -138,6 +143,15 @@ export default async function HomePage() {
             </li>
           ))}
         </ul>
+        <p className="text-lg">
+          Want to look around first?{' '}
+          <Link
+            href="/sample"
+            className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+          >
+            Open a sample account
+          </Link>
+        </p>
       </section>
 
       <section aria-labelledby="how" className="bg-sunken py-12 lg:py-20">
@@ -183,6 +197,45 @@ export default async function HomePage() {
         >
           See all {TOOLS.length} tools
         </Link>
+      </section>
+
+      <section aria-label="Learn and save" className="bg-sunken py-12 lg:py-20">
+        <div className={`${wrap} grid gap-12 lg:grid-cols-2 lg:gap-20`}>
+          <div className="flex flex-col gap-4">
+            <h2 className="font-display text-4xl">Good to know before you buy</h2>
+            <ul>
+              {GUIDES.slice(0, 4).map((g) => (
+                <li key={g.id}>
+                  <Link href={`/learn/${g.id}`} className="group block border-t border-line py-4">
+                    <strong className="block text-lg leading-tight group-hover:underline">
+                      {g.title}
+                    </strong>
+                    <span className="text-muted">{g.text}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link href="/learn" className={more}>
+              All guides and solar words
+            </Link>
+          </div>
+          <div className="flex flex-col gap-4">
+            <h2 className="font-display text-4xl">Loans and rules that help you</h2>
+            <ul>
+              {RULES.map((p) => (
+                <li key={p.title} className="border-t border-line py-4">
+                  <strong className="block text-lg leading-tight">{p.title}</strong>
+                  <span className="text-muted">
+                    {p.source.name}. Checked {promoDay(p.checkedOn)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/promos" className={more}>
+              See promos, loans and rules
+            </Link>
+          </div>
+        </div>
       </section>
 
       <section aria-labelledby="community" className="bg-sun-soft py-12 lg:py-20">

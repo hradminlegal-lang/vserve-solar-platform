@@ -16,6 +16,7 @@ import { ROLE_LABELS } from '@/lib/companies/rules';
 import { usageEstimate } from '@/lib/front/estimates';
 import { one, peso, years } from '@/lib/front/format';
 import { customerRoad, dashboardFor, technicianRoad } from '@/lib/home/road';
+import { GUIDES } from '@/lib/learn/guides';
 import { getRequestService } from '@/lib/requests/service';
 import { getMarketService } from '@/lib/services/service';
 import { loadCalcSettings } from '@/lib/settings';
@@ -241,6 +242,27 @@ export default async function MePage({ searchParams }: { searchParams: Promise<S
           />
         </Block>
       ) : null}
+
+      <Block id="read-h" title="Read next">
+        <LinkRows
+          items={[
+            ...GUIDES.filter((g) => g.who.includes(person))
+              .slice(0, 3)
+              .map((g) => ({
+                href: `/learn/${g.id}`,
+                name: g.title,
+                text: g.text,
+                icon: 'book' as const,
+              })),
+            {
+              href: '/promos',
+              name: 'Promos, loans and rules',
+              text: 'Each with its source',
+              icon: 'tag',
+            },
+          ]}
+        />
+      </Block>
 
       <AllTools person={person} company={companies[0]?.slug} heading="All tools" />
     </div>
