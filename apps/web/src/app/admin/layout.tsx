@@ -32,7 +32,13 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               href="/admin/marketplace"
               className="inline-flex min-h-12 items-center underline underline-offset-4"
             >
-              Marketplace
+              Reviews and credits
+            </Link>
+            <Link
+              href="/admin/market"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Marketplace posts
             </Link>
             <Link
               href="/admin/sales"

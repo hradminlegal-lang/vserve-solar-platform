@@ -30,8 +30,9 @@ export function BookingForm({
   company?: { id: string; name: string };
 }) {
   const offered = (company ? SERVICES : HOME_SERVICES).filter(
-    // Crew work and repairs need a person; without one there is nobody to price them.
-    (s) => (technician ? technician.work.includes(s) : HOME_SERVICES.includes(s)),
+    // Without a person, only cleaning has a price. A service request from a system record goes to VServe.
+    (s) =>
+      technician ? technician.work.includes(s) : s === 'cleaning' || (request && s !== 'repair'),
   );
   const [chosen, setChosen] = useState<Service>(offered.includes(service) ? service : offered[0]!);
   return (

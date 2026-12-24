@@ -86,6 +86,44 @@ export interface RequestDetail {
   acceptedProposalId: string | null;
   avgMonthlyKwh: number;
   companies: RequestCompany[];
+  /** The customer ticked "Show it in the marketplace". */
+  onBoard: boolean;
+  /** The customer chose the companies; VServe asks nobody else. */
+  handPicked: boolean;
+}
+/** Places for companies in one request (request_places_left in the database). */
+export const MAX_COMPANIES = 3;
+export const placesLeft = (companies: Pick<RequestCompany, 'inviteStatus'>[]) =>
+  Math.max(
+    MAX_COMPANIES -
+      companies.filter((c) => c.inviteStatus === 'offered' || c.inviteStatus === 'accepted').length,
+    0,
+  );
+
+/** Why a company cannot take a customer (request_take_block in the database). */
+export type TakeBlock =
+  | 'sign_in'
+  | 'not_company'
+  | 'not_installer'
+  | 'not_checked'
+  | 'sample'
+  | 'own'
+  | 'have'
+  | 'closed'
+  | 'role'
+  | 'full'
+  | 'area';
+/** A customer who chose to be shown. The card is only for checked installers, still without a name. */
+export interface OpenCustomer {
+  id: string;
+  city: string;
+  avgMonthlyKwh: number | null;
+  budgetCentavos: number | null;
+  placesLeft: number;
+  sample: boolean;
+  card: LeadCard['card'] | null;
+  blocked: TakeBlock | null;
+  leadId: string | null;
 }
 
 /** What a company sees before accepting: no name, phone, email or street address. */
@@ -119,11 +157,15 @@ export interface LeadCard {
   };
   reasons: {
     level: string;
-    rating: number;
-    reviews: number;
-    response_hours: number | null;
-    distance_km: number | null;
-    area: string;
+    /** The customer asked for this company by name. */
+    chosen?: boolean;
+    /** The company took a free place in the marketplace. */
+    marketplace?: boolean;
+    rating?: number;
+    reviews?: number;
+    response_hours?: number | null;
+    distance_km?: number | null;
+    area?: string;
   };
 }
 
@@ -147,6 +189,8 @@ export interface Review {
   billAfterCentavos: number | null;
   reply: string | null;
   createdAt: string;
+  /** From a delivered shop order, not a solar job. */
+  bought?: boolean;
 }
 export interface PublicReviews {
   items: {
@@ -156,6 +200,8 @@ export interface PublicReviews {
     createdAt: string;
     systemKwp: number | null;
     reply: string | null;
+    /** From a delivered shop order, not a solar job. */
+    bought: boolean;
   }[];
   removed: number;
 }

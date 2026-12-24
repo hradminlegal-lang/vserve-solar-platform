@@ -74,24 +74,17 @@ export default async function ServicesPage() {
       </Card>
 
       <Card className="flex flex-col gap-2">
-        <h2 className="font-bold">Inspection or inverter diagnostics</h2>
+        <h2 className="font-bold">Repair, inspection or inverter check</h2>
         <p className="text-sm text-muted">
-          Tell us about the system. VServe sends you a price before you pay.
+          Say what is wrong. Up to 5 checked technicians send you a price. You pick one, and pay
+          only then.
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/services/book?service=inspection"
-            className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
-          >
-            Ask for an inspection price
-          </Link>
-          <Link
-            href="/services/book?service=diagnostics"
-            className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
-          >
-            Ask for a diagnostics price
-          </Link>
-        </div>
+        <Link
+          href="/market/post"
+          className="inline-flex min-h-12 items-center justify-center rounded-[10px] border border-sun px-4 font-bold"
+        >
+          Ask technicians for a price
+        </Link>
       </Card>
 
       <Card className="flex flex-col gap-2">

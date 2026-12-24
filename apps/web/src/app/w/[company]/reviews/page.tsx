@@ -22,8 +22,8 @@ export default async function ReviewsPage({ params }: { params: Promise<{ compan
       <h1 className="font-display text-2xl font-extrabold">Customer reviews</h1>
       <p className="text-muted">
         Customers of completed jobs can review 14 to 180 days after you mark the lead Commissioned.
-        You can reply once, publicly. Reviews cannot be edited or removed by you; VServe checks
-        flagged ones.
+        Buyers can review a shop order after it arrives. You can reply once, publicly. Reviews
+        cannot be edited or removed by you; VServe checks flagged ones.
       </p>
       {list.length === 0 ? (
         <EmptyState
@@ -37,6 +37,7 @@ export default async function ReviewsPage({ params }: { params: Promise<{ compan
               {'★'.repeat(v.rating)}
               <span className="sr-only">{v.rating} of 5 stars</span> ·{' '}
               {REVIEW_STATUS_TEXT[v.status]}
+              {v.bought ? ' · Shop order' : ''}
             </p>
             <p>{v.body}</p>
             {v.reply ? (

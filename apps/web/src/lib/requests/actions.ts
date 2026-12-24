@@ -77,10 +77,45 @@ export async function devRoofCheckAction(): Promise<FormState> {
 export async function createRequestAction(_: FormState, f: FormData): Promise<FormState> {
   const svc = getRequestService();
   if (!svc) return err(NO_SERVICE);
-  const res = await svc.createRequest(str(f, 'notes').slice(0, 1000));
+  const notes = str(f, 'notes').slice(0, 1000);
+  const company = str(f, 'company');
+  const res = company
+    ? await svc.askCompany(company, notes)
+    : await svc.createRequest(notes, f.get('board') === 'on');
   if (!res.ok) return err(res.message, echo(f));
   revalidatePath('/me/requests');
   redirect(`/me/requests/${res.value}`);
+}
+
+/** VServe asks more companies for an open request, up to 3 in all. */
+export async function fillRequestAction(_: FormState, f: FormData): Promise<FormState> {
+  const res = await getRequestService()?.fill(str(f, 'id'));
+  if (!res?.ok) return err(res?.message ?? NO_SERVICE);
+  revalidatePath(`/me/requests/${str(f, 'id')}`);
+  return res.value
+    ? { status: 'ok', message: `Done. We asked ${res.value} more.` }
+    : err('No other checked company covers your city yet. We will tell you when one does.');
+}
+
+/** Shows an open request in the marketplace, or takes it out again. */
+export async function boardRequestAction(_: FormState, f: FormData): Promise<FormState> {
+  const on = str(f, 'on') === 'yes';
+  const res = await getRequestService()?.setBoard(str(f, 'id'), on);
+  if (!res?.ok) return err(res?.message ?? NO_SERVICE);
+  revalidatePath(`/me/requests/${str(f, 'id')}`);
+  revalidatePath('/market');
+  return {
+    status: 'ok',
+    message: on ? 'Your request is in the marketplace.' : 'Taken out of the marketplace.',
+  };
+}
+
+/** A checked installer takes a free place (1 credit). */
+export async function takeCustomerAction(_: FormState, f: FormData): Promise<FormState> {
+  const res = await getRequestService()?.take(str(f, 'request'), str(f, 'companyId'));
+  if (!res?.ok) return err(res?.message ?? NO_SERVICE);
+  revalidatePath('/market');
+  redirect(`/w/${str(f, 'company')}/leads/${res.value}`);
 }
 
 export async function cancelRequestAction(_: FormState, f: FormData): Promise<FormState> {

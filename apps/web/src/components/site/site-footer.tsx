@@ -3,12 +3,13 @@ import Link from 'next/link';
 const link = 'inline-flex min-h-12 items-center underline underline-offset-4';
 
 const LINKS = [
+  ['/market', 'Marketplace'],
   ['/tools', 'All tools'],
   ['/learn', 'Guides and solar words'],
   ['/promos', 'Promos and rules'],
   ['/community', 'Community'],
   ['/shop', 'Solar shop'],
-  ['/companies', 'Solar companies'],
+  ['/market?show=installers', 'Solar companies'],
   ['/technicians', 'Technicians'],
   ['/trust/levels', 'How we check companies'],
   ['/privacy', 'Privacy notice'],

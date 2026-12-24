@@ -13,6 +13,7 @@ import { createSupabaseServerClient } from '../supabase/server';
 import type {
   LeadCard,
   MarketplaceSettings,
+  OpenCustomer,
   PublicReviews,
   RequestCompany,
   RequestDetail,
@@ -21,7 +22,9 @@ import type {
   ReviewInput,
   SolarProfile,
   SolarProfileInput,
+  TakeBlock,
 } from './types';
+import { placesLeft } from './types';
 
 export type RR<T = void> = { ok: true; value: T } | { ok: false; message: string };
 export interface RequestProposal {
@@ -42,7 +45,13 @@ export interface RequestService {
   /** Test stand-in only, until the satellite roof check (prompt 06) exists. */
   devRoofCheck?(): Promise<RR>;
   myRequests(): Promise<RequestSummary[]>;
-  createRequest(notes: string): Promise<RR<string>>;
+  /** onBoard: city, use and budget show in the marketplace, and checked companies can take a free place. */
+  createRequest(notes: string, onBoard: boolean): Promise<RR<string>>;
+  /** Asks one company the customer chose. Returns the request. */
+  askCompany(slug: string, notes: string): Promise<RR<string>>;
+  /** VServe asks more companies, up to 3 in all. Returns how many were asked. */
+  fill(id: string): Promise<RR<number>>;
+  setBoard(id: string, on: boolean): Promise<RR>;
   request(id: string): Promise<RequestDetail | null>;
   cancelRequest(id: string): Promise<RR>;
   proposal(proposalId: string): Promise<RequestProposal>;
@@ -60,6 +69,15 @@ export interface RequestService {
   saveMarketplace(companyId: string, accepting: boolean, capacity: number | null): Promise<RR>;
   cards(companyId: string): Promise<LeadCard[]>;
   respond(inviteId: string, accept: boolean, reason: string): Promise<RR<string | null>>;
+  /** Customers who chose to be shown. With a company: its card and why it can or cannot take them. */
+  openCustomers(q: {
+    companyId?: string;
+    city?: string;
+    id?: string;
+    page?: number;
+  }): Promise<OpenCustomer[]>;
+  /** Takes a free place for 1 credit. Returns the lead. */
+  take(requestId: string, companyId: string): Promise<RR<string>>;
   companyReviews(companyId: string): Promise<Review[]>;
   reply(reviewId: string, text: string): Promise<RR>;
   // VServe admin
@@ -106,6 +124,22 @@ const MESSAGES: Record<string, string> = {
   'reply after the review is published': 'You can reply once the review is published.',
   'you already replied': 'You already replied to this review.',
   'write a reply': 'Write a reply.',
+  'this is your own company': 'This is your own company.',
+  'this is your own request': 'This is your own request.',
+  'this is a sample': 'This is a sample. It shows how the marketplace looks.',
+  'this company takes no new customers now':
+    'This company takes no new customers now. Choose another one.',
+  'this company does not work in your city':
+    'This company does not work in your city. Choose another one.',
+  'you already asked this company': 'You already asked this company.',
+  'three companies already have your request':
+    'Three companies already have your request. That is the most.',
+  'three companies already have this customer': 'Three companies already have this customer.',
+  'this city is not in your area':
+    'This city is not on your profile. Add it in Settings if you work there.',
+  'you already have this customer': 'You already have this customer.',
+  'VServe checks your company first': 'VServe checks your company first.',
+  'only solar installers can take a customer': 'Only checked solar installers can take a customer.',
 };
 const friendly = (m: string | undefined) => {
   if (m && MESSAGES[m]) return MESSAGES[m]!;
@@ -142,6 +176,7 @@ const readReview = (r: Row): Review => ({
   billAfterCentavos: num(r.bill_after_centavos),
   reply: (r.reply as string | null) ?? null,
   createdAt: r.created_at as string,
+  bought: Boolean(r.order_id),
 });
 
 class SupabaseRequests implements RequestService {
@@ -284,8 +319,55 @@ class SupabaseRequests implements RequestService {
       };
     });
   }
-  async createRequest(notes: string): Promise<RR<string>> {
-    const r = await this.rpc('create_proposal_request', { p_notes: notes });
+  async createRequest(notes: string, onBoard: boolean): Promise<RR<string>> {
+    const r = await this.rpc('ask_for_offers', { p_notes: notes, p_board: onBoard });
+    return r.ok ? ok(r.value as string) : r;
+  }
+  async askCompany(slug: string, notes: string): Promise<RR<string>> {
+    const { data: c } = await (await this.db())
+      .from('companies_public')
+      .select('id')
+      .eq('slug', slug)
+      .maybeSingle();
+    if (!c) return fail('company not found');
+    const r = await this.rpc('ask_company', { p_company: c.id, p_notes: notes });
+    return r.ok ? ok(r.value as string) : r;
+  }
+  async fill(id: string): Promise<RR<number>> {
+    const r = await this.rpc('fill_request', { p_request: id });
+    return r.ok ? ok(Number(r.value)) : r;
+  }
+  async setBoard(id: string, on: boolean): Promise<RR> {
+    const r = await this.rpc('set_request_board', { p_request: id, p_on: on });
+    return r.ok ? ok(undefined) : r;
+  }
+  async openCustomers(q: {
+    companyId?: string;
+    city?: string;
+    id?: string;
+    page?: number;
+  }): Promise<OpenCustomer[]> {
+    const r = await this.rpc('market_customers', {
+      p_company: q.companyId ?? null,
+      p_id: q.id ?? null,
+      p_city: q.city ?? null,
+      p_limit: 20,
+      p_offset: (q.page ?? 0) * 20,
+    });
+    return ((r.ok ? (r.value as Row[] | null) : null) ?? []).map((x) => ({
+      id: x.id as string,
+      city: x.city as string,
+      avgMonthlyKwh: num(x.avg_monthly_kwh),
+      budgetCentavos: num(x.budget_centavos),
+      placesLeft: Number(x.places_left),
+      sample: Boolean(x.sample),
+      card: (x.card as OpenCustomer['card']) ?? null,
+      blocked: (x.blocked as TakeBlock | null) ?? null,
+      leadId: (x.lead_id as string | null) ?? null,
+    }));
+  }
+  async take(requestId: string, companyId: string): Promise<RR<string>> {
+    const r = await this.rpc('take_open_request', { p_request: requestId, p_company: companyId });
     return r.ok ? ok(r.value as string) : r;
   }
   async request(id: string): Promise<RequestDetail | null> {
@@ -332,6 +414,8 @@ class SupabaseRequests implements RequestService {
       acceptedProposalId: r.accepted_proposal_id,
       avgMonthlyKwh: Number(card.avg_monthly_kwh ?? 0),
       companies,
+      onBoard: Boolean(r.on_board),
+      handPicked: Boolean(r.hand_picked),
     };
   }
   async cancelRequest(id: string): Promise<RR> {
@@ -493,6 +577,7 @@ class SupabaseRequests implements RequestService {
         createdAt: r.created_at as string,
         systemKwp: num(r.system_kwp),
         reply: (r.reply as string | null) ?? null,
+        bought: Boolean(r.bought),
       })),
       removed: Number(rows[0]?.removed ?? 0),
     };
@@ -515,6 +600,8 @@ interface FRequest {
   notes: string | null;
   acceptedProposalId: string | null;
   createdAt: string;
+  onBoard: boolean;
+  handPicked: boolean;
 }
 interface FInvite {
   id: string;
@@ -533,7 +620,9 @@ interface FInvite {
 }
 interface FReview extends Review {
   companyId: string;
-  inviteId: string;
+  /** One of these two: a finished solar job, or a delivered shop order. */
+  inviteId: string | null;
+  orderId?: string;
   reviewerId: string;
 }
 interface RStore {
@@ -658,8 +747,21 @@ class FakeRequests implements RequestService {
       )
       .sort((a, b) => LEVEL_RANK[b.verificationLevel]! - LEVEL_RANK[a.verificationLevel]!);
   }
-  private offer(requestId: string, slot: number, replaces: string | null) {
-    const c = this.ranked(requestId)[0];
+  private left(requestId: string) {
+    const now = Date.now();
+    return placesLeft(
+      [...fakeRequests.invites.values()]
+        .filter((i) => i.requestId === requestId)
+        .map((i) => ({
+          inviteStatus:
+            i.status === 'offered' && Date.parse(i.expiresAt) < now ? 'expired' : i.status,
+        })),
+    );
+  }
+  private offer(requestId: string, slot: number, replaces: string | null, chosen?: string) {
+    const r = fakeRequests.requests.get(requestId)!;
+    if (!chosen && (r.handPicked || this.left(requestId) === 0)) return null;
+    const c = chosen ? fakeCompanies.companies.get(chosen) : this.ranked(requestId)[0];
     if (!c) return null;
     const id = randomUUID();
     const rank =
@@ -755,7 +857,147 @@ class FakeRequests implements RequestService {
         };
       });
   }
-  async createRequest(notes: string): Promise<RR<string>> {
+  async createRequest(notes: string, onBoard: boolean): Promise<RR<string>> {
+    const made = await this.newRequest(notes, onBoard, false);
+    if (made.ok) for (let s = 1; s <= 3; s++) if (!this.offer(made.value, s, null)) break;
+    return made;
+  }
+  async askCompany(slug: string, notes: string): Promise<RR<string>> {
+    const uid = await this.uid();
+    if (!uid) return fail('sign in first');
+    const c = [...fakeCompanies.companies.values()].find((x) => x.slug === slug);
+    if (!c || c.type === 'distributor' || c.verificationLevel === 'unverified')
+      return fail('company not found');
+    if (fakeCompanies.members.some((m) => m.companyId === c.id && m.profileId === uid))
+      return fail('this is your own company');
+    if (fakeRequests.market.get(c.id)?.accepting === false)
+      return fail('this company takes no new customers now');
+    let r = [...fakeRequests.requests.values()].find(
+      (x) => x.ownerId === uid && x.status === 'open',
+    );
+    const city =
+      r?.city ?? [...fakeRequests.profiles.values()].find((x) => x.ownerId === uid)?.city;
+    if (city && !c.cities.some((x) => x.toLowerCase() === city.trim().toLowerCase()))
+      return fail('this company does not work in your city');
+    if (!r) {
+      const made = await this.newRequest(notes, false, true);
+      if (!made.ok) return made;
+      r = fakeRequests.requests.get(made.value)!;
+    } else if (
+      [...fakeRequests.invites.values()].some((i) => i.requestId === r!.id && i.companyId === c.id)
+    )
+      return fail('you already asked this company');
+    else if (this.left(r.id) === 0) return fail('three companies already have your request');
+    this.offer(r.id, 1, null, c.id);
+    return ok(r.id);
+  }
+  async fill(id: string): Promise<RR<number>> {
+    const r = fakeRequests.requests.get(id);
+    if (!r || r.ownerId !== (await this.uid())) return fail('request not found');
+    if (r.status !== 'open') return fail('this request is closed');
+    r.handPicked = false;
+    let n = 0;
+    while (this.left(id) > 0 && this.offer(id, 1, null)) n++;
+    return ok(n);
+  }
+  async setBoard(id: string, on: boolean): Promise<RR> {
+    const r = fakeRequests.requests.get(id);
+    if (!r || r.status !== 'open' || r.ownerId !== (await this.uid()))
+      return fail('request not found');
+    r.onBoard = on;
+    return ok(undefined);
+  }
+  async openCustomers(q: { companyId?: string; city?: string; id?: string; page?: number }) {
+    this.tick();
+    const uid = await this.uid();
+    const c = q.companyId ? fakeCompanies.companies.get(q.companyId) : undefined;
+    const role = q.companyId ? await this.role(q.companyId) : null;
+    return [...fakeRequests.requests.values()]
+      .filter(
+        (r) =>
+          r.status === 'open' &&
+          r.onBoard &&
+          (!q.id || r.id === q.id) &&
+          r.city.toLowerCase().includes((q.city ?? '').trim().toLowerCase()),
+      )
+      .reverse()
+      .map((r): OpenCustomer => {
+        const mine = [...fakeRequests.invites.values()].find(
+          (i) => i.requestId === r.id && i.companyId === c?.id,
+        );
+        const left = this.left(r.id);
+        const blocked: TakeBlock | null = !uid
+          ? 'sign_in'
+          : !c || !role
+            ? 'not_company'
+            : c.type === 'distributor'
+              ? 'not_installer'
+              : c.verificationLevel === 'unverified'
+                ? 'not_checked'
+                : r.ownerId === uid
+                  ? 'own'
+                  : mine?.status === 'accepted'
+                    ? 'have'
+                    : !['owner', 'admin', 'sales'].includes(role)
+                      ? 'role'
+                      : left === 0 && mine?.status !== 'offered'
+                        ? 'full'
+                        : !c.cities.some((x) => x.toLowerCase() === r.city.toLowerCase())
+                          ? 'area'
+                          : null;
+        return {
+          id: r.id,
+          city: r.city,
+          avgMonthlyKwh: r.card.avg_monthly_kwh,
+          budgetCentavos: r.card.budget_centavos,
+          placesLeft: left,
+          sample: false,
+          card:
+            blocked === null || ['have', 'role', 'full', 'area'].includes(blocked) ? r.card : null,
+          blocked,
+          leadId: mine?.leadId ?? null,
+        };
+      });
+  }
+  async take(requestId: string, companyId: string): Promise<RR<string>> {
+    const [x] = await this.openCustomers({ companyId, id: requestId });
+    if (!x) return fail('this request is no longer open');
+    if (x.blocked)
+      return fail(
+        {
+          sign_in: 'sign in first',
+          not_company: 'only solar installers can take a customer',
+          not_installer: 'only solar installers can take a customer',
+          not_checked: 'VServe checks your company first',
+          sample: 'this is a sample',
+          own: 'this is your own request',
+          have: 'you already have this customer',
+          closed: 'this request is no longer open',
+          role: 'only the owner, an admin or sales can answer requests',
+          full: 'three companies already have this customer',
+          area: 'this city is not in your area',
+        }[x.blocked],
+      );
+    const i = [...fakeRequests.invites.values()].find(
+      (v) => v.requestId === requestId && v.companyId === companyId,
+    );
+    if (i) {
+      i.status = 'offered';
+      i.expiresAt = new Date(Date.now() + 3_600_000).toISOString();
+    }
+    const id = i?.id ?? this.offer(requestId, 1, null, companyId)!;
+    const res = await this.respond(id, true, '');
+    if (!res.ok) {
+      if (!i) fakeRequests.invites.delete(id);
+      return res;
+    }
+    return ok(res.value!);
+  }
+  private async newRequest(
+    notes: string,
+    onBoard: boolean,
+    handPicked: boolean,
+  ): Promise<RR<string>> {
     const uid = await this.uid();
     if (!uid) return fail('sign in first');
     if (!fakeState.accounts.get(uid)?.privacyConsentAt)
@@ -801,8 +1043,9 @@ class FakeRequests implements RequestService {
       notes: notes.trim() || null,
       acceptedProposalId: null,
       createdAt: new Date().toISOString(),
+      onBoard,
+      handPicked,
     });
-    for (let s = 1; s <= 3; s++) if (!this.offer(id, s, null)) break;
     return ok(id);
   }
   async request(id: string): Promise<RequestDetail | null> {
@@ -820,6 +1063,8 @@ class FakeRequests implements RequestService {
       notes: r.notes,
       acceptedProposalId: r.acceptedProposalId,
       avgMonthlyKwh: r.card.avg_monthly_kwh ?? 0,
+      onBoard: r.onBoard,
+      handPicked: r.handPicked,
       companies: invites.map((i) => {
         const c = fakeCompanies.companies.get(i.companyId)!;
         const p = i.leadId
@@ -1165,6 +1410,7 @@ class FakeRequests implements RequestService {
             createdAt: v.createdAt,
             systemKwp: v.systemKwp,
             reply: v.reply,
+            bought: Boolean(v.orderId),
           };
         }),
       removed: all.filter((v) => v.status === 'hidden').length,

@@ -1,8 +1,9 @@
-import { Card, EmptyState, ErrorState, WarningBanner } from '@vserve/ui';
+import { Card, Checkbox, EmptyState, ErrorState, WarningBanner } from '@vserve/ui';
 import Link from 'next/link';
 import { TextArea } from '@/components/crm/lead/text-area';
 import { ActionForm } from '@/components/services/action-form';
 import { SubmitButton } from '@/components/submit-button';
+import { getBoardService } from '@/lib/board/service';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { createRequestAction } from '@/lib/requests/actions';
 import { getRequestService } from '@/lib/requests/service';
@@ -15,19 +16,33 @@ const STATUS = { open: 'Open', accepted: 'You chose a proposal', cancelled: 'Clo
 const when = (iso: string) =>
   new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' });
 
-export default async function RequestsPage() {
-  await requireSignedIn('/me/requests');
+export default async function RequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ company?: string }>;
+}) {
+  const { company: raw } = await searchParams;
+  const slug = /^[a-z0-9-]{1,80}$/.test(raw ?? '') ? raw : undefined;
+  await requireSignedIn(`/me/requests${slug ? `?company=${slug}` : ''}`);
   const svc = getRequestService();
   if (!svc) return <ErrorState body="Proposal requests are not switched on yet." />;
-  const [profile, list] = await Promise.all([svc.solarProfile(), svc.myRequests()]);
+  const [profile, list, found] = await Promise.all([
+    svc.solarProfile(),
+    svc.myRequests(),
+    slug ? getBoardService()?.companies({ slug, kind: 'installer' }) : undefined,
+  ]);
+  const company = found?.[0];
   const open = list.some((r) => r.status === 'open');
   const link = 'inline-flex min-h-12 items-center font-bold underline underline-offset-4';
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="font-display text-2xl font-extrabold">Get solar proposals</h1>
+      <h1 className="font-display text-2xl font-extrabold">
+        {company ? `Ask ${company.name} for an offer` : 'Get solar proposals'}
+      </h1>
       <p className="text-muted">
-        One request goes to up to 3 checked companies that serve your area. You compare their
-        proposals side by side and choose one, or none. It is free.
+        {company
+          ? 'Your request goes only to them. They answer within 24 hours. You can add more companies later, up to 3. It is free.'
+          : 'One request goes to up to 3 checked companies that serve your area. You compare their proposals side by side and choose one, or none. It is free.'}
       </p>
       <Card className="flex flex-col gap-3">
         {!profile || profile.missing.length ? (
@@ -41,10 +56,23 @@ export default async function RequestsPage() {
               {profile ? 'Finish your profile' : 'Start your profile'}
             </Link>
           </>
-        ) : open ? (
+        ) : open && !company ? (
           <p>You have an open request. Its proposals are below.</p>
+        ) : open && company ? (
+          <ActionForm
+            action={createRequestAction}
+            hidden={{ company: company.slug }}
+            label={`Ask ${company.name}`}
+          >
+            <p>We add {company.name} to the request you already have.</p>
+            <SubmitButton fullWidth>Ask {company.name}</SubmitButton>
+          </ActionForm>
         ) : (
-          <ActionForm action={createRequestAction} label="Ask for proposals">
+          <ActionForm
+            action={createRequestAction}
+            hidden={company ? { company: company.slug } : {}}
+            label={company ? `Ask ${company.name}` : 'Ask for proposals'}
+          >
             <TextArea
               name="notes"
               label="Anything companies should know? (optional)"
@@ -54,7 +82,18 @@ export default async function RequestsPage() {
               Companies see your barangay, city, usage, roof and budget. Your name and mobile number
               go only to the companies that accept your request, so they can call you about it.
             </p>
-            <SubmitButton fullWidth>Ask for proposals</SubmitButton>
+            {company ? null : (
+              <div className="rounded-2xl bg-good-soft p-4">
+                <Checkbox name="board" label="Show it in the marketplace" />
+                <p className="text-sm">
+                  Everyone sees your city, your use and your budget. Never your name, phone or
+                  address. More checked companies can then take a free place.
+                </p>
+              </div>
+            )}
+            <SubmitButton fullWidth>
+              {company ? `Ask ${company.name}` : 'Ask for proposals'}
+            </SubmitButton>
           </ActionForm>
         )}
         {profile && !profile.missing.length ? (

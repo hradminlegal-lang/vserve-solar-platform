@@ -90,6 +90,13 @@ export default async function SettingsPage({
       <h1 className="font-display text-2xl font-extrabold">Company settings</h1>
       <nav aria-label="More settings">
         <Link
+          href={`/w/${slug}/settings/profile`}
+          className="inline-flex min-h-12 items-center underline underline-offset-4"
+        >
+          Public profile and photos
+        </Link>{' '}
+        ·{' '}
+        <Link
           href={`/w/${slug}/settings/templates`}
           className="inline-flex min-h-12 items-center underline underline-offset-4"
         >

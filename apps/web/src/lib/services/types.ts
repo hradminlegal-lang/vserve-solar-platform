@@ -3,8 +3,13 @@ import { z } from 'zod';
 
 export const SERVICES = ['cleaning', 'inspection', 'diagnostics', 'repair', 'crew'] as const;
 export type Service = (typeof SERVICES)[number];
-/** What homeowners book. Companies can hire for all of SERVICES. */
-export const HOME_SERVICES: readonly Service[] = ['cleaning', 'inspection', 'diagnostics'];
+/** What a homeowner can ask one technician for. Companies can hire for all of SERVICES. */
+export const HOME_SERVICES: readonly Service[] = [
+  'cleaning',
+  'inspection',
+  'diagnostics',
+  'repair',
+];
 export const SERVICE_LABEL: Record<Service, string> = {
   cleaning: 'Panel cleaning',
   inspection: 'General inspection',
