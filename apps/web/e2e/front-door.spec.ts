@@ -50,3 +50,12 @@ test('the join page has a door for each kind of person and a sign-in box', async
   await page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(page.getByText(/We sent a 6-digit code/)).toBeVisible();
 });
+
+test('the top menu stays on one line on small laptops', async ({ page }) => {
+  for (const width of [1024, 1040, 1180, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/promos');
+    const header = await page.locator('header').first().boundingBox();
+    expect(header!.height, `${width} px wide`).toBeLessThan(70);
+  }
+});
