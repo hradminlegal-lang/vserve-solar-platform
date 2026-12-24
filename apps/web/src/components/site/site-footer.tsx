@@ -2,6 +2,17 @@ import Link from 'next/link';
 
 const link = 'inline-flex min-h-12 items-center underline underline-offset-4';
 
+const LINKS = [
+  ['/tools', 'All tools'],
+  ['/learn', 'Guides and solar words'],
+  ['/promos', 'Promos and rules'],
+  ['/shop', 'Solar shop'],
+  ['/companies', 'Solar companies'],
+  ['/technicians', 'Technicians'],
+  ['/trust/levels', 'How we check companies'],
+  ['/privacy', 'Privacy notice'],
+] as const;
+
 export function SiteFooter() {
   return (
     <footer className="bg-navy text-navy-ink">
@@ -13,16 +24,16 @@ export function SiteFooter() {
             0917 500 1691
           </a>
         </div>
-        <nav aria-label="More" className="flex flex-wrap gap-x-10">
-          <Link href="/tools" className={link}>
-            All tools
-          </Link>
-          <Link href="/trust/levels" className={link}>
-            How we check companies
-          </Link>
-          <Link href="/privacy" className={link}>
-            Privacy notice
-          </Link>
+        <nav aria-label="More">
+          <ul className="grid gap-x-10 sm:grid-flow-col sm:grid-rows-4">
+            {LINKS.map(([href, name]) => (
+              <li key={href}>
+                <Link href={href} className={link}>
+                  {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
       </div>
     </footer>

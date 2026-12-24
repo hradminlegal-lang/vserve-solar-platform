@@ -55,7 +55,7 @@ test('a customer goes from the home page slider to a saved plan', async ({ page 
     page.getByRole('region', { name: 'Best tools for you' }).getByRole('link').first(),
   ).toContainText('Bill to solar size');
   // Everyone can open every tool. Phones show the first eight, then a button.
-  const more = page.getByRole('button', { name: 'Show all 29 tools' });
+  const more = page.getByRole('button', { name: /^Show all \d+ tools$/ });
   if (await more.isVisible()) await more.click();
   await expect(
     page.getByRole('region', { name: 'All tools' }).getByRole('link', { name: /Quote maker/ }),

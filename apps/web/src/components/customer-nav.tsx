@@ -5,13 +5,18 @@ import { usePathname } from 'next/navigation';
 import { NavLink } from './nav-link';
 import { Icon } from './site/icon';
 
-export const CUSTOMER_TABS: NavItem[] = [
-  { href: '/', label: 'Home', icon: <Icon name="home" /> },
-  { href: '/tools', label: 'Tools', icon: <Icon name="sum" /> },
-  { href: '/shop', label: 'Shop', icon: <Icon name="shop" /> },
-  { href: '/companies', label: 'Companies', icon: <Icon name="company" /> },
-  { href: '/me', label: 'Me', icon: <Icon name="me" /> },
-];
+const LINKS = {
+  home: { href: '/', label: 'Home', icon: <Icon name="home" /> },
+  tools: { href: '/tools', label: 'Tools', icon: <Icon name="sum" /> },
+  learn: { href: '/learn', label: 'Learn', icon: <Icon name="book" /> },
+  promos: { href: '/promos', label: 'Promos', icon: <Icon name="tag" /> },
+  shop: { href: '/shop', label: 'Shop', icon: <Icon name="shop" /> },
+  companies: { href: '/companies', label: 'Companies', icon: <Icon name="company" /> },
+  me: { href: '/me', label: 'Me', icon: <Icon name="me" /> },
+} satisfies Record<string, NavItem>;
+/** Phones have room for five. Promos and companies are on Home, Tools and in the footer. */
+const PHONE: NavItem[] = [LINKS.home, LINKS.tools, LINKS.learn, LINKS.shop, LINKS.me];
+const DESKTOP: NavItem[] = Object.values(LINKS);
 /** Pages that live under another tab. */
 const UNDER: Record<string, string> = {
   '/calculators': '/tools',
@@ -22,25 +27,20 @@ const UNDER: Record<string, string> = {
 function activeTab(path: string): string {
   const under = Object.keys(UNDER).find((p) => path.startsWith(p));
   if (under) return UNDER[under]!;
-  const match = CUSTOMER_TABS.filter((t) => t.href !== '/' && path.startsWith(t.href));
+  const match = DESKTOP.filter((t) => t.href !== '/' && path.startsWith(t.href));
   return match[0]?.href ?? (path === '/' ? '/' : '');
 }
 
 export function CustomerTopNav() {
   return (
-    <TopNav
-      items={CUSTOMER_TABS}
-      activeHref={activeTab(usePathname())}
-      LinkAs={NavLink}
-      label="Main"
-    />
+    <TopNav items={DESKTOP} activeHref={activeTab(usePathname())} LinkAs={NavLink} label="Main" />
   );
 }
 
 export function CustomerBottomTabs() {
   return (
     <BottomTabBar
-      items={CUSTOMER_TABS}
+      items={PHONE}
       activeHref={activeTab(usePathname())}
       LinkAs={NavLink}
       label="Main"

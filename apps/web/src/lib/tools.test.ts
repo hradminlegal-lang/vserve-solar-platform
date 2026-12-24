@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { quickTool } from './quick-tools';
 import { bestFor, needsSignIn, PEOPLE, sortedFor, toolHref, TOOLS } from './tools';
 
 const app = fileURLToPath(new URL('../app/', import.meta.url));
@@ -13,6 +14,10 @@ describe('tools', () => {
 
   it('open pages that exist', () => {
     for (const t of TOOLS) {
+      if ('href' in t.to && t.to.href.startsWith('/tools/')) {
+        expect(quickTool(t.to.href.slice(7)), t.id).not.toBeNull();
+        continue;
+      }
       const path =
         'href' in t.to ? `(customer)${t.to.href}/page.tsx` : `w/[company]/${t.to.section}/page.tsx`;
       expect(existsSync(app + path), `${t.id}: ${path}`).toBe(true);

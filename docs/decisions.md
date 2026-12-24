@@ -2,6 +2,16 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-10 — Calculators, guides, promos and sample accounts
+
+- **Owner's choice (2026-12-24):** put the demo file's calculators, guides, promos and dummy accounts on the live site.
+- **Nine short calculators** at `/tools/[tool]` (`lib/quick-tools.ts`): string size, wire size, string fuse, inverter match, panels on a roof side, yearly power, cleaning, borrowing and referral earnings. Formulas stay in `packages/calc`. Cleaning uses the live price list, referral earnings use `referrals.rates`. The demo's ₱150 for a cleaning referral is left out, because `docs/referrals.md` pays only for installs.
+- **Guides** (`/learn`, `lib/learn/guides.ts`) are drafts. Each shows "Draft guide" and stays out of search engines until `checked` names the VServe expert who read it.
+- **Promos and rules** (`/promos`, `lib/learn/promos.ts`): each line keeps its source and the day it was read, and warns after 90 days. Loans come only from `lender_products`, so Pag-IBIG stays hidden until staff switch it on.
+- Corrected against the sources: only plug-in kits up to 1,000 W skip the building permit; bigger own-use systems still need one. The net metering size limit is left out because sources disagree.
+- **Sample accounts** (`/sample`): one customer, technician and company with made-up quotes and jobs. No sign-in, nothing stored, kept out of search engines. The demo people in the database stay blocked from signing in, because a shared login could send real requests to real companies.
+- Navigation: Learn and Promos are in the menu. On phones, Learn takes the place of Companies, which is on Home and under Tools.
+
 ## 2027-01-09 — Technician reviews, and one 5% fee
 
 - **Fee: "Peg all at 5%" (owner, 2026-12-24).** VServe keeps 5% of every service job, including homeowner cleaning (20% before) and jobs VServe prices by hand. Customers pay the same prices: ₱1,500, ₱2,500 and ₱4,000; technicians get ₱1,425, ₱2,375 and ₱3,800 (`service_prices` version 2). Bookings already made keep their split. When an admin prices a job, the technician's part is worked out by the database and is no longer typed. Payment provider charges are not taken off separately, so they come out of VServe's 5%. The fee counts for new jobs through `service.fee_pct`; the cleaning table needs a new version when the fee changes.

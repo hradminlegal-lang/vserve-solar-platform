@@ -67,6 +67,12 @@ export default async function JoinPage() {
               </li>
             ))}
           </ul>
+          <Link
+            href="/sample"
+            className="inline-flex min-h-12 items-center self-start font-bold underline underline-offset-4"
+          >
+            Look inside a sample account first
+          </Link>
         </section>
         {svc ? (
           <form
