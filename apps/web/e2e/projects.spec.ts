@@ -67,7 +67,9 @@ test('a referred job: accepted, installed, permitted, paid, handed over, rewarde
   // Rosa opens Ana's link before she knows the installer.
   const rosa = await (await browser.newContext(phone)).newPage();
   await rosa.goto(new URL(await share.inputValue()).pathname);
-  await expect(rosa.getByRole('heading', { name: 'How much solar do I need?' })).toBeVisible();
+  await expect(
+    rosa.getByRole('heading', { name: 'See what solar saves you, before anyone sells to you' }),
+  ).toBeVisible();
 
   // The installer joins the programme, designs, quotes and links Rosa's account.
   const { slug, leadUrl } = await signedDesign(page);
