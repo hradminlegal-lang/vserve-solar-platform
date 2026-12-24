@@ -10,7 +10,7 @@ export function AccountLink() {
   return (
     <Link
       href={signedIn ? '/me' : '/join'}
-      className="inline-flex min-h-12 items-center rounded-[14px] bg-navy px-4 text-center font-bold leading-tight text-navy-ink"
+      className="inline-flex min-h-12 items-center rounded-[14px] whitespace-nowrap bg-navy px-4 font-bold text-navy-ink"
     >
       {signedIn ? 'My dashboard' : 'Join or sign in'}
     </Link>

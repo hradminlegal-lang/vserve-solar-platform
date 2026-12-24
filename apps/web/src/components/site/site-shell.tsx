@@ -28,10 +28,11 @@ export function SiteShell({ children, tabs = true }: { children: ReactNode; tabs
             <SunnyButton
               topic="chat"
               label="Ask Sunny"
-              className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full font-bold sm:border sm:border-line sm:py-1 sm:pl-1.5 sm:pr-4"
+              className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold sm:border sm:border-line sm:py-1 sm:pl-1.5 sm:pr-4 lg:border-0 lg:px-0 xl:border xl:pl-1.5 xl:pr-4"
             >
               <SunnyFace />
-              <span className="hidden sm:inline">Ask Sunny</span>
+              {/* Small laptops: the menu needs the room, so only Sunny's face shows. */}
+              <span className="hidden sm:inline lg:hidden xl:inline">Ask Sunny</span>
             </SunnyButton>
             <AccountLink />
           </div>
