@@ -215,3 +215,17 @@ export function postDates(start: string, days: number): string {
     ? `${part(d(0), { day: 'numeric' })} to ${full(last)}`
     : `${full(d(0))} to ${full(last)}`;
 }
+
+export const starsText = (avg: number | null, count: number) =>
+  avg !== null && count
+    ? { big: `${avg.toFixed(1)} of 5`, small: `${count} ${count === 1 ? 'review' : 'reviews'}` }
+    : { big: 'No reviews', small: 'yet' };
+
+/** "Cabuyao, Biñan and San Pedro", with "and 4 more" when the list is long. */
+export function placeList(cities: string[], max = 4): string {
+  if (!cities.length) return '';
+  const shown = cities.slice(0, max);
+  const rest = cities.length - shown.length;
+  if (rest > 0) return `${shown.join(', ')} and ${rest} more`;
+  return shown.length === 1 ? shown[0]! : `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
+}

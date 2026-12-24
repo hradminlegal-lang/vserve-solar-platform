@@ -3,15 +3,17 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   type CompanyCard,
+  placeList,
   type PostCard,
   postDates,
   POST_LABEL,
   postTitle,
+  starsText,
 } from '@/lib/board/types';
 import { isDemo } from '@/lib/demo';
 import type { OpenCustomer } from '@/lib/requests/types';
 import { SERVICE_LABEL, type TechProfile } from '@/lib/services/types';
-import { placeList, Row, starsText } from './row';
+import { Row } from './row';
 
 const LEVEL = { basic: 'Registered business', verified: 'Verified', pro: 'Pro' } as const;
 const LICENCE: Record<string, string> = {
@@ -25,6 +27,9 @@ const WANTS: Record<string, string> = {
   both: 'a lower bill, and power in brownouts',
 };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const where = (start: string, cities: string[]) =>
+  cities.length ? `${start}${placeList(cities)}.` : 'Cities not listed yet.';
 
 export const servesText = (c: Pick<CompanyCard, 'serves'>) =>
   c.serves.length === 2
@@ -66,8 +71,8 @@ export function CompanyList({
             title={c.name}
             text={
               kind === 'installer'
-                ? `${servesText(c) ? `${servesText(c)} in ` : 'Works in '}${placeList(c.cities)}.`
-                : `${c.brands.length ? `${c.brands.slice(0, 4).join(', ')}. ` : ''}Delivers to ${placeList(c.cities)}.`
+                ? where(servesText(c) ? `${servesText(c)} in ` : 'Works in ', c.cities)
+                : `${c.brands.length ? `${c.brands.slice(0, 4).join(', ')}. ` : ''}${where('Delivers to ', c.cities)}`
             }
             chips={[
               { label: LEVEL[c.level], tint: 'good' },

@@ -365,6 +365,19 @@ test('A buyer pays for a cart through VServe; the seller sees the paid order', a
   await expect(buyer.getByText('Complete.', { exact: true })).toBeVisible();
   await seller.reload();
   await expect(seller.getByText(/^VServe will send: ₱10,050\.00/)).toBeVisible();
+
+  // The order arrived, so the buyer can review the seller, once. Everyone reads it on the profile.
+  const review = buyer.getByRole('form', { name: /^Review / });
+  await review.getByLabel(/^Your review/).fill('Well packed panels, and they came early.');
+  await review.getByRole('button', { name: 'Post review' }).click();
+  await expect(review.getByText('Choose 1 to 5 stars.')).toBeVisible();
+  await review.getByLabel('Stars').selectOption('4');
+  await axe(buyer);
+  await review.getByRole('button', { name: 'Post review' }).click();
+  await expect(buyer.getByRole('heading', { name: /^Your review of / })).toBeVisible();
+  await buyer.goto(`/companies/${slug}`);
+  await expect(buyer.getByText('Well packed panels, and they came early.')).toBeVisible();
+  await expect(buyer.getByText(/^Bought parts, /)).toBeVisible();
 });
 
 test('A customer with no accepted proposal sees an empty project payments page', async ({

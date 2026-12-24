@@ -776,6 +776,7 @@ class FakeRequests implements RequestService {
       rank,
       reasons: {
         level: c.verificationLevel,
+        ...(chosen ? { chosen: true } : {}),
         rating: 4,
         reviews: 0,
         response_hours: null,

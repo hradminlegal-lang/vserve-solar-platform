@@ -1,7 +1,7 @@
 -- The marketplace: posts, answers, picking, open customer requests, asking one company, supplier reviews, the company list.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(102);
+select plan(104);
 create function pg_temp.run_as(p_uid uuid, p_sql text) returns text language plpgsql as $$
 declare m text;
 begin
@@ -191,6 +191,10 @@ values ('f2000000-0000-0000-0000-000000000000', 'f1000000-0000-0000-0000-0000000
 select is(pg_temp.run_as(:rosa, :'rev'), 'ERR reviews open after the order arrives', 'not before it arrives');
 update public.orders set status = 'delivered' where id = 'f2000000-0000-0000-0000-000000000000';
 select is(pg_temp.run_as(:ben, :'rev'), 'ERR order not found', 'only the buyer');
+insert into public.company_members (company_id, profile_id, role) values ('b4000000-0000-0000-0000-000000000000', :rosa, 'sales');
+select is(pg_temp.run_as(:rosa, :'rev'), 'ERR you cannot review your own company', 'nobody from the shop itself');
+delete from public.company_members where profile_id = :rosa;
+select is(pg_temp.run_as(:rosa, $q$select can_review::text from public.my_order_review('f2000000-0000-0000-0000-000000000000')$q$), 'true', 'the order page offers it');
 select is(pg_temp.run_as(:rosa, :'rev'), 'published', 'Rosa reviews her order');
 select is(pg_temp.run_as(:rosa, :'rev'), 'ERR you already reviewed this order', 'once');
 select is(pg_temp.run_as(null, $q$select reviewer || '/' || rating || '/' || bought from public.company_reviews('parts')$q$), 'rosa S./5/true', 'everyone reads it, marked as a buyer');

@@ -6,6 +6,7 @@ import { SubmitButton } from '@/components/submit-button';
 import { getBoardService } from '@/lib/board/service';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { createRequestAction } from '@/lib/requests/actions';
+import { isDemo, isSamplePerson } from '@/lib/demo';
 import { getRequestService } from '@/lib/requests/service';
 import { MISSING_TEXT } from '@/lib/requests/types';
 
@@ -23,9 +24,24 @@ export default async function RequestsPage({
 }) {
   const { company: raw } = await searchParams;
   const slug = /^[a-z0-9-]{1,80}$/.test(raw ?? '') ? raw : undefined;
-  await requireSignedIn(`/me/requests${slug ? `?company=${slug}` : ''}`);
+  const { account } = await requireSignedIn(`/me/requests${slug ? `?company=${slug}` : ''}`);
   const svc = getRequestService();
   if (!svc) return <ErrorState body="Proposal requests are not switched on yet." />;
+  if (slug && isDemo(slug) && !isSamplePerson(account.id))
+    return (
+      <EmptyState
+        title="This is a sample company"
+        body="It shows how a profile looks, so it cannot send you an offer. Ask the checked companies near you instead."
+        action={
+          <Link
+            href="/me/requests"
+            className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+          >
+            Ask checked companies
+          </Link>
+        }
+      />
+    );
   const [profile, list, found] = await Promise.all([
     svc.solarProfile(),
     svc.myRequests(),

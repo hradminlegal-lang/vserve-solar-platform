@@ -24,6 +24,15 @@ export default function PrivacyPage() {
         Only you, until you share it. A company you share with sees it until you stop sharing or the
         share expires. Our staff see it only to give support or check for fraud.
       </p>
+      <h2 className="font-bold">The marketplace</h2>
+      <p>
+        If you ask technicians for a price, the ones VServe checked see your words, your photo, your
+        barangay and city, and how far it is. If you ask for solar offers, the companies asked see
+        your roof, your use and your budget. Everyone sees your city, the work or your use and
+        budget only if you tick “Show it in the marketplace”, and you can stop that at any time.
+        Your address and phone number go only to the technician you pick and pay, or to the
+        companies that take your request.
+      </p>
       <h2 className="font-bold">Sunny, the AI helper</h2>
       <p>
         Sunny uses Gemini, an AI by Google. When it is switched on, what you type goes to Google

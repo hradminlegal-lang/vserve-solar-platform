@@ -109,7 +109,9 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       body={
         city
           ? `Nothing in “${city}” now. Try another city or leave it empty.`
-          : 'New ones show here as soon as VServe has checked them.'
+          : need
+            ? 'New ones show here as soon as VServe has checked them.'
+            : 'New ones show here at once. Come back soon.'
       }
     />
   );
@@ -245,10 +247,12 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
             method="get"
             action="/market#list"
             aria-label={`Search ${TITLE[show].toLowerCase()}`}
-            className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]"
+            className="grid grid-cols-[1fr_auto] items-end gap-3 *:data-[wide=yes]:col-span-2 sm:grid-cols-[1fr_auto_auto] sm:*:data-[wide=yes]:col-span-1"
           >
             <input type="hidden" name="show" value={show} />
-            <Input name="city" label="City or town" defaultValue={city} maxLength={80} />
+            <div data-wide={show === 'installers' ? 'yes' : 'no'}>
+              <Input name="city" label="City or town" defaultValue={city} maxLength={80} />
+            </div>
             {show === 'installers' ? (
               <Select
                 name="serves"

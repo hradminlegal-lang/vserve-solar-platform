@@ -694,7 +694,8 @@ language sql stable security definer set search_path = '' as $$
 create or replace function public.my_order_review(p_order uuid)
 returns table (can_review boolean, rating smallint, body text, status text, reply text)
 language sql stable security definer set search_path = '' as $$
-  select v.id is null and coalesce(public.order_review_until(o.id) >= now(), false), v.rating, v.body, v.status, v.reply
+  select v.id is null and coalesce(public.order_review_until(o.id) >= now(), false)
+      and not exists (select 1 from public.company_members m where m.company_id = o.seller_company_id and m.profile_id = auth.uid()), v.rating, v.body, v.status, v.reply
   from public.orders o left join public.reviews v on v.order_id = o.id where o.id = p_order and o.buyer_id = auth.uid() $$;
 create or replace function public.submit_order_review(p_order uuid, p_rating integer, p_body text) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -706,6 +707,7 @@ declare
 begin
   select * into o from public.orders where id = p_order and buyer_id = auth.uid();
   if o.id is null then raise exception 'order not found' using errcode = 'P0002'; end if;
+  if exists (select 1 from public.company_members where company_id = o.seller_company_id and profile_id = auth.uid()) then raise exception 'you cannot review your own company' using errcode = '42501'; end if;
   if exists (select 1 from public.reviews where order_id = o.id) then raise exception 'you already reviewed this order' using errcode = '55000'; end if;
   if coalesce(public.order_review_until(o.id) < now(), true) then raise exception 'reviews open after the order arrives' using errcode = '55000'; end if;
   if p_rating is null or p_rating not between 1 and 5 then raise exception 'choose 1 to 5 stars' using errcode = '23514'; end if;
@@ -774,6 +776,10 @@ begin
   return new;
 end $$;
 create trigger company_photos_check before insert on public.company_photos for each row execute function public.check_company_photo();
+-- Removing a file needs to see it first: the company its own files, VServe staff any of them.
+create policy company_logos_select on storage.objects for select to authenticated
+  using (bucket_id = 'company-logos' and (public.is_member(public.company_from_path(name)) or public.is_admin()));
+create policy company_logos_staff_delete on storage.objects for delete to authenticated using (bucket_id = 'company-logos' and public.is_admin());
 create or replace function public.remove_company_photo(p_photo uuid, p_note text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare f public.company_photos;

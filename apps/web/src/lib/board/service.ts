@@ -99,6 +99,7 @@ const MESSAGES: Record<string, string> = {
   'photo not found': 'That photo is not there any more.',
   'you have 12 photos already': 'You have 12 photos already. Remove one first.',
   'order not found': 'That order was not found.',
+  'you cannot review your own company': 'You cannot review your own company.',
   'you already reviewed this order': 'You already reviewed this order.',
   'reviews open after the order arrives': 'You can review after your order arrives.',
   'choose 1 to 5 stars': 'Choose 1 to 5 stars.',
@@ -398,8 +399,13 @@ class SupabaseBoard implements BoardService {
   removePost(id: string, note: string) {
     return this.rpc<void>('remove_market_post', { p_post: id, p_note: note });
   }
-  removePhoto(id: string, note: string) {
-    return this.rpc<void>('remove_company_photo', { p_photo: id, p_note: note });
+  async removePhoto(id: string, note: string): Promise<BR> {
+    const db = await this.db();
+    const { data } = await db.from('company_photos').select('path').eq('id', id).maybeSingle();
+    const r = await this.rpc<void>('remove_company_photo', { p_photo: id, p_note: note });
+    // The file itself too, so an old link stops working.
+    if (r.ok && data) await db.storage.from('company-logos').remove([data.path as string]);
+    return r;
   }
 }
 

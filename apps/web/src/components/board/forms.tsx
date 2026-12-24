@@ -145,6 +145,13 @@ export function PostForm({
             defaultValue={v.city ?? city}
             required
           />
+          <Input
+            key={`b-${v.barangay}`}
+            name="barangay"
+            label="Barangay"
+            help="Only technicians that VServe checked see the barangay, to plan the trip."
+            defaultValue={v.barangay}
+          />
           <fieldset className="flex flex-col gap-3 rounded-2xl border border-line p-4">
             <legend className="px-1 font-bold">Only for the technician you pick and pay</legend>
             <Input
@@ -154,13 +161,6 @@ export function PostForm({
               autoComplete="street-address"
               defaultValue={v.address}
               required
-            />
-            <Input
-              key={`b-${v.barangay}`}
-              name="barangay"
-              label="Barangay"
-              help="Checked technicians see the barangay too, to plan the trip."
-              defaultValue={v.barangay}
             />
             <Input
               key={`pr-${v.province}`}

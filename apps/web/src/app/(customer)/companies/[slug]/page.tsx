@@ -3,11 +3,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { servesText } from '@/components/board/lists';
-import { placeList } from '@/components/board/row';
 import { DemoBanner } from '@/components/demo-banner';
 import { Stars } from '@/components/services/tech-reviews';
 import { LevelBadge } from '@/components/verification/level-badge';
 import { getBoardService } from '@/lib/board/service';
+import { placeList } from '@/lib/board/types';
 import { TYPE_LABELS } from '@/lib/companies/rules';
 import { isDemo } from '@/lib/demo';
 import { getRequestService } from '@/lib/requests/service';
@@ -48,6 +48,24 @@ export default async function CompanyPage({ params }: Props) {
   const avg = items.length ? items.reduce((a, r) => a + r.rating, 0) / items.length : null;
   const installs = c.type !== 'distributor';
   const serves = more ? servesText(more) : null;
+  const ask = installs ? (
+    <div className="flex flex-col gap-3 rounded-3xl bg-sun-soft p-6">
+      <h2 className={h2}>Want solar from them?</h2>
+      {more?.takesCustomers === false ? (
+        <p>They take no new customers now. Ask another company.</p>
+      ) : (
+        <>
+          <p>They see your roof and your use, and answer within 24 hours. It is free.</p>
+          <Link
+            href={`/me/requests?company=${c.slug}`}
+            className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-sun px-6 text-lg font-bold text-sun-ink"
+          >
+            Ask for an offer
+          </Link>
+        </>
+      )}
+    </div>
+  ) : null;
   return (
     <div className="flex flex-col gap-6">
       <Link href={`/market?show=${installs ? 'installers' : 'suppliers'}`} className={link}>
@@ -80,6 +98,8 @@ export default async function CompanyPage({ params }: Props) {
             {more?.about ? (
               <p className="max-w-prose whitespace-pre-line text-lg">{more.about}</p>
             ) : null}
+            {/* Phones: right under the name. Wide screens: beside it. */}
+            <div className="lg:hidden">{ask}</div>
           </header>
 
           {more?.photos.length ? (
@@ -194,24 +214,7 @@ export default async function CompanyPage({ params }: Props) {
         </div>
 
         <aside className="flex flex-col gap-6">
-          {installs ? (
-            <div className="flex flex-col gap-3 rounded-3xl bg-sun-soft p-6">
-              <h2 className={h2}>Want solar from them?</h2>
-              {more?.takesCustomers === false ? (
-                <p>They take no new customers now. Ask another company.</p>
-              ) : (
-                <>
-                  <p>They see your roof and your use, and answer within 24 hours. It is free.</p>
-                  <Link
-                    href={`/me/requests?company=${c.slug}`}
-                    className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-sun px-6 text-lg font-bold text-sun-ink"
-                  >
-                    Ask for an offer
-                  </Link>
-                </>
-              )}
-            </div>
-          ) : null}
+          <div className="hidden lg:block">{ask}</div>
           {more?.items ? (
             <div className="flex flex-col gap-1 rounded-3xl bg-good-soft p-6">
               <h2 className={h2}>

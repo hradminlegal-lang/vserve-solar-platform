@@ -2,6 +2,23 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-15 — Marketplace, step 1
+
+The owner approved the plan on 2026-12-25 ("GREAT! DO THIS"). The community stays as it is. The database file is `20270112000000_marketplace_board.sql`.
+
+- **One page, two sides** (`/market`). "I need solar or help": ask for offers, ask technicians, buy parts, or choose an installer, technician or supplier. "I offer solar work": jobs, customers and repairs. `/companies` now sends people there. The phone menu is Home, Market, Tools, Community, Me; guides stay on Home, in the footer and in the desktop menu.
+- **Money rules did not change.** Posting and answering are free. A customer costs an installer 1 credit, also when the customer asks one company or the company takes a free place. Technician work keeps `service.fee_pct` (5%).
+- **Posts** (`market_posts`, `market_answers`). A checked company looks for people (crew, repair, inverter check, inspection) with a pay for each person a day, or lets technicians name their price. A homeowner asks for prices for a repair, inverter check or inspection; at most `market.repair_prices` (5) technicians answer. Cleaning keeps its fixed prices, so nobody posts it. Picking an answer makes a normal booking (`pending_payment`), and everything after that is as before. A pick that is not paid in time opens the place again.
+- **Who sees what.** Company posts are public. A homeowner's post or solar request is public only when they tick "Show it in the marketplace"; then everyone sees the city and the kind of work (or use and budget). The homeowner's own words, barangay and photo go only to technicians or installers that VServe checked. Address and phone come after the payment, or after the 1 credit, as before.
+- **Posts show at once.** Phone numbers, emails and links are refused by the database. Staff take a post or a company photo down at `/admin/market`, with a reason. No full-time job ads: those need a lawyer's advice first (Labor Code, Art. 13(b)).
+- **Solar requests.** `hand_picked`: the customer asked one company, so VServe asks nobody else until the customer says so. `on_board`: a checked installer that serves the city can take a free place. A request never has more than 3 companies.
+- **Reviews.** Still only real customers. A buyer can now review a supplier after a shop order arrives, once, for 180 days (`reviews.order_id`). The checks and the staff queue are the same.
+- **Company profiles.** An owner or admin writes about the company, says "homes" or "businesses", and adds up to 12 photos (`/w/…/settings/profile`). The list is ordered by checked level, stars, finished work, then name. Matching for requests did not change.
+- **Sample people and companies deal only with each other.** Before, a real customer's request could have gone to a sample company, whose sample sign-in is shared. Now `rank_companies`, `ask_company`, `take_open_request` and the answers all check it.
+- **Homeowners can ask one technician for a repair.** `/services/book` for work without a fixed price now opens the post form. VServe still prices big cleaning jobs and service requests from a system record by hand.
+- **Sample posts** are in `supabase/demo/market.sql`. A post closes on its start date, so run it again before the end of February 2027 to keep them on the page.
+- **Not built yet:** emails about new posts near you, free days of technicians, parts wanted by anyone (step 2); work between companies, a pay guide and group buying (step 3).
+
 ## 2027-01-14 — Guides checked, Pag-IBIG loan on
 
 - **Owner (2026-12-24):** Rachanee Munar checked the 7 guides. Each page now names her and the day, the "Draft guide" note is gone, and the pages may go to search engines when the site itself does. A guide whose facts change needs a new check.
