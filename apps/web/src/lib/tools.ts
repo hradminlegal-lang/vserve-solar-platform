@@ -122,6 +122,14 @@ export const TOOLS: Tool[] = [
     to: { href: '/technicians/apply', signIn: true },
   },
   {
+    id: 'tech-reviews',
+    name: 'My reviews',
+    text: 'What customers say, and your reply',
+    icon: 'check',
+    who: [T],
+    to: { href: '/technicians/reviews', signIn: true },
+  },
+  {
     id: 'shop',
     name: 'Solar shop',
     text: 'Panels, inverters, batteries, parts',

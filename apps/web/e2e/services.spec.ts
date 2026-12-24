@@ -149,6 +149,49 @@ test('technician applies, customer books and pays, job is done and approved', as
   await expect(cust.locator('p[role=status]').filter({ hasText: 'Completed' })).toBeVisible();
   await admin.goto('/admin/services');
   await expect(admin.getByText(`Juan ${tag}`)).toBeVisible();
+
+  // The customer reviews the job. A phone number in the text waits for VServe.
+  const review = cust.getByRole('form', { name: `Review Juan ${tag}` });
+  await review.getByLabel('Your review').fill('Very clean work and on time. Text 0917 555 1234');
+  await review.getByRole('button', { name: 'Post review' }).click();
+  await expect(review.getByText('Choose 1 to 5 stars.')).toBeVisible();
+  await axe(cust);
+  await review.getByLabel('Stars').selectOption('4');
+  await review.getByLabel('Your review').fill('Very clean work and on time. Text 0917 555 1234');
+  await review.getByRole('button', { name: 'Post review' }).click();
+  await expect(cust.getByText('Being checked by VServe')).toBeVisible();
+  await tech.goto('/technicians/reviews');
+  await expect(tech.getByRole('form', { name: 'Reply' })).toHaveCount(0);
+  await admin.goto('/admin/services');
+  const check = admin.getByRole('form', { name: `Check review for Juan ${tag}` });
+  await check.getByLabel('Decision').selectOption('hide');
+  await check.getByRole('button', { name: 'Save' }).click();
+  await expect(check.getByText('Give a reason.')).toBeVisible();
+  await check.getByLabel('Decision').selectOption('publish');
+  await check.getByRole('button', { name: 'Save' }).click();
+  await expect(check).toHaveCount(0);
+
+  // The technician replies once; everyone sees both on the profile.
+  await tech.goto('/technicians/reviews');
+  await axe(tech);
+  await tech.getByLabel('Public reply (once)').fill('Thank you, see you next year.');
+  await tech.getByRole('button', { name: 'Post reply' }).click();
+  await expect(tech.getByText('Your reply: Thank you, see you next year.')).toBeVisible();
+  await tech.goto('/technicians/apply');
+  const profile = tech.getByRole('form', { name: 'Public profile' });
+  await profile.getByLabel(/Show my profile/).check();
+  await profile.getByLabel('Panel cleaning').check();
+  await profile.getByRole('button', { name: 'Save profile' }).click();
+  await expect(profile.getByText('Saved. People can find and pick you.')).toBeVisible();
+  await cust.goto('/technicians');
+  const card = cust.getByRole('listitem').filter({ hasText: `Juan ${tag}` });
+  await expect(card.getByText('★ 4.0 out of 5 from 1 review')).toBeVisible();
+  await cust.goto(
+    (await cust.getByRole('link', { name: `See profile of Juan ${tag}` }).getAttribute('href'))!,
+  );
+  await expect(cust.getByText('Very clean work and on time.')).toBeVisible();
+  await expect(cust.getByText(/Thank you, see you next year/)).toBeVisible();
+  await axe(cust);
 });
 
 test('price request: VServe prices it, customer cancels before paying', async ({ page }) => {
@@ -165,12 +208,8 @@ test('price request: VServe prices it, customer cancels before paying', async ({
   const form = page.getByRole('form', {
     name: `Set price: General inspection, ${Number(kwp)} kWp, Cabuyao`,
   });
+  await expect(form.getByText(/technician gets 95%/)).toBeVisible();
   await form.getByLabel('Customer pays').fill('2500');
-  await form.getByLabel('Technician gets').fill('3000');
-  await form.getByRole('button', { name: 'Send price' }).click();
-  await expect(page.getByText(/technician share no bigger/)).toBeVisible();
-  await form.getByLabel('Customer pays').fill('2500');
-  await form.getByLabel('Technician gets').fill('2000');
   await form.getByRole('button', { name: 'Send price' }).click();
   await expect(form).toHaveCount(0);
   await page.goto(url);

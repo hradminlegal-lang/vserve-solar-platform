@@ -76,5 +76,25 @@ select 'de000000-0000-4000-8000-000000000001', 'diagnostics', 'requested', 5.0, 
   'Sample booking: the inverter shows an error every afternoon. Say yes and give your price.', t.id, now() + interval '13 days'
 from public.technicians t join public.companies c on c.id = t.company_id and c.slug = 'demo-rooftop-solar'
 where not exists (select 1 from public.service_bookings b where b.requested_technician_id = t.id);
+
+-- Finished jobs with sample reviews, and one the VServe admin can review (needs 20270106000000_technician_reviews).
+insert into public.service_bookings (customer_id, service, status, declared_kwp, address, city, location, visit_date, visit_window, contact_phone, notes, price_centavos, tech_centavos, technician_id, accepted_at, completed_at, created_at)
+select case when v.mine then (select id from public.profiles where is_admin order by created_at limit 1) else 'de000000-0000-4000-8000-000000000001' end, v.service, 'completed', 5.0, 'Sample address', t.base_city, t.base_location,
+  public.manila_today() - v.ago, 'morning', '+639000000000', 'Sample booking: ' || v.note, v.price, public.tech_share(v.price), t.id, now() - make_interval(days => v.ago + 2), now() - make_interval(days => v.ago), now() - make_interval(days => v.ago + 3)
+from (values
+  ('Tony Dela Cruz (Demo)', 'cleaning', 250000, 20, false, 'finished cleaning by Tony'),
+  ('Tony Dela Cruz (Demo)', 'inspection', 180000, 9, false, 'finished inspection by Tony'),
+  ('Liza Aquino (Demo)', 'diagnostics', 300000, 12, false, 'finished inverter check by Liza'),
+  ('Tony Dela Cruz (Demo)', 'cleaning', 250000, 1, true, 'finished job you can review')
+) v(name, service, price, ago, mine, note) join public.technicians t on t.display_name = v.name and t.licence_no = 'DEMO-0000'
+where not exists (select 1 from public.service_bookings b where b.notes = 'Sample booking: ' || v.note);
+insert into public.technician_reviews (technician_id, booking_id, reviewer_id, rating, body, status, reply, reply_at, created_at)
+select b.technician_id, b.id, b.customer_id, v.stars, v.body, 'published', v.reply, case when v.reply is not null then now() end, b.completed_at + interval '1 day'
+from (values
+  ('finished cleaning by Tony', 5, 'Sample review: came on time, cleaned every panel and showed me the photos.', 'Sample reply: thank you!'),
+  ('finished inspection by Tony', 4, 'Sample review: found a loose cable. Arrived a bit late, but called first.', null),
+  ('finished inverter check by Liza', 5, 'Sample review: found the problem fast and explained it in plain words.', null)
+) v(note, stars, body, reply) join public.service_bookings b on b.notes = 'Sample booking: ' || v.note
+on conflict (booking_id) do nothing;
 commit;
-select (select count(*) from public.technicians) technicians, (select count(*) from public.service_bookings) bookings, (select count(*) from public.payouts) payouts;
+select (select count(*) from public.technicians) technicians, (select count(*) from public.service_bookings) bookings, (select count(*) from public.technician_reviews) reviews, (select count(*) from public.payouts) payouts;

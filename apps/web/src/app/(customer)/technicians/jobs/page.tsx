@@ -39,6 +39,12 @@ export default async function JobsPage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <h1 className="font-display text-2xl font-extrabold">Jobs</h1>
+      <Link
+        href="/technicians/reviews"
+        className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+      >
+        Your reviews
+      </Link>
 
       {!t.listing.listed ? (
         <WarningBanner title="Customers cannot pick you yet">
