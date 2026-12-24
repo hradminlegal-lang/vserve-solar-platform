@@ -18,9 +18,10 @@ export const body = localFont({
   display: 'swap',
 });
 
+/** Headings use one weight (600), like vserve.ph/vservesolar, so every weight class maps to it. */
 export const display = localFont({
-  src: '../fonts/bricolage-grotesque-latin-wght-normal.woff2',
-  weight: '200 800',
+  src: '../fonts/barlow-latin-600-normal.woff2',
+  weight: '100 900',
   variable: '--font-display-face',
   display: 'swap',
 });

@@ -2,6 +2,14 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-06 — New front door
+
+- **Owner's choices (2026-12-24):** the mockup is approved. The helper is **Sunny** and says "Coming soon" everywhere for now. VServe's own photos instead of stock photos. Headings use **Barlow**, like vserve.ph/vservesolar. A customer may read a bill by photo before signing in, twice a day per connection, once AI is on. AI will run on Gemini or a free Chinese provider, not Groq; the provider is not chosen yet, so nothing was built.
+- **Everyone can open every tool.** `lib/tools.ts` lists them all with labels (Customers, Technicians, Companies) and an order for each kind of person. A test checks that every tool opens a page that exists.
+- Home (`/`): bill slider, three doors, the "How solar works" picture, tools, VServe projects. The slider picks from a table worked out on the server (`lib/front/estimates.ts`), so no formula runs in the browser.
+- `/join`: pick what you do, or sign in. `/tools` replaces "Calculate" in the menu; `/calculators` still works.
+- Loans, promos and guides from the demo file are not on the site yet: lender rates may only come from `lender_products`, and guides wait for a VServe expert's check.
+
 ## 2027-01-05 — See and pick a technician
 
 - **Owner's choices (2026-12-24):** homeowners and solar companies can see technicians and pick one. Companies hire for installation crew work, cleaning, inspection, repairs and warranty visits. Cleaning keeps VServe's prices; other work is priced by the technician. If the picked technician says no or does not answer, the customer picks again. Companies pay through VServe with a **5% fee**.
