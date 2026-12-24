@@ -109,7 +109,7 @@ export function SolarProfileForm({ profile }: { profile: SolarProfileInput | nul
               unit="₱"
               step="any"
               min="0"
-              defaultValue={d('budget', p ? String(p.budgetCentavos / 100) : '')}
+              defaultValue={d('budget', p?.budgetCentavos ? String(p.budgetCentavos / 100) : '')}
               required
             />
             <Checkbox

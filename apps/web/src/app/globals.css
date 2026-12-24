@@ -21,6 +21,8 @@
   --color-good-soft: var(--vs-good-soft);
   --color-warn: var(--vs-warn);
   --color-warn-soft: var(--vs-warn-soft);
+  --color-info: var(--vs-info);
+  --color-info-soft: var(--vs-info-soft);
   --color-bad: var(--vs-bad);
   --color-bad-soft: var(--vs-bad-soft);
   --font-sans: var(--font-body), system-ui, sans-serif;
@@ -44,7 +46,75 @@ h3 {
   text-wrap: balance;
 }
 
+/* Bill slider: thick track filled up to the thumb (--p), 30 px thumb. */
+.big-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.big-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--vs-sun) var(--p), var(--vs-line) var(--p));
+}
+
+.big-range::-moz-range-track {
+  height: 10px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--vs-sun) var(--p), var(--vs-line) var(--p));
+}
+
+.big-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -10px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--vs-sun);
+  box-shadow: 0 0 0 2px #0f2a43;
+}
+
+.big-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--vs-sun);
+  box-shadow: 0 0 0 2px #0f2a43;
+}
+
+.big-range:focus-visible {
+  outline: 3px solid var(--vs-sun);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Moving dots on the "How solar works" picture. */
+@keyframes flow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+.flow {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 3 13;
+  animation: flow 1s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .flow {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

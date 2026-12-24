@@ -2,7 +2,7 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
-## 2027-01-06 — Technician reviews, and one 5% fee
+## 2027-01-09 — Technician reviews, and one 5% fee
 
 - **Fee: "Peg all at 5%" (owner, 2026-12-24).** VServe keeps 5% of every service job, including homeowner cleaning (20% before) and jobs VServe prices by hand. Customers pay the same prices: ₱1,500, ₱2,500 and ₱4,000; technicians get ₱1,425, ₱2,375 and ₱3,800 (`service_prices` version 2). Bookings already made keep their split. When an admin prices a job, the technician's part is worked out by the database and is no longer typed. Payment provider charges are not taken off separately, so they come out of VServe's 5%. The fee counts for new jobs through `service.fee_pct`; the cleaning table needs a new version when the fee changes.
 - **Reviews:** only the customer of a completed job (for company jobs, the company's owner or an admin), once per job, 1 to 5 stars and 20 to 2,000 characters. **They open as soon as the job is completed**, not after 14 days: that wait in `docs/trust.md` is there so a new solar system can run first. They close after 180 days.
@@ -11,13 +11,40 @@ Changes to the original plan, newest first. If a doc and this file disagree, thi
 - **Order of the list:** nearest first in steps of 10 km (when the place is known), then rating pulled towards 4.0 until there are several reviews, then finished jobs, then name. The page says so.
 - Not built: photos in reviews.
 
+## 2027-01-08 — Dashboards for customers, technicians and companies
+
+- **Owner's choice (2026-12-24):** each kind of account has a dashboard. Everyone can open every tool; the tools for their kind of account are highlighted, and all tools carry labels.
+- `/me` is the customer or technician dashboard. People with more than one kind of account get tabs (`?as=`). A person with a solar profile lands on "My home" first. The page has one next step on top, then numbers, best tools, their own pages, saved results, details and all tools.
+- `/w/[company]` is now **Today** (it used to jump to the pipeline): next step, four numbers, eight best tools with the company's first wish in front, and all tools. The sample workspace `/w/demo` still opens on the pipeline.
+- The next step comes from `lib/home/road.ts` (pure, tested). It only sends a role to pages that role can use.
+- The estimate on the customer dashboard is worked out again from the saved monthly use and today's settings, so it follows price changes. Nothing new is stored.
+
+## 2027-01-07 — Sign-ups for customers, technicians and companies
+
+- **Owner's choice (2026-12-24):** the three sign-ups in the approved mockup go live.
+- One page each: `/start/customer`, `/start/technician`, `/start/company`. Four steps, one question at a time, with a welcome, a tip from Sunny on every screen, and Back that keeps the answers. The email code and the consent box are asked only when something must be saved.
+- **Nothing new is stored.** Customers save to `solar_profiles` and `calculations`, technicians to `technicians` (same save and review as `/technicians/apply`), companies to `companies` (same rules as `/w/new`). The older forms stay for editing.
+- Technician pay on the welcome screen comes from the live price list, so it follows any change of the split.
+- **Area:** without a shared location, the circle starts from the middle of the typed city (`lib/start/places.ts`, Laguna and nearby). A town that is not listed asks for the phone's location.
+- Phone photos of papers are made smaller in the browser before upload (longest side 1600 px). IDs go to staff review only, never to AI. Reading a bill, licence or certificate says "Coming soon".
+- "What do you want help with first?" is kept in a cookie on that computer only. It will order the tools on the company's Today page.
+- Fixed on the way: saving the solar profile erased saved calculator results.
+
+## 2027-01-06 — New front door
+
+- **Owner's choices (2026-12-24):** the mockup is approved. The helper is **Sunny** and says "Coming soon" everywhere for now. VServe's own photos instead of stock photos. Headings use **Barlow**, like vserve.ph/vservesolar. A customer may read a bill by photo before signing in, twice a day per connection, once AI is on. AI will run on Gemini or a free Chinese provider, not Groq; the provider is not chosen yet, so nothing was built.
+- **Everyone can open every tool.** `lib/tools.ts` lists them all with labels (Customers, Technicians, Companies) and an order for each kind of person. A test checks that every tool opens a page that exists.
+- Home (`/`): bill slider, three doors, the "How solar works" picture, tools, VServe projects. The slider picks from a table worked out on the server (`lib/front/estimates.ts`), so no formula runs in the browser.
+- `/join`: pick what you do, or sign in. `/tools` replaces "Calculate" in the menu; `/calculators` still works.
+- Loans, promos and guides from the demo file are not on the site yet: lender rates may only come from `lender_products`, and guides wait for a VServe expert's check.
+
 ## 2027-01-05 — See and pick a technician
 
 - **Owner's choices (2026-12-24):** homeowners and solar companies can see technicians and pick one. Companies hire for installation crew work, cleaning, inspection, repairs and warranty visits. Cleaning keeps VServe's prices; other work is priced by the technician. If the picked technician says no or does not answer, the customer picks again. Companies pay through VServe with a **5% fee**.
 - **Yes first, pay after.** The picked technician has 24 hours to say yes (and give a price). Then the customer has 24 hours to pay, and the job is confirmed. Nobody needs a refund when a technician says no. The old way (pay, then the first technician nearby to accept) stays as a second choice for cleaning.
 - **Public profile is opt-in** (`technicians.listed`): name, city, licence type, work, day rate, own words, finished jobs. Never the phone, licence number, documents or exact place. Phone numbers, emails and links are refused in the text, so jobs stay on the platform. Distance shows only for the customer's own booking, from a point rounded to about 5 km. Single profiles are kept out of search engines.
 - **Order:** nearest (when the place is known), then finished jobs, then name. No paid places.
-- **Fee (`service.fee_pct`):** 5% comes out of the technician's pay on every job a company hires and on work the technician prices. The owner's answer covered companies; the same 5% is used for homeowner inspections and diagnostics priced by the technician. Homeowner cleaning kept 20% at first; see 2027-01-06.
+- **Fee (`service.fee_pct`):** 5% comes out of the technician's pay on every job a company hires and on work the technician prices. The owner's answer covered companies; the same 5% is used for homeowner inspections and diagnostics priced by the technician. Homeowner cleaning kept 20% at first; see 2027-01-09.
 - Company jobs belong to the company: its owner and admins see and manage them, not only the person who booked. Owners and admins only can hire. A company cannot hire itself.
 - Fixed on the way: a request without a price could not be cancelled.
 - Not built: photos of past work, a calendar of free days, contracts or withholding tax papers for crews.
@@ -257,16 +284,19 @@ Still open: booking payments have no 15-minute check with PayMongo for missed we
 - Messages are copied (or opened in the phone's SMS, email or Viber app) and logged. Sending through an SMS or email provider waits until one is chosen.
 
 ## 2026-12-16 — CRM rules (prompt 07)
+
 - **Who changes leads:** owner, admin and sales create, edit, assign and move leads and send messages. Engineer and installer can view leads and add notes. Viewer only reads.
 - **Qualification score:** 5 checks worth 20 points each (has bill data, owner not tenant, budget fits the estimate, timeline 3 months or less, roof suitable). Hot 80 or more, Warm 40–79, Cold below 40. Weights and thresholds are settings (`crm.score.*`).
 - **Working hours for SLAs:** Monday to Saturday, 8:00 to 17:00 Manila time by default; each company can change its hours and stage SLAs. Default SLA: new leads contacted within 2 working hours; other stages have no SLA until the company sets one.
 
 ## 2026-12-03 — Basic level and team roles
+
 - Basic verification needs a **verified email** (from sign-in) instead of a verified phone. `docs/trust.md` updated.
 - Team roles for now: **owner** and **admin** manage the team and the company details (and submit verification documents); **sales, engineer, installer and viewer** can see the company but not change it. Each role gets its own powers when its module arrives (CRM, design studio, delivery). There is always exactly one owner; nobody can remove or demote the owner.
 - Team invites are links tied to the invited email and expire after 7 days. Until an email provider is chosen, the owner copies the link and sends it (email, Viber, etc.).
 
 ## 2026-11-30 — Email sign-in instead of phone OTP (for now)
+
 - Customers and company staff sign in with a 6-digit code sent by email (Supabase Auth email OTP). No passwords.
 - No SMS provider yet. Phone sign-in can be added later; accounts keep working because a user can have both an email and a phone.
 - A mobile number (+639 format) is still collected on the profile for contact.
@@ -274,9 +304,11 @@ Still open: booking payments have no 15-minute check with PayMongo for missed we
 - Before launch: set up a custom SMTP sender in Supabase (the built-in sender is rate-limited and meant for testing).
 
 ## 2026-11-30 — Supabase project in Singapore
+
 - Hosted project `dnirjmyloisuccuqfmwn` ("Vserve Solar App (SG)", ap-southeast-1) replaces the first project, which was in Mumbai. The Mumbai project is paused.
 - Before sign-in works, the Supabase dashboard needs: Authentication → Email Templates → Magic Link showing `{{ .Token }}`, and Authentication → URL Configuration → Site URL set to the deployment address.
 
 ## 2026-11-30 — Demo deployment
+
 - The Vercel project `vserve-solar-platform` deploys `main` and is open to anyone.
 - `SITE_NOINDEX=1` keeps search engines from indexing it until launch.

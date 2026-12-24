@@ -7,12 +7,9 @@ test.describe('customer shell', () => {
   }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-    await nav.getByRole('link', { name: 'Calculate' }).click();
-    await expect(page).toHaveURL(/\/calculators$/);
-    await expect(nav.getByRole('link', { name: 'Calculate' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    await nav.getByRole('link', { name: 'Tools' }).click();
+    await expect(page).toHaveURL(/\/tools$/);
+    await expect(nav.getByRole('link', { name: 'Tools' })).toHaveAttribute('aria-current', 'page');
     for (const tab of ['Shop', 'Companies', 'Me']) {
       await nav.getByRole('link', { name: tab, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

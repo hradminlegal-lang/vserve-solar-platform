@@ -2,8 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test('home page loads with the main call to action', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much solar do I need?');
-  await expect(page.getByRole('link', { name: 'See my savings' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'See what solar saves you, before anyone sells to you',
+  );
+  await expect(page.getByRole('link', { name: 'Make this estimate mine' })).toBeVisible();
 });
 
 test('web app manifest is served', async ({ request }) => {

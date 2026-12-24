@@ -8,6 +8,7 @@ import { fakeDetail } from '../crm/lead-fake';
 import { STAGES } from '../crm/stages';
 import { fakeAcceptProposal, fakeQuotes } from '../quotes/service';
 import type { ProposalSnapshot } from '../quotes/snapshot';
+import type { StartProfile } from '../start/draft';
 import { createSupabaseServerClient } from '../supabase/server';
 import type {
   LeadCard,
@@ -36,6 +37,8 @@ export interface RequestService {
   // customer
   solarProfile(): Promise<SolarProfile | null>;
   saveSolarProfile(p: SolarProfileInput): Promise<RR>;
+  /** The first answers from the customer sign-up. Fills those fields and leaves the rest alone. */
+  saveStart(p: StartProfile): Promise<RR>;
   /** Test stand-in only, until the satellite roof check (prompt 06) exists. */
   devRoofCheck?(): Promise<RR>;
   myRequests(): Promise<RequestSummary[]>;
@@ -207,38 +210,59 @@ class SupabaseRequests implements RequestService {
       missing: (missing.data as string[] | null) ?? [],
     };
   }
-  async saveSolarProfile(i: SolarProfileInput): Promise<RR> {
-    const db = await this.db();
-    const uid = await this.uid();
-    if (!uid) return fail('sign in first');
-    const row = {
-      owner_id: uid,
-      address: i.address,
-      barangay: i.barangay || null,
-      city: i.city,
-      province: i.province || null,
-      location: `SRID=4326;POINT(${i.lng} ${i.lat})`,
-      property_type: i.propertyType,
-      roof_type: i.roofType,
-      utility: i.utility || null,
-      monthly_kwh: [i.monthlyKwh],
-      goals: { goal: i.goal, timeline_months: i.timelineMonths },
-      budget_centavos: i.budgetCentavos,
-      financing_interest: i.financingInterest,
-    };
-    const { data: existing } = await db
+  /** The caller's latest profile row, for updates that must keep what is already there. */
+  private async profileRow(db: SupabaseClient, uid: string) {
+    const { data } = await db
       .from('customer_profiles')
-      .select('id')
+      .select('id, goals')
       .eq('owner_id', uid)
       .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle();
+    return data as { id: string; goals: Row | null } | null;
+  }
+  private async writeProfile(row: Row, goals: Row): Promise<RR> {
+    const db = await this.db();
+    const uid = await this.uid();
+    if (!uid) return fail('sign in first');
+    const existing = await this.profileRow(db, uid);
+    // `goals` also holds saved calculator results, so merge instead of replacing it.
+    const full = { ...row, goals: { ...(existing?.goals ?? {}), ...goals } };
     const { error } = existing
-      ? await db.from('customer_profiles').update(row).eq('id', existing.id)
-      : await db.from('customer_profiles').insert(row);
+      ? await db.from('customer_profiles').update(full).eq('id', existing.id)
+      : await db.from('customer_profiles').insert({ ...full, owner_id: uid });
     return error
       ? { ok: false, message: 'Could not save your profile. Try again.' }
       : ok(undefined);
+  }
+  async saveSolarProfile(i: SolarProfileInput): Promise<RR> {
+    return this.writeProfile(
+      {
+        address: i.address,
+        barangay: i.barangay || null,
+        city: i.city,
+        province: i.province || null,
+        location: `SRID=4326;POINT(${i.lng} ${i.lat})`,
+        property_type: i.propertyType,
+        roof_type: i.roofType,
+        utility: i.utility || null,
+        monthly_kwh: [i.monthlyKwh],
+        budget_centavos: i.budgetCentavos,
+        financing_interest: i.financingInterest,
+      },
+      { goal: i.goal, timeline_months: i.timelineMonths },
+    );
+  }
+  async saveStart(i: StartProfile): Promise<RR> {
+    return this.writeProfile(
+      {
+        city: i.city,
+        property_type: i.propertyType,
+        ...(i.roofType ? { roof_type: i.roofType } : {}),
+        monthly_kwh: [i.monthlyKwh],
+      },
+      { goal: i.goal, timeline_months: i.timelineMonths },
+    );
   }
   async myRequests(): Promise<RequestSummary[]> {
     const uid = await this.uid();
@@ -679,6 +703,25 @@ class FakeRequests implements RequestService {
     const p = [...fakeRequests.profiles.values()].find((x) => x.ownerId === uid);
     const id = p?.id ?? randomUUID();
     fakeRequests.profiles.set(id, { ...i, id, ownerId: uid, roofCheck: p?.roofCheck ?? null });
+    return ok(undefined);
+  }
+  async saveStart(i: StartProfile): Promise<RR> {
+    const uid = await this.uid();
+    if (!uid) return fail('sign in first');
+    const p = [...fakeRequests.profiles.values()].find((x) => x.ownerId === uid);
+    const id = p?.id ?? randomUUID();
+    const base = { address: '', barangay: '', province: '', lat: 0, lng: 0, utility: '' };
+    fakeRequests.profiles.set(id, {
+      ...base,
+      budgetCentavos: null as unknown as number,
+      financingInterest: false,
+      roofCheck: null,
+      ...p,
+      id,
+      ownerId: uid,
+      ...i,
+      roofType: (i.roofType ?? p?.roofType ?? null) as SolarProfileInput['roofType'],
+    });
     return ok(undefined);
   }
   async devRoofCheck(): Promise<RR> {
