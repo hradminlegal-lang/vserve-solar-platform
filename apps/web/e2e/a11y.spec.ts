@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/test';
 const pages = [
   '/',
   '/join',
+  '/start/customer',
+  '/start/technician',
+  '/start/company',
   '/tools',
   '/calculators',
   '/calculators/bill-to-system',

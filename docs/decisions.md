@@ -2,6 +2,17 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-07 — Sign-ups for customers, technicians and companies
+
+- **Owner's choice (2026-12-24):** the three sign-ups in the approved mockup go live.
+- One page each: `/start/customer`, `/start/technician`, `/start/company`. Four steps, one question at a time, with a welcome, a tip from Sunny on every screen, and Back that keeps the answers. The email code and the consent box are asked only when something must be saved.
+- **Nothing new is stored.** Customers save to `solar_profiles` and `calculations`, technicians to `technicians` (same save and review as `/technicians/apply`), companies to `companies` (same rules as `/w/new`). The older forms stay for editing.
+- Technician pay on the welcome screen comes from the live price list, so it follows any change of the split.
+- **Area:** without a shared location, the circle starts from the middle of the typed city (`lib/start/places.ts`, Laguna and nearby). A town that is not listed asks for the phone's location.
+- Phone photos of papers are made smaller in the browser before upload (longest side 1600 px). IDs go to staff review only, never to AI. Reading a bill, licence or certificate says "Coming soon".
+- "What do you want help with first?" is kept in a cookie on that computer only. It will order the tools on the company's Today page.
+- Fixed on the way: saving the solar profile erased saved calculator results.
+
 ## 2027-01-06 — New front door
 
 - **Owner's choices (2026-12-24):** the mockup is approved. The helper is **Sunny** and says "Coming soon" everywhere for now. VServe's own photos instead of stock photos. Headings use **Barlow**, like vserve.ph/vservesolar. A customer may read a bill by photo before signing in, twice a day per connection, once AI is on. AI will run on Gemini or a free Chinese provider, not Groq; the provider is not chosen yet, so nothing was built.

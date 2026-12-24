@@ -29,7 +29,7 @@ export interface MarketService {
     kwp: number,
   ): Promise<{ priceCentavos: number; techCentavos: number } | null>;
   /** Latest published cleaning tiers, smallest first (customers see the price only). */
-  priceTable(): Promise<{ maxKwp: number; priceCentavos: number }[]>;
+  priceTable(): Promise<{ maxKwp: number; priceCentavos: number; techCentavos: number }[]>;
   createBooking(i: BookingInput): Promise<SR<string>>;
   /** The caller's own bookings; jobs hired for a company are in companyBookings. */
   myBookings(): Promise<BookingSummary[]>;
@@ -184,14 +184,18 @@ class SupabaseMarket implements MarketService {
   async priceTable() {
     const { data } = await (await this.db())
       .from('service_prices')
-      .select('version, max_kwp, price_centavos')
+      .select('version, max_kwp, price_centavos, tech_centavos')
       .eq('service', 'cleaning')
       .order('version', { ascending: false })
       .order('max_kwp');
     const latest = data?.[0]?.version;
     return (data ?? [])
       .filter((r) => r.version === latest)
-      .map((r) => ({ maxKwp: Number(r.max_kwp), priceCentavos: Number(r.price_centavos) }));
+      .map((r) => ({
+        maxKwp: Number(r.max_kwp),
+        priceCentavos: Number(r.price_centavos),
+        techCentavos: Number(r.tech_centavos),
+      }));
   }
   async createBooking(i: BookingInput): Promise<SR<string>> {
     const { data, error } = await (await this.db()).rpc('create_booking', { p: i });
@@ -805,7 +809,11 @@ class FakeMarket implements MarketService {
     return p ? { priceCentavos: p.price, techCentavos: p.tech } : null;
   }
   async priceTable() {
-    return PRICES.map((p) => ({ maxKwp: p.max, priceCentavos: p.price }));
+    return PRICES.map((p) => ({
+      maxKwp: p.max,
+      priceCentavos: p.price,
+      techCentavos: p.tech,
+    }));
   }
   async createBooking(i: BookingInput): Promise<SR<string>> {
     const uid = await this.uid();

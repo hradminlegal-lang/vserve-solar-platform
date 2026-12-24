@@ -1,10 +1,9 @@
 'use server';
 
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAccountService } from './index';
 import { claimReferralCookie } from '../referrals/claim';
-import { PENDING, pendingEmail } from './pending';
+import { clearPendingEmail, pendingEmail, setPendingEmail } from './pending';
 import {
   normalizeCode,
   normalizeEmail,
@@ -25,13 +24,7 @@ export async function sendCodeAction(form: FormData) {
   if (!email) back({ error: 'email', next });
   const res = await svc.sendCode(email);
   if (!res.ok) back({ error: res.reason === 'rate_limited' ? 'rate' : 'send', next });
-  (await cookies()).set(PENDING, email, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production' && !!process.env.VERCEL,
-    maxAge: 15 * 60,
-    path: '/sign-in',
-  });
+  await setPendingEmail(email);
   back({ step: 'code', next });
 }
 
@@ -44,7 +37,7 @@ export async function verifyCodeAction(form: FormData) {
   if (!code) back({ step: 'code', error: 'code', next });
   const res = await svc.verifyCode(email, code);
   if (!res.ok) back({ step: 'code', error: res.reason === 'rate_limited' ? 'rate' : 'code', next });
-  (await cookies()).delete({ name: PENDING, path: '/sign-in' });
+  await clearPendingEmail();
   const account = await svc.getAccount();
   await claimReferralCookie();
   if (!account?.privacyConsentAt) {
