@@ -2,6 +2,17 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-12 — Sunny, the AI helper
+
+- **Owner's choices (2026-12-24):** Gemini, not Groq or Claude, for Sunny. A bill may be read before signing in, 2 a day for each connection.
+- Edge Function `sunny`, off until `GEMINI_API_KEY` is set as a Supabase secret. Until then every Sunny button says "Coming soon" by itself; no new release is needed to switch it on.
+- **Photos need a paid key** (`SUNNY_PHOTOS=on`). With a free key Google may keep what is sent and people may read it, and its terms say not to send personal information. A bill has a name, an address and an account number on it.
+- **Before anything is sent:** emails, links and long numbers are taken out of the text. Chats and photos are never stored or logged; only the number of uses is counted (`sunny.limits`: 30 chats and 2 photos a day for each connection, 800 and 100 for the whole site).
+- Sunny knows only what the site says: its notes are built from the tools, guides, words and rules (`lib/sunny/knowledge.test.ts`), and today's rate, price range and loans come from our tables. It never works out a price or a size; it opens the right calculator. No steps for live wiring or roof work.
+- What it reads is a suggestion: the person checks it, and a bill outside ₱5 to ₱30 for each kWh is thrown away.
+- **Not built:** reading a technician's licence. A PRC licence is a government ID, and those never go to AI. **To confirm** with the owner.
+- Google's terms: users of the AI must be 18 or older. The chat window says so.
+
 ## 2027-01-11 — Community
 
 - **Owner's choice (2026-12-24):** a community of homeowners, technicians and companies.

@@ -27,7 +27,7 @@ export function SiteShell({ children, tabs = true }: { children: ReactNode; tabs
           <div className="ml-auto flex items-center gap-2">
             <SunnyButton
               topic="chat"
-              label="Ask Sunny, coming soon"
+              label="Ask Sunny"
               className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full font-bold sm:border sm:border-line sm:py-1 sm:pl-1.5 sm:pr-4"
             >
               <SunnyFace />

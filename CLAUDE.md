@@ -11,7 +11,7 @@ VServe Solar Platform is a multi-company Philippine solar marketplace. Customers
 - `packages/db`: Supabase migrations, generated types, seed data.
 - `supabase/functions`: Edge Functions (Deno) for anything that touches money, status, matching or third-party APIs.
 - Supabase: Postgres + PostGIS, Auth (email sign-in with a one-time code; phone OTP later, see `docs/decisions.md`), Storage, Row Level Security. Region: Singapore.
-- Payments: PayMongo (server-side only). AI: Claude API (server-side only). ERP: Odoo (server-side sync).
+- Payments: PayMongo (server-side only). AI: Gemini API for Sunny, the helper (owner's choice, 2026-12-24); Claude API for bill reading in the CRM. Server-side only, never government IDs. ERP: Odoo (server-side sync).
 - `packages/integrations`: one folder per third-party service, each behind an interface with a fake for tests (see `docs/integrations.md`).
 - Design studio map: Google Maps JavaScript API; geometry with Turf.js; drawings as SVG. Ask before adding any other mapping or 3D library.
 

@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   if (ok !== true) return new Response('forbidden', { status: 403 });
   const names = Object.entries(Deno.env.toObject())
     .filter(
-      ([k, v]) => v && /GOOGLE|MAPS|NLR|NREL|ANTHROPIC|PAYMONGO|EMAIL|ODOO|SITE_URL|META/i.test(k),
+      ([k, v]) => v && /GOOGLE|MAPS|NLR|NREL|ANTHROPIC|GEMINI|SUNNY|PAYMONGO|EMAIL|ODOO|SITE_URL|META/i.test(k),
     )
     .map(([k]) => k)
     .sort();

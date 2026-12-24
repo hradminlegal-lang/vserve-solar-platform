@@ -24,6 +24,13 @@ export default function PrivacyPage() {
         Only you, until you share it. A company you share with sees it until you stop sharing or the
         share expires. Our staff see it only to give support or check for fraud.
       </p>
+      <h2 className="font-bold">Sunny, the AI helper</h2>
+      <p>
+        Sunny uses Gemini, an AI by Google. When it is switched on, what you type goes to Google
+        after we take out emails, links and long numbers. If you ask Sunny to read a bill or a
+        certificate, the photo goes to Google too. We do not keep the chat or the photo, only how
+        many times Sunny was used. Government IDs never go to AI.
+      </p>
       <h2 className="font-bold">Your rights</h2>
       <p>
         Under the Data Privacy Act of 2012 (Republic Act 10173) you can ask to see, correct or

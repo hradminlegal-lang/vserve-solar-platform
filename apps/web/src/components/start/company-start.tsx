@@ -4,8 +4,6 @@ import { Input } from '@vserve/ui';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState, useTransition } from 'react';
 import { InviteForm } from '@/components/company/invite-form';
-import { Icon } from '@/components/site/icon';
-import { SunnyButton } from '@/components/site/sunny';
 import mounting from '@/images/mounting.webp';
 import { startSaveCompany } from '@/lib/start/actions';
 import { uploadDocumentAction } from '@/lib/verification/actions';
@@ -23,6 +21,7 @@ import {
   useScreens,
   WizardShell,
 } from './wizard-shell';
+import { SunnyPhoto } from './sunny-photo';
 
 const SOFT = 'aria-pressed:bg-info-soft';
 /** Screens: 0 welcome, 1 what you do, 2 name, 3 account (only when needed), 4 papers, 5 team. */
@@ -232,16 +231,17 @@ export function CompanyStart({ visitor }: { visitor: Visitor }) {
           {screen === NAME ? (
             <>
               <Title>Name your company</Title>
-              <SunnyButton
-                topic="certificate"
-                className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-navy-muted bg-info-soft px-4 py-3 text-left"
-              >
-                <Icon name="camera" />
-                <span>
-                  <strong className="block text-lg">Scan my DTI or SEC certificate</strong>
-                  Coming soon
-                </span>
-              </SunnyButton>
+              <SunnyPhoto
+                kind="certificate"
+                title="Scan my DTI or SEC certificate"
+                className="border-navy-muted bg-info-soft"
+                onRead={(v) => {
+                  if (!v.legalName && !v.regNo)
+                    return 'We could not read it. Type the name and number below.';
+                  set({ legalName: v.legalName ?? d.legalName, regNo: v.regNo ?? d.regNo });
+                  return 'Filled in below. Check it against your paper.';
+                }}
+              />
               <Input
                 label="Registered business name"
                 help="As on your DTI or SEC certificate."

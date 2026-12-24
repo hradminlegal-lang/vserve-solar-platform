@@ -362,5 +362,8 @@ verify_jwt = false
 [functions.roof-check]
 verify_jwt = false
 
+[functions.sunny]
+verify_jwt = false
+
 [functions.config-check]
 verify_jwt = false
