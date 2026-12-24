@@ -37,8 +37,8 @@ const axe = async (page: Page) => {
   ).toEqual([]);
 };
 
-async function book(page: Page, o: { service?: string; kwp: string; lat: string; lng: string }) {
-  await page.goto(`/services/book?service=${o.service ?? 'cleaning'}`);
+async function book(page: Page, o: { kwp: string; lat: string; lng: string }) {
+  await page.goto('/services/book?service=cleaning');
   await page.getByLabel('System size').fill(o.kwp);
   await page.getByLabel('Street address').fill('12 Mabini St');
   await page.getByLabel('Barangay').fill('Pulo');
@@ -194,19 +194,21 @@ test('technician applies, customer books and pays, job is done and approved', as
   await axe(cust);
 });
 
-test('price request: VServe prices it, customer cancels before paying', async ({ page }) => {
+test('price request for a big system: VServe prices it, customer cancels before paying', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const tag = unique('quote');
-  const kwp = (7 + Math.random()).toFixed(2);
+  const kwp = (12 + Math.random()).toFixed(2);
   await signIn(page, `${tag}@admin.vserve.test`, '/services');
-  await book(page, { service: 'inspection', kwp, lat: '14.27', lng: '121.12' });
+  await book(page, { kwp, lat: '14.27', lng: '121.12' });
   await expect(
     page.locator('p[role=status]').filter({ hasText: 'Waiting for VServe to price your request' }),
   ).toBeVisible();
   const url = page.url();
   await page.goto('/admin/services');
   const form = page.getByRole('form', {
-    name: `Set price: General inspection, ${Number(kwp)} kWp, Cabuyao`,
+    name: `Set price: Panel cleaning, ${Number(kwp)} kWp, Cabuyao`,
   });
   await expect(form.getByText(/technician gets 95%/)).toBeVisible();
   await form.getByLabel('Customer pays').fill('2500');

@@ -74,6 +74,12 @@ export default async function RequestsPage({ params }: { params: Promise<{ compa
         their area. You see the area, usage, roof and budget. Accepting costs 1 lead credit and
         unlocks their name and mobile number as a lead.
       </p>
+      <Link
+        href={`/market?${new URLSearchParams({ show: 'customers', company: slug })}`}
+        className="inline-flex min-h-12 items-center self-start font-bold underline underline-offset-4"
+      >
+        See customers in the marketplace
+      </Link>
       {company.verificationLevel === 'unverified' ? (
         <WarningBanner title="You get requests once your company is at Basic level">
           <Link href={`/w/${slug}/settings`} className="underline underline-offset-4">
@@ -122,8 +128,9 @@ export default async function RequestsPage({ params }: { params: Promise<{ compa
               <CardBody c={c} />
               {c.card.notes ? <p className="text-sm">Customer notes: {c.card.notes}</p> : null}
               <p className="text-xs text-muted">
-                Why you: {LEVEL_TEXT[c.reasons.level] ?? c.reasons.level}, serves {c.card.city}
-                {c.reasons.reviews ? `, rating ${c.reasons.rating}` : ''}.
+                {c.reasons.chosen
+                  ? 'This customer chose your company.'
+                  : `Why you: ${LEVEL_TEXT[c.reasons.level] ?? c.reasons.level}, serves ${c.card.city}${c.reasons.reviews ? `, rating ${c.reasons.rating}` : ''}.`}
               </p>
               {canAnswer ? (
                 <div className="flex flex-col gap-2 sm:flex-row">

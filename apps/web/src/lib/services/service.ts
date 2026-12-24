@@ -941,6 +941,7 @@ class FakeMarket implements MarketService {
       return fail('choose a date from tomorrow to 60 days ahead');
     if (i.company_id && !this.manages(i.company_id, uid))
       return fail('only the company owner or an admin can hire');
+    if (i.service === 'crew' && !i.company_id) return fail('bad service');
     if (['repair', 'crew'].includes(i.service) && !i.technician_id)
       return fail('pick a technician first');
     if (i.technician_id) {

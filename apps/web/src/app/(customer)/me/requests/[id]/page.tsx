@@ -5,10 +5,15 @@ import { TextArea } from '@/components/crm/lead/text-area';
 import { ActionForm } from '@/components/services/action-form';
 import { SubmitButton } from '@/components/submit-button';
 import { requireSignedIn } from '@/lib/companies/guard';
-import { cancelRequestAction, submitReviewAction } from '@/lib/requests/actions';
+import {
+  boardRequestAction,
+  cancelRequestAction,
+  fillRequestAction,
+  submitReviewAction,
+} from '@/lib/requests/actions';
 import { compareProposals } from '@/lib/requests/compare';
 import { getRequestService } from '@/lib/requests/service';
-import { LEVEL_TEXT, type RequestCompany } from '@/lib/requests/types';
+import { LEVEL_TEXT, placesLeft, type RequestCompany } from '@/lib/requests/types';
 import { loadCalcSettings } from '@/lib/settings';
 
 export const metadata = { title: 'Your proposals', robots: { index: false } };
@@ -43,6 +48,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   ).sort((a, b) => b.score - a.score);
   const byProposal = new Map(withProposal.map((c) => [c.proposalId!, c]));
   const best = cards[0];
+  const left = r.status === 'open' ? placesLeft(r.companies) : 0;
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
@@ -66,7 +72,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       {r.status === 'cancelled' ? <WarningBanner title="You closed this request." /> : null}
       {r.companies.length === 0 ? (
         <WarningBanner title="No company serves your area yet">
-          We will tell you when one does. You can also browse companies in the directory.
+          Your request stays open. Show it in the marketplace below, so a new company can take it.
         </WarningBanner>
       ) : null}
 
@@ -143,16 +149,61 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
               .map((c) => (
                 <li key={c.inviteId} className="rounded-[10px] border border-line p-2">
                   <strong>
-                    {c.inviteStatus === 'offered' ? 'A checked company' : c.companyName}
+                    {c.inviteStatus === 'offered' && !r.handPicked
+                      ? 'A checked company'
+                      : c.companyName}
                   </strong>
                   : {waiting(c)}
                 </li>
               ))}
           </ul>
           <p className="text-xs text-muted">
-            If a company declines or does not answer within 24 hours, the next one is asked.
+            {r.handPicked
+              ? 'You chose who to ask, so VServe asks nobody else unless you say so.'
+              : 'If a company declines or does not answer within 24 hours, the next one is asked.'}
           </p>
         </section>
+      ) : null}
+
+      {r.status === 'open' ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-bold">
+            {left
+              ? `${left} of 3 places for companies ${left === 1 ? 'is' : 'are'} free`
+              : 'All 3 places are taken'}
+          </h2>
+          {left ? (
+            <>
+              <ActionForm
+                action={fillRequestAction}
+                hidden={{ id: r.id }}
+                label="Ask more companies"
+              >
+                <SubmitButton variant="secondary">Let VServe ask more companies</SubmitButton>
+              </ActionForm>
+              <Link
+                href="/market?show=installers"
+                className="inline-flex min-h-12 items-center font-bold underline underline-offset-4"
+              >
+                Choose a company yourself
+              </Link>
+            </>
+          ) : null}
+          <p className="text-sm">
+            {r.onBoard
+              ? 'Your request is in the marketplace. Everyone sees your city, your use and your budget. Never your name, phone or address.'
+              : 'Your request is private: only the companies above see it.'}
+          </p>
+          <ActionForm
+            action={boardRequestAction}
+            hidden={{ id: r.id, on: r.onBoard ? 'no' : 'yes' }}
+            label="Marketplace"
+          >
+            <SubmitButton variant="secondary">
+              {r.onBoard ? 'Take it out of the marketplace' : 'Show it in the marketplace'}
+            </SubmitButton>
+          </ActionForm>
+        </Card>
       ) : null}
 
       {r.companies

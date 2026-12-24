@@ -125,7 +125,7 @@ test('company uploads documents, VServe approves, the company becomes public', a
   await expect(visitor.getByText('Registered business')).toBeVisible();
   await axe(visitor);
   await visitor.goto('/companies');
-  await expect(visitor.getByRole('link', { name })).toBeVisible();
+  await expect(visitor.getByRole('heading', { name })).toBeVisible();
 });
 
 test('the levels page explains each badge', async ({ page }) => {

@@ -27,10 +27,10 @@ const PLACES = [
     text: 'Licence checked. Book cleaning, repairs or crew',
   },
   {
-    href: '/companies',
-    icon: 'company',
-    name: 'Solar companies',
-    text: 'See who VServe checked, and their reviews',
+    href: '/market',
+    icon: 'job',
+    name: 'Marketplace',
+    text: 'Get offers, find jobs, and see who VServe checked',
   },
   { href: '/learn', icon: 'book', name: 'Guides', text: 'Short answers to common questions' },
 ] as const;

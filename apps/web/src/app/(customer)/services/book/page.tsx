@@ -1,5 +1,6 @@
 import { EmptyState } from '@vserve/ui';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { BookingForm } from '@/components/services/booking-form';
 import { requireSignedIn } from '@/lib/companies/guard';
 import { visitRange } from '@/lib/services/format';
@@ -26,6 +27,11 @@ export default async function BookPage({
   const service: Service = (SERVICES as readonly string[]).includes(raw ?? '')
     ? (raw as Service)
     : 'cleaning';
+  // Other work has no fixed price, so technicians send theirs in the marketplace.
+  if (service !== 'cleaning' && !techId && !ticketId)
+    redirect(
+      `/market/post?${new URLSearchParams({ service, ...(slug ? { company: slug } : {}) })}`,
+    );
   const { account, companies } = await requireSignedIn(
     `/services/book?${new URLSearchParams({
       service,
