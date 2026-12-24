@@ -134,7 +134,7 @@ export function PostList({ list, empty }: { list: PostCard[]; empty: ReactNode }
           p.techDayCentavos !== null
             ? {
                 big: formatCentavos(p.techDayCentavos),
-                small: p.home ? 'you get' : 'you get, a day',
+                small: p.days > 1 ? 'you get, a day' : 'you get',
               }
             : p.answers
               ? {
