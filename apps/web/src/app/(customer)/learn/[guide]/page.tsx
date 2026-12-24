@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { Icon } from '@/components/site/icon';
 import { PersonLabels } from '@/components/site/tools-board';
 import { type GuideBlock, guide, GUIDES } from '@/lib/learn/guides';
+import { promoDay } from '@/lib/learn/promos';
 import { toolHref, TOOLS } from '@/lib/tools';
 
 type P = { params: Promise<{ guide: string }> };
@@ -43,7 +44,7 @@ export default async function GuidePage({ params }: P) {
           <span>{g.minutes} minutes</span>
           {g.checked ? (
             <span>
-              Checked by {g.checked.by}, {g.checked.on}
+              Checked by {g.checked.by}, {promoDay(g.checked.on)}
             </span>
           ) : null}
         </div>

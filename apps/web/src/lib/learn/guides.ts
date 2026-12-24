@@ -24,8 +24,12 @@ export interface Guide {
   /** Ids from lib/tools.ts. */
   tools: string[];
   sources?: { name: string; url: string }[];
+  /** `on` is a day, like 2026-12-24. Changing a guide's facts means asking for a new check. */
   checked: { by: string; on: string } | null;
 }
+
+/** The owner named her as the VServe checker of the first 7 guides on 24 December 2026. */
+const RACHANEE = { by: 'Rachanee Munar', on: '2026-12-24' };
 
 export const GUIDES: Guide[] = [
   {
@@ -51,7 +55,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     tools: ['battery', 'bill'],
-    checked: null,
+    checked: RACHANEE,
   },
   {
     id: 'kinds-of-solar',
@@ -79,7 +83,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     tools: ['battery', 'savings'],
-    checked: null,
+    checked: RACHANEE,
   },
   {
     id: 'five-steps-to-solar',
@@ -109,7 +113,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     tools: ['bill', 'roof'],
-    checked: null,
+    checked: RACHANEE,
   },
   {
     id: 'net-metering-time',
@@ -149,7 +153,7 @@ export const GUIDES: Guide[] = [
         url: 'https://powerphilippines.com/doe-orders-lgus-to-clear-net-metering-permits-in-3-7-days/',
       },
     ],
-    checked: null,
+    checked: RACHANEE,
   },
   {
     id: 'choose-a-company',
@@ -173,7 +177,7 @@ export const GUIDES: Guide[] = [
       { ol: QUOTE_DOC_ITEMS },
     ],
     tools: ['quote-check', 'companies'],
-    checked: null,
+    checked: RACHANEE,
   },
   {
     id: 'clean-panels-safely',
@@ -212,7 +216,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     tools: ['cleaning', 'jobs'],
-    checked: null,
+    checked: RACHANEE,
   },
   {
     id: 'write-a-quote',
@@ -239,7 +243,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     tools: ['quotes', 'quote-check'],
-    checked: null,
+    checked: RACHANEE,
   },
 ];
 
