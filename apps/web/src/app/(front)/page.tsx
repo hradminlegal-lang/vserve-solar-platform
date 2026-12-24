@@ -253,6 +253,20 @@ export default async function HomePage() {
               </li>
             ))}
           </ol>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/community"
+              className="inline-flex min-h-12 items-center rounded-[14px] bg-navy px-5 font-bold text-navy-ink"
+            >
+              Ask the community
+            </Link>
+            <Link href="/shop" className={more}>
+              Open the solar shop
+            </Link>
+            <Link href="/companies" className={more}>
+              Find a solar company
+            </Link>
+          </div>
         </div>
       </section>
 

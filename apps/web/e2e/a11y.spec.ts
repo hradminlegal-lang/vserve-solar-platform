@@ -10,6 +10,7 @@ const pages = [
   '/learn',
   '/learn/kinds-of-solar',
   '/promos',
+  '/community',
   '/tools/string-size',
   '/tools/panel-fit',
   '/sample',

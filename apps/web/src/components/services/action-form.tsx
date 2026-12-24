@@ -1,7 +1,7 @@
 'use client';
 
 import { WarningBanner } from '@vserve/ui';
-import { type ReactNode, useActionState } from 'react';
+import { type ReactNode, useActionState, useLayoutEffect, useRef } from 'react';
 import type { FormState } from '@/lib/services/actions';
 
 /**
@@ -23,8 +23,20 @@ export function ActionForm({
 }) {
   const [state, run] = useActionState(action, { status: 'idle' });
   const values = state.values ?? {};
+  const ref = useRef<HTMLFormElement>(null);
+  // React resets the form after an action, and a list then jumps to its first choice whatever its
+  // defaultValue says. Put the person's own choice back, so "Remove" never turns into "Publish".
+  useLayoutEffect(() => {
+    if (state.status !== 'error' || !state.values || !ref.current) return;
+    const kept = state.values;
+    const id = requestAnimationFrame(() => {
+      for (const el of ref.current?.querySelectorAll('select') ?? [])
+        if (el.name in kept) el.value = kept[el.name]!;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [state]);
   return (
-    <form action={run} className={className} aria-label={label}>
+    <form ref={ref} action={run} className={className} aria-label={label}>
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}

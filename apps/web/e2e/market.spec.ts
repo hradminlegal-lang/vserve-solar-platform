@@ -43,16 +43,16 @@ async function verifiedSeller(
   await page.getByLabel('Web address').fill(slug);
   await page.getByRole('button', { name: 'Create company' }).click();
   await page.waitForURL(new RegExp(`/w/${slug}/settings`));
-  for (const [type, file] of [
-    ['owner_id', 'id.pdf'],
-    ['dti_sec', 'dti.pdf'],
-    ['business_permit', 'permit.pdf'],
-    ['prc_licence', 'prc.pdf'],
+  for (const [type, file, label] of [
+    ['owner_id', 'id.pdf', "Owner's government ID"],
+    ['dti_sec', 'dti.pdf', 'DTI or SEC registration'],
+    ['business_permit', 'permit.pdf', "Mayor's or business permit"],
+    ['prc_licence', 'prc.pdf', 'PRC licence (REE or RME)'],
   ] as const) {
     await page.getByLabel('Document', { exact: true }).selectOption(type);
     await page.getByLabel('File', { exact: true }).setInputFiles(pdf(file));
     await page.getByRole('button', { name: 'Upload document' }).click();
-    await expect(page.getByText(/Uploaded\. VServe staff will review it/)).toBeVisible();
+    await expect(page.getByText(`${label} uploaded.`)).toBeVisible();
   }
   // Before VServe verifies it, the store says it cannot sell yet.
   await page.goto(`/w/${slug}/store`);

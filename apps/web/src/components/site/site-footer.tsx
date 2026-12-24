@@ -6,6 +6,7 @@ const LINKS = [
   ['/tools', 'All tools'],
   ['/learn', 'Guides and solar words'],
   ['/promos', 'Promos and rules'],
+  ['/community', 'Community'],
   ['/shop', 'Solar shop'],
   ['/companies', 'Solar companies'],
   ['/technicians', 'Technicians'],
@@ -25,7 +26,7 @@ export function SiteFooter() {
           </a>
         </div>
         <nav aria-label="More">
-          <ul className="grid gap-x-10 sm:grid-flow-col sm:grid-rows-4">
+          <ul className="grid gap-x-10 sm:grid-flow-col sm:grid-rows-5">
             {LINKS.map(([href, name]) => (
               <li key={href}>
                 <Link href={href} className={link}>
