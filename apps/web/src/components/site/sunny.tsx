@@ -2,9 +2,11 @@
 
 import { Sheet } from '@vserve/ui';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { type SunnyStatus, sunnyStatus } from '@/lib/sunny/actions';
+import { SunnyChat } from './sunny-chat';
 
-/** Sunny, the helper. For now every door to Sunny says "Coming soon" (owner, 2026-12-24). */
+/** Sunny, the helper. Every door says "Coming soon" until the AI key is set (docs/integrations.md). */
 export function SunnyFace({ className = 'size-9' }: { className?: string }) {
   return (
     <svg viewBox="0 0 36 36" className={`shrink-0 ${className}`} aria-hidden="true">
@@ -42,6 +44,22 @@ const TOPICS = {
   },
 } as const;
 
+let asked: Promise<SunnyStatus> | null = null;
+/** What Sunny can do now. Asked once for each page load, and only when a part that needs it is shown. */
+export function useSunny(when: boolean): SunnyStatus | null {
+  const [status, setStatus] = useState<SunnyStatus | null>(null);
+  useEffect(() => {
+    if (!when) return;
+    let here = true;
+    asked ??= sunnyStatus().catch(() => ({ chat: false, photos: false }));
+    void asked.then((s) => here && setStatus(s));
+    return () => {
+      here = false;
+    };
+  }, [when]);
+  return status;
+}
+
 export function SunnyButton({
   topic,
   className,
@@ -54,14 +72,24 @@ export function SunnyButton({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const status = useSunny(open && topic === 'chat');
+  const chat = topic === 'chat' && status?.chat;
   const t = TOPICS[topic];
   return (
     <>
       <button type="button" className={className} aria-label={label} onClick={() => setOpen(true)}>
         {children}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={t.title}>
-        <div className="flex flex-col gap-4 text-left text-base font-normal text-ink">
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={chat ? 'Ask Sunny' : topic === 'chat' && !status ? 'One moment' : t.title}
+      >
+        {chat ? <SunnyChat onLeave={() => setOpen(false)} /> : null}
+        <div
+          hidden={Boolean(chat) || (topic === 'chat' && !status)}
+          className="flex flex-col gap-4 text-left text-base font-normal text-ink [&[hidden]]:hidden"
+        >
           <div className="flex items-start gap-3">
             <SunnyFace className="size-12" />
             <p>{t.body}</p>

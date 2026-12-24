@@ -1,0 +1,20 @@
+-- Sunny's counter: only the Edge Function counts, and the limits hold.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(12);
+select ok(not has_function_privilege('anon', 'public.sunny_use(text, text)', 'execute'), 'visitors cannot count uses');
+select ok(not has_function_privilege('authenticated', 'public.sunny_use(text, text)', 'execute'), 'members cannot either');
+select ok(has_function_privilege('service_role', 'public.sunny_use(text, text)', 'execute'), 'the Edge Function can');
+select ok(not has_table_privilege('anon', 'public.sunny_uses', 'select') and not has_table_privilege('authenticated', 'public.sunny_uses', 'select, insert, update, delete'), 'nobody reads the table');
+select is(public.sunny_use('photo', repeat('a', 64)), 1, 'first photo, one left');
+select is(public.sunny_use('photo', repeat('a', 64)), 0, 'second photo, none left');
+select throws_ok($$select public.sunny_use('photo', repeat('a', 64))$$, '54000', 'daily limit', 'no third photo');
+select is(public.sunny_use('photo', repeat('b', 64)), 1, 'another connection has its own two');
+select is(public.sunny_use('chat', repeat('a', 64)), 29, 'chats are counted apart');
+update public.settings set value = '{"chat_person": 30, "chat_site": 1, "photo_person": 2, "photo_site": 100}' where key = 'sunny.limits';
+select throws_ok($$select public.sunny_use('chat', repeat('c', 64))$$, '54000', 'site limit', 'the whole site has a limit');
+update public.sunny_uses set created_at = now() - interval '3 days' where conn_hash = repeat('a', 64);
+select is(public.sunny_use('photo', repeat('a', 64)), 1, 'a new day starts again');
+select is((select count(*)::integer from public.sunny_uses where created_at < now() - interval '2 days'), 0, 'old rows are deleted');
+select * from finish();
+rollback;

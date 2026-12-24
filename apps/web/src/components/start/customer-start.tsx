@@ -6,7 +6,6 @@ import { type FormEvent, useId, useState } from 'react';
 import { BillSlider } from '@/components/front/bill-slider';
 import { one, peso, years } from '@/lib/front/format';
 import { Icon } from '@/components/site/icon';
-import { SunnyButton } from '@/components/site/sunny';
 import house from '@/images/house.webp';
 import { type BillEstimate, estimateFor, QUICK_BILLS } from '@/lib/front/slider';
 import { startSaveCustomer } from '@/lib/start/actions';
@@ -23,6 +22,7 @@ import {
   useScreens,
   WizardShell,
 } from './wizard-shell';
+import { SunnyPhoto } from './sunny-photo';
 
 const TIPS = [
   'Magandang araw! I’m Sunny. I’ll guide you from here.',
@@ -118,16 +118,20 @@ export function CustomerStart({
           {at === 1 ? (
             <>
               <Title>How much is your electric bill?</Title>
-              <SunnyButton
-                topic="bill"
-                className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-sun bg-sun-soft px-4 py-3 text-left"
-              >
-                <Icon name="camera" />
-                <span>
-                  <strong className="block text-lg">Take a photo of my bill</strong>
-                  Coming soon
-                </span>
-              </SunnyButton>
+              <SunnyPhoto
+                kind="bill"
+                title="Take a photo of my bill"
+                className="border-sun bg-sun-soft"
+                onRead={(v) => {
+                  if (!v.amountPhp)
+                    return v.kwh
+                      ? `We read ${v.kwh} kWh, but not the amount. Slide to it below.`
+                      : 'We could not read the bill. Slide to your usual bill below.';
+                  const bill = estimateFor(rows, v.amountPhp).bill;
+                  set({ bill });
+                  return `We read ${peso(v.amountPhp)}${v.kwh ? ` and ${v.kwh} kWh` : ''}. The slider is at ${peso(bill)}. Is that right?`;
+                }}
+              />
               <BillSlider
                 bill={d.bill}
                 onChange={(b) => set({ bill: b })}
