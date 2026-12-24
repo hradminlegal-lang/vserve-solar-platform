@@ -3,20 +3,13 @@ import { ActionForm } from '@/components/services/action-form';
 import { SubmitButton } from '@/components/submit-button';
 import { TextArea } from '@/components/crm/lead/text-area';
 import { grantCreditsAction, moderateReviewAction } from '@/lib/requests/actions';
+import { FLAG_TEXT } from '@/lib/reviews';
 import { getRequestService } from '@/lib/requests/service';
 import { setVserveCompanyAction } from '@/lib/market/actions';
 import { getMarketService } from '@/lib/market/service';
 
 export const metadata = { title: 'Marketplace' };
 export const dynamic = 'force-dynamic';
-
-const FLAG: Record<string, string> = {
-  contact_or_link: 'contact details or a link',
-  profanity: 'bad language',
-  duplicate_text: 'same text as another review',
-  new_account: 'account under 7 days old',
-  open_dispute: 'a dispute on this project is open',
-};
 
 export default async function MarketplaceAdminPage() {
   const svc = getRequestService();
@@ -47,7 +40,7 @@ export default async function MarketplaceAdminPage() {
               </p>
               <p>{v.body}</p>
               <p className="text-sm text-muted">
-                Flagged for: {v.flags.map((f) => FLAG[f] ?? f).join(', ')}
+                Flagged for: {v.flags.map((f) => FLAG_TEXT[f] ?? f).join(', ')}
               </p>
               <ActionForm
                 action={moderateReviewAction}

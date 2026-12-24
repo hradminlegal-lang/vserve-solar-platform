@@ -38,7 +38,7 @@ grant all on t to authenticated, service_role;
 \set booking '{"service": "cleaning", "declared_kwp": 4.5, "address": "12 Mabini St", "barangay": "Pulo", "city": "Cabuyao", "province": "Laguna", "lat": 14.2716, "lng": 121.1250, "visit_window": "morning", "contact_phone": "+639171234567"}'
 
 -- Prices
-select is((select price_centavos || '/' || tech_centavos from public.service_price('cleaning', 3)), '150000/120000', '3 kWp is the first tier');
+select is((select price_centavos || '/' || tech_centavos from public.service_price('cleaning', 3)), '150000/142500', '3 kWp is the first tier');
 select is((select price_centavos::text from public.service_price('cleaning', 3.01)), '250000', 'just above 3 kWp is the second tier');
 select is((select price_centavos::text from public.service_price('cleaning', 10)), '400000', '10 kWp is the top tier');
 select is((select count(*)::text from public.service_price('cleaning', 10.5)), '0', 'above 10 kWp is a quote request');
@@ -47,7 +47,7 @@ select is((select count(*)::text from public.service_price('inspection', 2)), '0
 -- Booking: price from the server
 insert into t select 'b1', pg_temp.val_as('c0000000-0000-0000-0000-000000000001', format($q$select public.create_booking(%L::jsonb || jsonb_build_object('visit_date', current_date + 3, 'price_centavos', 1))$q$, :'booking'));
 select is((select status || '/' || price_centavos || '/' || tech_centavos || '/' || price_version from public.service_bookings where id = (select v from t where k = 'b1')::uuid),
-  'pending_payment/250000/200000/1', 'a 4.5 kWp cleaning costs ₱2,500, whatever the page sends');
+  'pending_payment/250000/237500/2', 'a 4.5 kWp cleaning costs ₱2,500, whatever the page sends');
 insert into t select 'q1', pg_temp.val_as('c0000000-0000-0000-0000-000000000001', format($q$select public.create_booking(%L::jsonb || jsonb_build_object('visit_date', current_date + 3, 'service', 'diagnostics'))$q$, :'booking'));
 select is((select status || '/' || coalesce(price_centavos::text, 'none') from public.service_bookings where id = (select v from t where k = 'q1')::uuid),
   'quote_requested/none', 'diagnostics is a quote request');
@@ -86,7 +86,7 @@ select is((select status || '/' || (select count(*) from public.payments) || '/'
 
 -- Job board: area, size, payout; never the address or phone
 select is(pg_temp.val_as('a0000000-0000-0000-0000-000000000001', $q$select city || '/' || declared_kwp || '/' || payout_centavos || '/' || distance_km from public.open_jobs()$q$),
-  'Cabuyao/4.50/200000/1.1', 'a nearby technician sees the area, size and net payout');
+  'Cabuyao/4.50/237500/1.1', 'a nearby technician sees the area, size and net payout');
 select is(pg_temp.val_as('a0000000-0000-0000-0000-000000000003', 'select count(*) from public.open_jobs()'), '0', 'a technician 500 km away does not');
 select is(pg_temp.val_as('a0000000-0000-0000-0000-000000000001', 'select count(*) from public.service_bookings'), '0', 'the address and phone stay hidden before accepting');
 select is(pg_temp.err_as('a0000000-0000-0000-0000-000000000003', format($q$select public.transition_booking(%L, 'accepted')$q$, (select v from t where k = 'b1'))),
@@ -114,7 +114,7 @@ select is(pg_temp.err_as('a0000000-0000-0000-0000-000000000001', format($q$selec
 select is(pg_temp.err_as('a0000000-0000-0000-0000-000000000001', format($q$select public.transition_booking(%L, 'completed')$q$, (select v from t where k = 'b1'))),
   'that change is not allowed now', 'the technician cannot approve their own job');
 select is(pg_temp.err_as('c0000000-0000-0000-0000-000000000001', format($q$select public.transition_booking(%L, 'completed')$q$, (select v from t where k = 'b1'))), 'ok', 'the customer approves');
-select is((select amount_centavos::text from public.payouts), '200000', 'the technician''s payout is recorded');
+select is((select amount_centavos::text from public.payouts), '237500', 'the technician''s payout is recorded');
 
 -- Cancelling: full refund before acceptance; after acceptance it goes to the admin
 insert into t select 'b2', pg_temp.val_as('c0000000-0000-0000-0000-000000000001', format($q$select public.create_booking(%L::jsonb || jsonb_build_object('visit_date', current_date + 5))$q$, :'booking'));

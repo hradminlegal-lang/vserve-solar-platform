@@ -2,7 +2,7 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
-## 2027-01-09 — Calculators, guides, promos and sample accounts
+## 2027-01-10 — Calculators, guides, promos and sample accounts
 
 - **Owner's choice (2026-12-24):** put the demo file's calculators, guides, promos and dummy accounts on the live site.
 - **Nine short calculators** at `/tools/[tool]` (`lib/quick-tools.ts`): string size, wire size, string fuse, inverter match, panels on a roof side, yearly power, cleaning, borrowing and referral earnings. Formulas stay in `packages/calc`. Cleaning uses the live price list, referral earnings use `referrals.rates`. The demo's ₱150 for a cleaning referral is left out, because `docs/referrals.md` pays only for installs.
@@ -11,6 +11,15 @@ Changes to the original plan, newest first. If a doc and this file disagree, thi
 - Corrected against the sources: only plug-in kits up to 1,000 W skip the building permit; bigger own-use systems still need one. The net metering size limit is left out because sources disagree.
 - **Sample accounts** (`/sample`): one customer, technician and company with made-up quotes and jobs. No sign-in, nothing stored, kept out of search engines. The demo people in the database stay blocked from signing in, because a shared login could send real requests to real companies.
 - Navigation: Learn and Promos are in the menu. On phones, Learn takes the place of Companies, which is on Home and under Tools.
+
+## 2027-01-09 — Technician reviews, and one 5% fee
+
+- **Fee: "Peg all at 5%" (owner, 2026-12-24).** VServe keeps 5% of every service job, including homeowner cleaning (20% before) and jobs VServe prices by hand. Customers pay the same prices: ₱1,500, ₱2,500 and ₱4,000; technicians get ₱1,425, ₱2,375 and ₱3,800 (`service_prices` version 2). Bookings already made keep their split. When an admin prices a job, the technician's part is worked out by the database and is no longer typed. Payment provider charges are not taken off separately, so they come out of VServe's 5%. The fee counts for new jobs through `service.fee_pct`; the cleaning table needs a new version when the fee changes.
+- **Reviews:** only the customer of a completed job (for company jobs, the company's owner or an admin), once per job, 1 to 5 stars and 20 to 2,000 characters. **They open as soon as the job is completed**, not after 14 days: that wait in `docs/trust.md` is there so a new solar system can run first. They close after 180 days.
+- Same checks as company reviews: contact details, bad language, copied text or an account under 7 days old hold the review for VServe. One public reply; technicians cannot change or remove a review; the profile says how many were removed.
+- Shown by first name and last initial, or the company's name. The customer is asked for a review when the job is completed.
+- **Order of the list:** nearest first in steps of 10 km (when the place is known), then rating pulled towards 4.0 until there are several reviews, then finished jobs, then name. The page says so.
+- Not built: photos in reviews.
 
 ## 2027-01-08 — Dashboards for customers, technicians and companies
 
@@ -45,10 +54,10 @@ Changes to the original plan, newest first. If a doc and this file disagree, thi
 - **Yes first, pay after.** The picked technician has 24 hours to say yes (and give a price). Then the customer has 24 hours to pay, and the job is confirmed. Nobody needs a refund when a technician says no. The old way (pay, then the first technician nearby to accept) stays as a second choice for cleaning.
 - **Public profile is opt-in** (`technicians.listed`): name, city, licence type, work, day rate, own words, finished jobs. Never the phone, licence number, documents or exact place. Phone numbers, emails and links are refused in the text, so jobs stay on the platform. Distance shows only for the customer's own booking, from a point rounded to about 5 km. Single profiles are kept out of search engines.
 - **Order:** nearest (when the place is known), then finished jobs, then name. No paid places.
-- **Fee (`service.fee_pct`):** 5% comes out of the technician's pay on every job a company hires and on work the technician prices. The owner's answer covered companies; the same 5% is used for homeowner inspections and diagnostics priced by the technician. **To confirm.** Homeowner cleaning keeps the published 20% split.
+- **Fee (`service.fee_pct`):** 5% comes out of the technician's pay on every job a company hires and on work the technician prices. The owner's answer covered companies; the same 5% is used for homeowner inspections and diagnostics priced by the technician. Homeowner cleaning kept 20% at first; see 2027-01-09.
 - Company jobs belong to the company: its owner and admins see and manage them, not only the person who booked. Owners and admins only can hire. A company cannot hire itself.
 - Fixed on the way: a request without a price could not be cancelled.
-- Not built: technician reviews, photos of past work, a calendar of free days, contracts or withholding tax papers for crews.
+- Not built: photos of past work, a calendar of free days, contracts or withholding tax papers for crews.
 
 ## 2027-01-04 — Roof check from address (prompt 06)
 

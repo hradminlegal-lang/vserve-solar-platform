@@ -116,6 +116,44 @@ export interface BookingSummary {
   createdAt: string;
 }
 
+export type ReviewStatus = 'pending' | 'published' | 'hidden';
+export interface TechReview {
+  id: string;
+  service: Service;
+  rating: number;
+  body: string;
+  status: ReviewStatus;
+  flags: string[];
+  reply: string | null;
+  createdAt: string;
+  technician: string;
+}
+export interface PublicTechReviews {
+  items: {
+    rating: number;
+    body: string;
+    reviewer: string;
+    service: Service;
+    createdAt: string;
+    reply: string | null;
+  }[];
+  removed: number;
+}
+export const TechReviewSchema = z.object({
+  rating: z
+    .number({ message: 'Choose 1 to 5 stars.' })
+    .int()
+    .min(1, 'Choose 1 to 5 stars.')
+    .max(5, 'Choose 1 to 5 stars.'),
+  body: z
+    .string()
+    .trim()
+    .min(20, 'Write at least 20 characters.')
+    .max(2000, 'Write 2,000 characters or less.'),
+});
+/** Reviews stay open this long after the job is completed (the database checks it again). */
+export const REVIEW_DAYS = 180;
+
 export interface BookingDetail extends BookingSummary {
   role: 'customer' | 'technician' | 'admin';
   address: string;
@@ -129,6 +167,9 @@ export interface BookingDetail extends BookingSummary {
   reschedules: number;
   checklist: Record<string, boolean>;
   technician: { name: string; phone: string | null } | null;
+  /** What the customer wrote about this job, and whether they still can. */
+  review: Pick<TechReview, 'rating' | 'body' | 'status' | 'reply'> | null;
+  canReview: boolean;
   /** Asked by the customer, not yet confirmed. */
   picked: { id: string; name: string } | null;
   photos: { kind: 'before' | 'after'; path: string }[];
@@ -166,6 +207,8 @@ export interface TechProfile {
   work: Service[];
   dayRateCentavos: number | null;
   jobsDone: number;
+  ratingAvg: number | null;
+  ratingCount: number;
   companySlug: string | null;
   distanceKm: number | null;
 }
@@ -248,6 +291,7 @@ export const TechnicianInputSchema = z.object({
 export type TechnicianInput = z.infer<typeof TechnicianInputSchema>;
 
 export interface AdminQueue {
+  reviews: TechReview[];
   applications: Technician[];
   quoteRequests: BookingSummary[];
   disputes: (BookingSummary & { dispute: NonNullable<BookingDetail['dispute']> })[];

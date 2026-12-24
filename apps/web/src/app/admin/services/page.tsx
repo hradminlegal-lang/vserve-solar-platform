@@ -12,12 +12,14 @@ import { ActionForm } from '@/components/services/action-form';
 import { SubmitButton } from '@/components/submit-button';
 import { TextArea } from '@/components/crm/lead/text-area';
 import {
+  moderateTechReviewAction,
   priceQuoteAction,
   resolveDisputeAction,
   reviewTechnicianAction,
 } from '@/lib/services/actions';
 import { manilaDate, manilaTime } from '@/lib/services/format';
 import { getMarketService } from '@/lib/services/service';
+import { FLAG_TEXT } from '@/lib/reviews';
 import { DISPUTE_TEXT, SERVICE_LABEL } from '@/lib/services/types';
 
 export const metadata = { title: 'Service marketplace' };
@@ -153,15 +155,47 @@ export default async function ServicesAdminPage() {
                   min="1"
                   required
                 />
-                <NumberInput
-                  name="tech"
-                  label="Technician gets"
-                  unit="₱"
-                  step="0.01"
-                  min="1"
-                  required
-                />
+                <p className="text-sm text-muted">
+                  The technician gets 95%. VServe keeps its 5% fee.
+                </p>
                 <SubmitButton>Send price</SubmitButton>
+              </ActionForm>
+            </Card>
+          ))
+        )}
+      </Section>
+
+      <Section id="reviews-h" title="Reviews to check" count={q.reviews.length}>
+        {q.reviews.length === 0 ? (
+          <EmptyState
+            title="Nothing to check"
+            body="Technician reviews that were flagged automatically appear here."
+          />
+        ) : (
+          q.reviews.map((v) => (
+            <Card key={v.id} className="flex flex-col gap-2">
+              <h3 className="font-bold">
+                {v.technician} · {v.rating} of 5 stars
+              </h3>
+              <p>{v.body}</p>
+              <p className="text-sm text-muted">
+                Flagged for: {v.flags.map((f) => FLAG_TEXT[f] ?? f).join(', ')}
+              </p>
+              <ActionForm
+                action={moderateTechReviewAction}
+                hidden={{ reviewId: v.id }}
+                label={`Check review for ${v.technician}`}
+              >
+                <Select
+                  name="decision"
+                  label="Decision"
+                  options={[
+                    { value: 'publish', label: 'Publish' },
+                    { value: 'hide', label: 'Remove (counts as removed on the profile)' },
+                  ]}
+                />
+                <TextArea name="note" label="Reason (needed to remove)" maxLength={500} />
+                <SubmitButton>Save</SubmitButton>
               </ActionForm>
             </Card>
           ))

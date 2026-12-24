@@ -5,15 +5,10 @@ import { SubmitButton } from '@/components/submit-button';
 import { DEMO_SLUG, requireCompany } from '@/lib/companies/guard';
 import { replyReviewAction } from '@/lib/requests/actions';
 import { getRequestService } from '@/lib/requests/service';
+import { REVIEW_STATUS_TEXT } from '@/lib/reviews';
 
 export const metadata = { title: 'Reviews', robots: { index: false } };
 export const dynamic = 'force-dynamic';
-
-const STATUS = {
-  pending: 'Being checked by VServe',
-  published: 'Public',
-  hidden: 'Removed by VServe',
-} as const;
 
 export default async function ReviewsPage({ params }: { params: Promise<{ company: string }> }) {
   const { company: slug } = await params;
@@ -40,7 +35,8 @@ export default async function ReviewsPage({ params }: { params: Promise<{ compan
           <Card key={v.id} className="flex flex-col gap-2">
             <p className="font-bold">
               {'★'.repeat(v.rating)}
-              <span className="sr-only">{v.rating} of 5 stars</span> · {STATUS[v.status]}
+              <span className="sr-only">{v.rating} of 5 stars</span> ·{' '}
+              {REVIEW_STATUS_TEXT[v.status]}
             </p>
             <p>{v.body}</p>
             {v.reply ? (
