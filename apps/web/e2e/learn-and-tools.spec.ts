@@ -25,7 +25,7 @@ test('the roof tool draws the panels', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 });
 
-test('guides open from the list, say they are drafts, and lead to a tool', async ({ page }) => {
+test('guides open from the list, say who checked them, and lead to a tool', async ({ page }) => {
   await page.goto('/learn');
   await page.getByRole('button', { name: 'Ipakita sa Tagalog' }).click();
   await expect(page.getByText(/Ito ang binabayaran mo sa bill/)).toBeVisible();
@@ -35,8 +35,8 @@ test('guides open from the list, say they are drafts, and lead to a tool', async
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Clean solar panels the right way',
   );
-  await expect(page.getByText('Draft guide')).toBeVisible();
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByText('Checked by Rachanee Munar, Dec 24, 2026')).toBeVisible();
+  await expect(page.getByText('Draft guide')).toHaveCount(0);
   await page.getByRole('link', { name: 'Is a cleaning worth it?' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Will a cleaning pay for itself?',
