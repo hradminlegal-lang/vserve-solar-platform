@@ -10,12 +10,13 @@ const LINKS = {
   tools: { href: '/tools', label: 'Tools', icon: <Icon name="sum" /> },
   learn: { href: '/learn', label: 'Learn', icon: <Icon name="book" /> },
   promos: { href: '/promos', label: 'Promos', icon: <Icon name="tag" /> },
+  community: { href: '/community', label: 'Community', icon: <Icon name="chat" /> },
   shop: { href: '/shop', label: 'Shop', icon: <Icon name="shop" /> },
   companies: { href: '/companies', label: 'Companies', icon: <Icon name="company" /> },
   me: { href: '/me', label: 'Me', icon: <Icon name="me" /> },
 } satisfies Record<string, NavItem>;
-/** Phones have room for five. Promos and companies are on Home, Tools and in the footer. */
-const PHONE: NavItem[] = [LINKS.home, LINKS.tools, LINKS.learn, LINKS.shop, LINKS.me];
+/** Phones have room for five. Promos, the shop and companies are on Home and under Tools. */
+const PHONE: NavItem[] = [LINKS.home, LINKS.tools, LINKS.learn, LINKS.community, LINKS.me];
 const DESKTOP: NavItem[] = Object.values(LINKS);
 /** Pages that live under another tab. */
 const UNDER: Record<string, string> = {

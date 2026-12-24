@@ -10,7 +10,7 @@ test.describe('customer shell', () => {
     await nav.getByRole('link', { name: 'Tools' }).click();
     await expect(page).toHaveURL(/\/tools$/);
     await expect(nav.getByRole('link', { name: 'Tools' })).toHaveAttribute('aria-current', 'page');
-    for (const tab of ['Learn', 'Shop', 'Me']) {
+    for (const tab of ['Learn', 'Community', 'Me']) {
       await nav.getByRole('link', { name: tab, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     }

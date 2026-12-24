@@ -106,7 +106,11 @@ export default async function GuidePage({ params }: P) {
           ))}
         </section>
         <p>
-          Still not sure? Call VServe Solar:{' '}
+          Still not sure?{' '}
+          <Link href="/community/ask" className="font-bold underline underline-offset-4">
+            Ask the community
+          </Link>
+          , or call VServe Solar:{' '}
           <a href="tel:+639175001691" className="font-bold underline underline-offset-4">
             0917 500 1691
           </a>

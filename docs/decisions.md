@@ -2,6 +2,17 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-10 — Community
+
+- **Owner's choice (2026-12-24):** a community of homeowners, technicians and companies.
+- Questions and answers at `/community`, in six topics. **Every post waits for VServe staff** (`/admin/community`) before others see it, and people can report a post. This is the careful start; publishing at once for trusted members can come later. **To confirm** with the owner.
+- The badge comes from the account, never from the writer: customer, technician with a checked licence, checked company with its name, or VServe staff.
+- Phone numbers, emails and links are refused. At most 5 posts in 24 hours. The privacy notice must be accepted first.
+- Visitors never read the tables. `community_questions` and `community_thread` give only published text, the chosen name and the badge.
+- A writer can take a post back. If others answered it, the words and name are removed and the answers are kept.
+- Sample questions are in `supabase/demo/community.sql`, labelled "Sample".
+- Fixed on the way: the `database` check failed since 2026-12-22 because test 20 of `23_marketplace_catalog` depended on the computer's sort order.
+
 ## 2027-01-09 — Calculators, guides, promos and sample accounts
 
 - **Owner's choice (2026-12-24):** put the demo file's calculators, guides, promos and dummy accounts on the live site.

@@ -109,7 +109,7 @@ select is(pg_temp.val_as(null, $q$select count(*)::text from public.market_searc
   'visitors see the three active listings');
 select is(pg_temp.val_as(null, $q$select string_agg(model, ',' order by model) from public.products$q$), 'PV-6mm,S-600',
   'and the listed products, not unlisted ones');
-select is(pg_temp.val_as(null, $q$select string_agg(seller_name || ':' || sold_by_vserve, ',' order by seller_name) from public.market_search('panel', 'sun s-600', null)$q$),
+select is(pg_temp.val_as(null, $q$select string_agg(seller_name || ':' || sold_by_vserve, ',' order by seller_name collate "C") from public.market_search('panel', 'sun s-600', null)$q$),
   'VServe Trading:true,Verified Supply:false', 'search by brand and model; VServe''s listing is marked');
 select is(pg_temp.val_as(null, $q$select count(*)::text from public.market_search('panel', '%', null)$q$), '2',
   'wildcards in the search box are ignored');

@@ -58,6 +58,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             >
               Financing
             </Link>
+            <Link
+              href="/admin/community"
+              className="inline-flex min-h-12 items-center underline underline-offset-4"
+            >
+              Community
+            </Link>
           </nav>
         </div>
       </header>
