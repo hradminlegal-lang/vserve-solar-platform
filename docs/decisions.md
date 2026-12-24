@@ -7,6 +7,7 @@ Changes to the original plan, newest first. If a doc and this file disagree, thi
 - **Owner (2026-12-24):** Rachanee Munar checked the 7 guides. Each page now names her and the day, the "Draft guide" note is gone, and the pages may go to search engines when the site itself does. A guide whose facts change needs a new check.
 - **Owner (2026-12-24):** the Pag-IBIG loan terms were checked, so the loan is on in `lender_products`: up to ₱300,000, up to 10 years, a promotional 3% a year. Who gets the promo rate and for how long was not found on an official page; the name says "promo rate".
 - Community posts still wait for VServe staff before others see them.
+- **Owner (2026-12-24):** about 20 sample posts for now. `supabase/demo/community.sql` makes 20 sample questions with one answer each, all marked "Sample". They only repeat what the site's guides, rules and calculators say. `remove.sql` takes them out; do that when real questions come in.
 
 ## 2027-01-13 — Prices confirmed, sample accounts that sign in
 
