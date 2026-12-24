@@ -155,7 +155,8 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           {p.sample ? (
             <li className="rounded-full bg-warn-soft px-3 py-0.5 font-bold">Sample</li>
           ) : null}
-          {p.home ? null : (
+          {/* Nobody checked a sample company, so the page does not say so. */}
+          {p.home || p.sample ? null : (
             <li className="rounded-full bg-good-soft px-3 py-0.5 font-bold">
               Company checked by VServe
             </li>
@@ -208,7 +209,10 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         items={[
           {
             label: p.days > 1 ? 'Dates' : 'Date',
-            value: `${postDates(p.startDate, p.days)}, ${WINDOW_TEXT[p.visitWindow].toLowerCase()}`,
+            value:
+              p.days > 1
+                ? `${postDates(p.startDate, p.days)}, starts in the ${p.visitWindow}`
+                : `${postDates(p.startDate, 1)}, ${WINDOW_TEXT[p.visitWindow].toLowerCase()}`,
           },
           { label: 'Place', value: [p.barangay, p.city, p.province].filter(Boolean).join(', ') },
           { label: 'System size', value: `${p.kwp} kWp` },
