@@ -2,6 +2,7 @@ import { Card } from '@vserve/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { TechFacts } from '@/components/services/tech-card';
+import { TechReviews } from '@/components/services/tech-reviews';
 import { getAccountService } from '@/lib/auth';
 import { getCompanyService } from '@/lib/companies';
 import { getMarketService } from '@/lib/services/service';
@@ -23,8 +24,10 @@ export default async function TechnicianPage({
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const t = (await getMarketService()?.directory({ id }))?.[0];
-  if (!t) notFound();
+  const svc = getMarketService();
+  const t = (await svc?.directory({ id }))?.[0];
+  if (!svc || !t) notFound();
+  const reviews = await svc.publicReviews(id);
   const signedIn = await getAccountService()?.currentUserId();
   const companies = signedIn
     ? ((await getCompanyService()?.myCompanies()) ?? []).filter(
@@ -84,6 +87,7 @@ export default async function TechnicianPage({
           </p>
         ) : null}
       </Card>
+      <TechReviews name={t.name} reviews={reviews} />
     </div>
   );
 }

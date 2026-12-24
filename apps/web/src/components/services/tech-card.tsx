@@ -21,6 +21,11 @@ export function TechFacts({ t }: { t: TechProfile }) {
         <strong>Checked by VServe:</strong>{' '}
         {t.licenceType ? LICENCE[t.licenceType] : 'ID and licence'}
       </p>
+      <p className="text-sm font-bold">
+        {t.ratingAvg !== null && t.ratingCount
+          ? `★ ${t.ratingAvg.toFixed(1)} out of 5 from ${t.ratingCount} ${t.ratingCount === 1 ? 'review' : 'reviews'}`
+          : 'No reviews yet'}
+      </p>
       <p className="text-sm">
         {t.jobsDone === 0
           ? 'New here: no finished jobs yet'

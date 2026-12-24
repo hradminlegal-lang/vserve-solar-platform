@@ -3,7 +3,7 @@
 Condensed from "Solar Maintenance Marketplace — Developer Spec v2". Adapted to Supabase (the original targeted Firebase); the rules are unchanged. Owner decisions since then are in `docs/decisions.md` (2026-12-23).
 
 ## Services and prices (server-computed, stored per booking with pricing version)
-Cleaning: above 0 to 3.0 kWp ₱1,500 (tech ₱1,200); above 3.0 to 5.0 ₱2,500 (₱2,000); above 5.0 to 10.0 ₱4,000 (₱3,200); above 10 = quote request. General inspection and inverter diagnostics: quote request, priced by VServe by hand. Platform fee = total − tech share.
+Cleaning: above 0 to 3.0 kWp ₱1,500 (tech ₱1,425); above 3.0 to 5.0 ₱2,500 (₱2,375); above 5.0 to 10.0 ₱4,000 (₱3,800); above 10 = quote request. General inspection and inverter diagnostics: quote request, priced by VServe by hand. Platform fee = 5% of the total on every service job (owner, 2026-12-24).
 
 ## Booking statuses
 `pending_payment` → (verified PayMongo webhook) `broadcasted` → (first verified technician accepts, transactional) `accepted` → `en_route` → (≥ 2 before photos) `in_progress` → (≥ 2 after photos + checklist) `awaiting_approval` → (customer approves or 48 h) `completed` (payout row created).

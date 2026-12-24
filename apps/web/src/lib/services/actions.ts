@@ -16,6 +16,7 @@ import {
   SERVICES,
   type Service,
   TechnicianInputSchema,
+  TechReviewSchema,
 } from './types';
 
 export type FormState = {
@@ -361,10 +362,41 @@ export async function priceQuoteAction(_: FormState, f: FormData): Promise<FormS
   const svc = getMarketService();
   if (!svc) return err('Not available.');
   const price = num(f, 'price');
-  const tech = num(f, 'tech');
-  if (!(price > 0) || !(tech > 0) || tech > price)
-    return err('Enter a price, and a technician share no bigger than the price.');
-  const res = await svc.priceQuote(str(f, 'id'), centavos(price), centavos(tech));
+  if (!(price >= 100)) return err('Enter a price from ₱100.');
+  const res = await svc.priceQuote(str(f, 'id'), centavos(price));
+  if (!res.ok) return err(res.message);
+  revalidatePath('/admin/services');
+  return { status: 'ok' };
+}
+
+export async function submitTechReviewAction(_: FormState, f: FormData): Promise<FormState> {
+  const svc = getMarketService();
+  if (!svc) return err('Not available.');
+  const id = str(f, 'id');
+  const values = { rating: str(f, 'rating'), body: str(f, 'body') };
+  const p = TechReviewSchema.safeParse({ rating: num(f, 'rating'), body: values.body });
+  if (!p.success) return err(p.error.issues[0]!.message, values);
+  const res = await svc.submitReview(id, p.data.rating, p.data.body);
+  if (!res.ok) return err(res.message, values);
+  revalidatePath(`/me/bookings/${id}`);
+  return { status: 'ok' };
+}
+
+export async function replyTechReviewAction(_: FormState, f: FormData): Promise<FormState> {
+  const svc = getMarketService();
+  if (!svc) return err('Not available.');
+  const res = await svc.replyReview(str(f, 'reviewId'), str(f, 'reply'));
+  if (!res.ok) return err(res.message, { reply: str(f, 'reply') });
+  revalidatePath('/technicians/reviews');
+  return { status: 'ok' };
+}
+
+export async function moderateTechReviewAction(_: FormState, f: FormData): Promise<FormState> {
+  const svc = getMarketService();
+  if (!svc) return err('Not available.');
+  const decision = str(f, 'decision');
+  if (decision !== 'publish' && decision !== 'hide') return err('Choose a decision.');
+  const res = await svc.moderateReview(str(f, 'reviewId'), decision === 'publish', str(f, 'note'));
   if (!res.ok) return err(res.message);
   revalidatePath('/admin/services');
   return { status: 'ok' };
