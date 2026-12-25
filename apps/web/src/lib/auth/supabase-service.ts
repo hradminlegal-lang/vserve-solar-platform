@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ProfileColumns, SavedRecord } from '../save-calculation';
+import { isSamplePerson } from '../demo';
 import { createSupabaseServerClient } from '../supabase/server';
+import type { Person } from '../tools';
 import type { Account, AccountService, AuthResult } from './types';
 
 type Calculators = Record<string, SavedRecord>;
@@ -39,7 +41,26 @@ export class SupabaseAccountService implements AccountService {
   }
 
   async signOut() {
-    await (await this.db()).auth.signOut();
+    // Several people can be inside one sample account, so signing out ends only this one's visit.
+    const id = await this.currentUserId();
+    await (await this.db()).auth.signOut(id && isSamplePerson(id) ? { scope: 'local' } : undefined);
+  }
+
+  async sampleLinkOpen(key: string) {
+    const { data } = await (await this.db()).rpc('sample_link_open', { p_token: key });
+    return data === true;
+  }
+
+  async openSample(key: string, person: Person): Promise<AuthResult> {
+    const db = await this.db();
+    const { data, error } = await db.functions.invoke('sample-sign-in', { body: { key, person } });
+    if (error) {
+      const status = (error as { context?: Response }).context?.status;
+      return { ok: false, reason: status === 404 ? 'invalid_code' : 'failed' };
+    }
+    const { token_hash } = data as { token_hash: string };
+    const res = await db.auth.verifyOtp({ token_hash, type: 'email' });
+    return res.error ? { ok: false, reason: 'failed' } : { ok: true };
   }
 
   async currentUserId() {

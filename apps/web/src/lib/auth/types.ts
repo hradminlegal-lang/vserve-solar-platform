@@ -1,4 +1,5 @@
 import type { ProfileColumns, SavedRecord } from '../save-calculation';
+import type { Person } from '../tools';
 
 export interface Account {
   id: string;
@@ -22,6 +23,10 @@ export interface AccountService {
   sendCode(email: string): Promise<AuthResult>;
   verifyCode(email: string, code: string): Promise<AuthResult>;
   signOut(): Promise<void>;
+  /** Does this private link still open the sample accounts? */
+  sampleLinkOpen(key: string): Promise<boolean>;
+  /** Signs in as a sample person, without a code. 'invalid_code' when the link has ended. */
+  openSample(key: string, person: Person): Promise<AuthResult>;
   currentUserId(): Promise<string | null>;
   getAccount(): Promise<Account | null>;
   updateAccount(patch: { fullName: string | null; phone: string | null }): Promise<AuthResult>;

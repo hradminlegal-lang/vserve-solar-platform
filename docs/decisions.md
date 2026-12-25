@@ -2,6 +2,15 @@
 
 Changes to the original plan, newest first. If a doc and this file disagree, this file wins until the doc is updated.
 
+## 2027-01-16 — A private link into the sample accounts
+
+- **Owner (2026-12-25):** the three sample accounts, and only those, open without a code or a password, so his boss can test them.
+- **How:** one private link, `/sample/open/…`, with a button for each account. Typing a sample email at sign-in still asks for a code, so nobody gets in by guessing an address. The link is 32 random bytes; the database keeps only its fingerprint (`sample_links`) and it ends by itself, after 31 days at most. `supabase/demo/link.sql` makes a new one, and says how to end it early and sign everyone out. The link is never written in this repo.
+- The Edge Function `sample-sign-in` trades the link for a one-use sign-in token, for the three sample people only and never for VServe staff. No email is sent.
+- **Opening a page never signs anyone in**, only pressing a button does, so mail scanners and link previews cannot.
+- **Sample and real people are now apart everywhere.** Before, a sample technician saw and could take a real customer's open job, and its address with it. `service_bookings_sample` stops that for every way to a job, both ways round; VServe staff may still book a sample technician to try things. A sample company cannot put its contact page or website form online, so no real person leaves details there.
+- Everyone with the link shares the same accounts: what one person does, the next one sees. The page says so, and asks for no real names, numbers or addresses.
+
 ## 2027-01-15 — Marketplace, step 1
 
 The owner approved the plan on 2026-12-25 ("GREAT! DO THIS"). The community stays as it is. The database file is `20270112000000_marketplace_board.sql`.

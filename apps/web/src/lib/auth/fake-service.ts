@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
 import type { ProfileColumns, SavedRecord } from '../save-calculation';
+import type { Person } from '../tools';
 import type { Account, AccountService, AuthResult } from './types';
 
 /**
@@ -8,6 +9,8 @@ import type { Account, AccountService, AuthResult } from './types';
  * Any email works; the code is always 123456. Data lives until the server restarts.
  */
 export const FAKE_CODE = '123456';
+/** The fake's private link to the sample accounts. */
+export const FAKE_SAMPLE_KEY = 'sample-link-for-tests-only-0000000000000000';
 const COOKIE = 'vs_fake_uid';
 
 interface FakeState {
@@ -52,6 +55,19 @@ export class FakeAccountService implements AccountService {
 
   async signOut() {
     (await cookies()).delete(COOKIE);
+  }
+
+  async sampleLinkOpen(key: string) {
+    return key === FAKE_SAMPLE_KEY;
+  }
+
+  async openSample(key: string, person: Person): Promise<AuthResult> {
+    if (key !== FAKE_SAMPLE_KEY) return { ok: false, reason: 'invalid_code' };
+    const email = `sample-${person}@vserve.test`;
+    const res = await this.verifyCode(email, FAKE_CODE);
+    const a = fakeState.accounts.get(fakeUserId(email));
+    if (a) fakeState.accounts.set(a.id, { ...a, privacyConsentAt: new Date().toISOString() });
+    return res;
   }
 
   async currentUserId() {

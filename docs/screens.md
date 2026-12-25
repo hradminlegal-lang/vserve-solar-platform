@@ -16,7 +16,7 @@ Mockups: `mockups/screens.html` and `mockups/png/`. Customer screens are designe
 | C8  | My dashboard, customer or technician                                                                  | `/me`                                                    | canvas mockup, 2026-12-24 | 5     |
 | C9 | One-question calculators | `/tools/[tool]` | demo file, 2026-12-24 | 5 |
 | C10 | Guides, solar words, promos, loans and rules | `/learn`, `/learn/[guide]`, `/promos` | demo file, 2026-12-24 | 5 |
-| C11 | Sample accounts, made-up data | `/sample`, `/sample/[person]` | demo file, 2026-12-24 | 5 |
+| C11 | Sample accounts, made-up data | `/sample`, `/sample/[person]`, `/sample/open/[key]` (private link that signs in) | demo file, 2026-12-24 | 5 |
 | C12 | Community: questions, answers, my posts | `/community`, `/community/[id]`, `/community/ask`, `/community/mine` | demo file, 2026-12-24 | 5 |
 
 Plus the bill, appliances, battery and quote-checker calculators from the first kit.
